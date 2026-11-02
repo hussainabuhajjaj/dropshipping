@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, unref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { toastAlert } from '@/utils/toast'
 import { useStorefrontAnalytics } from '@/composables/useStorefrontAnalytics.js'
@@ -57,26 +57,27 @@ export function useProductCartForm(options) {
 
   const page = usePage()
   const { trackAddToCart } = useStorefrontAnalytics()
-  const selectedVariantId = ref(requireExplicitVariantSelection ? null : product.variants?.[0]?.id ?? null)
+  const resolvedProduct = computed(() => unref(product))
+  const selectedVariantId = ref(requireExplicitVariantSelection ? null : resolvedProduct.value?.variants?.[0]?.id ?? null)
   const showLoginPrompt = ref(false)
   const successMessage = ref(page.props.flash?.cart_notice ?? '')
   let successTimeout = null
 
   const form = useForm({
-    product_id: product.id,
+    product_id: resolvedProduct.value?.id,
     variant_id: selectedVariantId.value,
     quantity: 1,
   })
 
   const selectedVariant = computed(() =>
-    product.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
+    resolvedProduct.value?.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
   )
 
   const stockStatus = computed(() => {
     const stock = selectedVariant.value?.stock_on_hand
     const threshold = selectedVariant.value?.low_stock_threshold ?? 5
 
-    if (!selectedVariant.value && product.variants?.length) {
+    if (!selectedVariant.value && resolvedProduct.value?.variants?.length) {
       return { label: '', status: 'pending' }
     }
     if (stock === null || stock === undefined) {
@@ -101,7 +102,7 @@ export function useProductCartForm(options) {
   })
 
   const isOutOfStock = computed(() => stockStatus.value.status === 'out')
-  const requiresVariantSelection = computed(() => Boolean(product.variants?.length))
+  const requiresVariantSelection = computed(() => Boolean(resolvedProduct.value?.variants?.length))
   const canSubmit = computed(() => {
     if (form.processing || isOutOfStock.value) return false
     if (requiresVariantSelection.value && !selectedVariantId.value) return false
@@ -130,7 +131,12 @@ export function useProductCartForm(options) {
   }
 
   const submit = async () => {
-    form.product_id = product.id
+    if (!resolvedProduct.value?.id) {
+      toastAlert('error', t('Unable to add this item to your cart right now.'))
+      return
+    }
+
+    form.product_id = resolvedProduct.value.id
     form.variant_id = selectedVariantId.value
 
     if (requireExplicitVariantSelection && requiresVariantSelection.value && !selectedVariantId.value) {
@@ -151,10 +157,10 @@ export function useProductCartForm(options) {
       headers: csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {},
       onSuccess: () => {
         successMessage.value = t('Added to cart.')
-        trackAddToCart(product, {
+        trackAddToCart(resolvedProduct.value, {
           variant: selectedVariant.value,
           quantity: Number(form.quantity || 1),
-          currency: page.props.currency ?? product.currency ?? 'XOF',
+          currency: page.props.currency ?? resolvedProduct.value.currency ?? 'XOF',
         })
         clearSuccessSoon()
         if (typeof onAdded === 'function') {
