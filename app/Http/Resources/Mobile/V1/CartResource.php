@@ -15,14 +15,21 @@ class CartResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'lines' => CartItemResource::collection($this->resource['lines'] ?? []),
+            'lines' => collect($this->resource['lines'] ?? [])->map(fn ($line) => is_array($line)
+                ? $line
+                : (new CartItemResource($line))->toArray($request))->values(),
             'guest_token' => $this->resource['guest_token'] ?? null,
-            'currency' => $this->resource['currency'] ?? 'USD',
-            'subtotal' => (float) ($this->resource['subtotal'] ?? 0),
-            'shipping' => (float) ($this->resource['shipping'] ?? 0),
-            'discount' => (float) ($this->resource['discount'] ?? 0),
-            'tax' => (float) ($this->resource['tax'] ?? 0),
-            'total' => (float) ($this->resource['total'] ?? 0),
+            'currency' => $this->resource['currency'] ?? null,
+            'market' => $this->resource['market'] ?? null,
+            'price_unavailable' => (bool) ($this->resource['price_unavailable'] ?? false),
+            'price_unavailable_reason' => $this->resource['price_unavailable_reason'] ?? null,
+            'shipping_unavailable' => (bool) ($this->resource['shipping_unavailable'] ?? false),
+            'shipping_unavailable_reason' => $this->resource['shipping_unavailable_reason'] ?? null,
+            'subtotal' => is_numeric($this->resource['subtotal'] ?? null) ? (float) $this->resource['subtotal'] : null,
+            'shipping' => is_numeric($this->resource['shipping'] ?? null) ? (float) $this->resource['shipping'] : null,
+            'discount' => is_numeric($this->resource['discount'] ?? null) ? (float) $this->resource['discount'] : null,
+            'tax' => is_numeric($this->resource['tax'] ?? null) ? (float) $this->resource['tax'] : null,
+            'total' => is_numeric($this->resource['total'] ?? null) ? (float) $this->resource['total'] : null,
             'coupon' => $this->resource['coupon'] ?? null,
             'discount_label' => $this->resource['discount_label'] ?? null,
             'applied_promotions' => $this->resource['applied_promotions'] ?? [],

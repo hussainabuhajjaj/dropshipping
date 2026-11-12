@@ -49,13 +49,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhooks/payments/*',
             'webhooks/paystack',
             'paystack/webhook',
+            'stripe/webhook',
         ]);
 
         $middleware->web(append: [
-            \App\Http\Middleware\TrackStorefrontVisit::class,
-            \App\Http\Middleware\CheckStorefrontComingSoon::class,
-            \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\ResolveStorefrontMarket::class,
             \App\Http\Middleware\ResolveAffiliateReferral::class,
+            \App\Http\Middleware\CheckStorefrontComingSoon::class,
+            \App\Http\Middleware\RequireStorefrontMarketSelection::class,
+            \App\Http\Middleware\TrackStorefrontVisit::class,
+            \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\SetUserPreferences::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
@@ -66,7 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
-            \Illuminate\Session\Middleware\StartSession::class,
+            \App\Http\Middleware\ResolveStorefrontMarket::class,
             \App\Http\Middleware\ApiSetLocale::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \App\Http\Middleware\ResponseCompression::class,

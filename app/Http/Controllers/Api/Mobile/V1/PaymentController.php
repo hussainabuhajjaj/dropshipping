@@ -10,6 +10,7 @@ use App\Http\Requests\Api\Mobile\V1\Payments\KorapayVerifyRequest;
 use App\Http\Resources\Mobile\V1\KorapayInitResource;
 use App\Http\Resources\Mobile\V1\PaymentStatusResource;
 use App\Http\Resources\Mobile\V1\PaymentMethodsResource;
+use App\Infrastructure\Payments\Paystack\PaystackService;
 use App\Models\Payment;
 use App\Domain\Orders\Models\Order;
 use App\Models\Cart;
@@ -109,6 +110,10 @@ class PaymentController extends ApiController
         // Check if order is already paid
         if ($order->payment_status === 'paid') {
             return $this->error('Order is already paid', 400);
+        }
+
+        if (strtoupper((string) $order->currency) !== PaystackService::SUPPORTED_CURRENCY) {
+            return $this->error('Paystack checkout is not available for this currency.', 422);
         }
 
         $payment = Payment::query()

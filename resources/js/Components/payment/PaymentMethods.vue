@@ -39,11 +39,11 @@
             </div>
         </div>
 
-        <!-- Pay with Paystack Button -->
+        <!-- Hosted provider checkout button -->
         <button
             @click="processPayment"
             class="w-full bg-[#00C3F2] text-white py-4 px-6 rounded-xl font-semibold text-lg hover:bg-[#00A8D4] transition disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="!selectedMethod || is_processing"
+            :disabled="!selectedMethod || is_processing || disabled"
         >
             <span v-if="is_processing" class="flex items-center justify-center gap-2">
                 <svg class="animate-spin h-5 w-5" viewBox="0 0 24 24">
@@ -54,7 +54,7 @@
                 </svg>
                 {{ t('Processing...') }}
             </span>
-            <span v-else>{{ t('Pay Now with Paystack') }} • {{ formattedAmount }}</span>
+            <span v-else>{{ provider === 'stripe' ? t('Pay Now with Stripe') : t('Pay Now with Paystack') }} • {{ formattedAmount }}</span>
         </button>
 
         <!-- Secure Payment Notice -->
@@ -63,7 +63,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M12 15v2m-6 4h12a3 3 0 003-3v-6a3 3 0 00-3-3H6a3 3 0 00-3 3v6a3 3 0 003 3zm10-10V7a4 4 0 00-8 0v4h8z"/>
             </svg>
-            {{ t('Secure payment powered by Paystack.') }}
+            {{ provider === 'stripe' ? t('Secure payment powered by Stripe.') : t('Secure payment powered by Paystack.') }}
         </p>
 
         <!-- Payment Icons -->
@@ -73,8 +73,8 @@
             <PaymentBadges
                 class="mt-3"
                 :show-card="false"
-                :show-stripe="false"
-                :show-mobile-money="true"
+                :show-stripe="provider === 'stripe'"
+                :show-mobile-money="provider === 'paystack'"
             />
         </div>
     </div>
@@ -100,6 +100,14 @@ const props = defineProps({
         type: String,
         default: 'XOF'
     },
+    provider: {
+        type: String,
+        default: 'paystack',
+    },
+    disabled: {
+        type: Boolean,
+        default: false,
+    },
     is_processing: {
         type: Boolean,
         default: false,
@@ -117,6 +125,17 @@ const mobileMoneyProviders = computed(() => paystackConfig.paystackMobileMoney?.
 // Available payment methods (mapped to Paystack channels)
 const availableMethods = computed(() => {
     const methods = [];
+
+    if (props.provider === 'stripe') {
+        methods.push({
+            id: 'card',
+            name: 'Stripe Card',
+            channel: 'card',
+            description: 'Visa, Mastercard',
+            icon: null,
+        })
+        return methods
+    }
 
     if (paystackConfig.paystackEnabled) {
         if (paystackConfig.paystackMobileMoneyEnabled && mobileMoneyProviders.value.length > 0) {

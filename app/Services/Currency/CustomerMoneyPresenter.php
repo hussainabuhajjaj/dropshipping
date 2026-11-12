@@ -9,28 +9,27 @@ use App\Domain\Payments\Models\Payment;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Customer-facing money presentation:
- * - Always display XOF
- * - Convert from order/payment currency using (1) payment.meta.fx_rate_used for USD->XOF when available
- *   otherwise configured FX rates (config('currency.rates')).
+ * Customer-facing money presentation.
+ *
+ * The default remains XOF so every existing CI caller is unchanged. Callers
+ * that already know the market can request AED explicitly; market selection
+ * itself belongs to MarketMoneyService.
  */
 class CustomerMoneyPresenter
 {
     public const DISPLAY_CURRENCY = 'XOF';
 
-    public function __construct(private readonly CurrencyConversionService $converter)
-    {
-    }
+    public function __construct(private readonly CurrencyConversionService $converter) {}
 
-    public function displayCurrency(): string
+    public function displayCurrency(?string $currency = null): string
     {
-        return self::DISPLAY_CURRENCY;
+        return strtoupper(trim($currency ?: self::DISPLAY_CURRENCY));
     }
 
     public function decimals(string $currency): int
     {
         $currency = strtoupper(trim($currency));
-        $configured = config('currency.decimals.' . $currency);
+        $configured = config('currency.decimals.'.$currency);
         if (is_numeric($configured)) {
             return (int) $configured;
         }
@@ -41,7 +40,7 @@ class CustomerMoneyPresenter
 
     public function format(float $amount, ?string $currency = null): string
     {
-        $currency = strtoupper(trim($currency ?: self::DISPLAY_CURRENCY));
+        $currency = $this->displayCurrency($currency);
         $decimals = $this->decimals($currency);
 
         return number_format($amount, $decimals, '.', ',');
@@ -50,36 +49,45 @@ class CustomerMoneyPresenter
     /**
      * @return array{amount: float, currency: string, formatted: string, ok: bool, note: string|null}
      */
-    public function present(float $amount, string $fromCurrency, ?Payment $payment = null): array
-    {
-        [$converted, $ok, $note] = $this->convertToDisplayCurrency($amount, $fromCurrency, $payment);
+    public function present(
+        float $amount,
+        string $fromCurrency,
+        ?Payment $payment = null,
+        ?string $displayCurrency = null
+    ): array {
+        $to = $this->displayCurrency($displayCurrency);
+        [$converted, $ok, $note] = $this->convertToDisplayCurrency($amount, $fromCurrency, $payment, $to);
 
         return [
             'amount' => $converted,
-            'currency' => self::DISPLAY_CURRENCY,
-            'formatted' => $this->format($converted, self::DISPLAY_CURRENCY),
+            'currency' => $to,
+            'formatted' => $this->format($converted, $to),
             'ok' => $ok,
             'note' => $note,
         ];
     }
 
     /**
-     * Convert any currency amount to XOF for customer display.
+     * Convert any currency amount to the requested display currency.
      *
-     * @return array{0: float, 1: bool, 2: string|null} [amountXof, ok, note]
+     * @return array{0: float, 1: bool, 2: string|null} [amount, ok, note]
      */
-    public function convertToDisplayCurrency(float $amount, string $fromCurrency, ?Payment $payment = null): array
-    {
+    public function convertToDisplayCurrency(
+        float $amount,
+        string $fromCurrency,
+        ?Payment $payment = null,
+        ?string $displayCurrency = null
+    ): array {
         $from = $this->converter->normalize((string) $fromCurrency);
-        $to = self::DISPLAY_CURRENCY;
+        $to = $this->displayCurrency($displayCurrency);
 
         if ($from === $to) {
             return [round($amount, $this->decimals($to)), true, null];
         }
 
-        // Preferred: use the exact payment FX used at charge-time when available (USD -> XOF).
+        // Use the frozen charge-time FX only for the original USD -> XOF receipt path.
         $fxRate = null;
-        if ($from === 'USD' && $payment && is_array($payment->meta)) {
+        if ($from === 'USD' && $to === self::DISPLAY_CURRENCY && $payment && is_array($payment->meta)) {
             $metaRate = $payment->meta['fx_rate_used'] ?? null;
             if (is_numeric($metaRate) && (float) $metaRate > 0) {
                 $fxRate = (float) $metaRate;
@@ -116,21 +124,25 @@ class CustomerMoneyPresenter
      *   total: float,
      * }
      */
-    public function presentOrderTotals(Order $order, ?Payment $payment = null): array
-    {
+    public function presentOrderTotals(
+        Order $order,
+        ?Payment $payment = null,
+        ?string $displayCurrency = null
+    ): array {
         $fromCurrency = (string) ($order->currency ?? config('currency.base', 'USD'));
+        $to = $this->displayCurrency($displayCurrency);
 
-        $subtotal = $this->present((float) ($order->subtotal ?? 0), $fromCurrency, $payment);
-        $shipping = $this->present((float) ($order->shipping_total ?? 0), $fromCurrency, $payment);
-        $tax = $this->present((float) ($order->tax_total ?? 0), $fromCurrency, $payment);
-        $discount = $this->present((float) ($order->discount_total ?? 0), $fromCurrency, $payment);
-        $total = $this->present((float) ($order->grand_total ?? 0), $fromCurrency, $payment);
+        $subtotal = $this->present((float) ($order->subtotal ?? 0), $fromCurrency, $payment, $to);
+        $shipping = $this->present((float) ($order->shipping_total ?? 0), $fromCurrency, $payment, $to);
+        $tax = $this->present((float) ($order->tax_total ?? 0), $fromCurrency, $payment, $to);
+        $discount = $this->present((float) ($order->discount_total ?? 0), $fromCurrency, $payment, $to);
+        $total = $this->present((float) ($order->grand_total ?? 0), $fromCurrency, $payment, $to);
 
         $ok = (bool) ($subtotal['ok'] && $shipping['ok'] && $tax['ok'] && $discount['ok'] && $total['ok']);
         $note = $ok ? null : 'FX unavailable for conversion';
 
         return [
-            'currency' => self::DISPLAY_CURRENCY,
+            'currency' => $to,
             'ok' => $ok,
             'note' => $note,
             'subtotal' => (float) $subtotal['amount'],
@@ -141,4 +153,3 @@ class CustomerMoneyPresenter
         ];
     }
 }
-

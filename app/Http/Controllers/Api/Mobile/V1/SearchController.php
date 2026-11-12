@@ -9,8 +9,11 @@ use App\Http\Resources\Mobile\V1\SearchResultResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\SearchLog;
+use App\Services\Pricing\MarketPriceContext;
+use App\Services\Storefront\MarketPricedListService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class SearchController extends ApiController
@@ -32,7 +35,13 @@ class SearchController extends ApiController
 
         $productQuery = $this->buildProductQuery($query, $category, $minPrice, $maxPrice, $isMySql, $booleanQuery, $locale);
         $productQuery = $this->applyProductSort($productQuery, $sort);
-        $products = $productQuery->paginate($perPage);
+        $products = $this->paginateProducts(
+            $productQuery,
+            $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null,
+            $maxPrice !== null && is_numeric($maxPrice) ? (float) $maxPrice : null,
+            $sort,
+            $perPage,
+        );
 
         // If zero results and query is non-empty, try enhanced search with typo tolerance
         if ($query && $products->isEmpty()) {
@@ -147,7 +156,10 @@ class SearchController extends ApiController
 
         $minValue = $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null;
         $maxValue = $maxPrice !== null && is_numeric($maxPrice) ? (float) $maxPrice : null;
-        $productQuery->priceRange($minValue, $maxValue);
+
+        if (! app(MarketPriceContext::class)->isUae()) {
+            $productQuery->priceRange($minValue, $maxValue);
+        }
 
         if ($query) {
             if ($isMySql && $booleanQuery !== null) {
@@ -243,6 +255,15 @@ class SearchController extends ApiController
 
     private function applyProductSort(Builder $productQuery, string $sort): Builder
     {
+        if (app(MarketPriceContext::class)->isUae()) {
+            // UAE: price sort delegated to MarketPricedListService; other sorts stay in SQL.
+            return match ($sort) {
+                'rating' => $productQuery->orderByDesc('reviews_avg_rating'),
+                'popular' => $productQuery->orderByDesc('reviews_count'),
+                default => $this->applyDefaultSort($productQuery),
+            };
+        }
+
         return match ($sort) {
             'price_asc' => $productQuery
                 ->withMin('variants', 'price')
@@ -254,6 +275,18 @@ class SearchController extends ApiController
             'popular' => $productQuery->orderByDesc('reviews_count'),
             default => $this->applyDefaultSort($productQuery),
         };
+    }
+
+    private function paginateProducts(Builder $productQuery, ?float $min, ?float $max, string $sort, int $perPage): LengthAwarePaginator
+    {
+        $priceFilterActive = $min !== null || $max !== null;
+        $priceSortActive = in_array($sort, ['price_asc', 'price_desc'], true);
+
+        if (app(MarketPriceContext::class)->isUae() && ($priceFilterActive || $priceSortActive)) {
+            return app(MarketPricedListService::class)->paginate($productQuery, $min, $max, $sort, $perPage);
+        }
+
+        return $productQuery->paginate($perPage);
     }
 
     private function applyDefaultSort(Builder $productQuery): Builder
@@ -337,7 +370,13 @@ class SearchController extends ApiController
             $productQuery = $this->buildProductQuery($variation, $category, $minPrice, $maxPrice, $isMySql, $booleanQuery, $locale);
             $productQuery = $this->applyProductSort($productQuery, $sort);
 
-            $results = $productQuery->paginate($perPage);
+            $results = $this->paginateProducts(
+                $productQuery,
+                $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null,
+                $maxPrice !== null && is_numeric($maxPrice) ? (float) $maxPrice : null,
+                $sort,
+                $perPage,
+            );
 
             if ($results->isNotEmpty()) {
                 return $results;

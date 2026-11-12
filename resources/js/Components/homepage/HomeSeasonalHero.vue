@@ -1,6 +1,6 @@
 <script setup>
 import { computed, shallowRef } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 
 const props = defineProps({
@@ -11,6 +11,8 @@ const props = defineProps({
 })
 
 const { t } = useTranslations()
+const page = usePage()
+const currency = computed(() => page.props.market?.currency || null)
 const activeIndex = shallowRef(0)
 
 const displaySlides = computed(() => {
@@ -137,7 +139,7 @@ const prevSlide = () => {
           <div class="mt-6 grid max-w-xl grid-cols-3 gap-2 text-left">
             <div class="border-l border-white/30 pl-2.5">
               <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Currency') }}</p>
-              <p class="mt-1 text-xs font-black text-white">XOF</p>
+              <p class="mt-1 text-xs font-black text-white">{{ currency || t('Choose market') }}</p>
             </div>
             <div class="border-l border-white/30 pl-2.5">
               <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Checkout') }}</p>

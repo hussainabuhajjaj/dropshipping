@@ -4,11 +4,12 @@ return [
     // Default base currency for pricing data
     'base' => env('CURRENCY_BASE', 'USD'),
 
-    // Supported currencies for user selection
+    // Supported currencies for conversion and later market selection
     'supported' => [
         'USD', // US Dollar
         'CNY', // Chinese Yuan Renminbi
         'XOF', // West African CFA Franc
+        'AED', // United Arab Emirates Dirham
     ],
 
     // Direct FX rates, e.g. USD_XOF for USD -> West African CFA franc
@@ -19,6 +20,8 @@ return [
         'USD_CNY' => env('FX_USD_CNY', 6.72), // Default rate: 1 USD = 6.72 CNY
         'CNY_XOF' => env('FX_CNY_XOF', 89.28), // Based on the default USD_XOF rate
         'XOF_CNY' => env('FX_XOF_CNY', 0.0112),
+        // No default: the UAE operating rate must be supplied explicitly.
+        'USD_AED' => env('FX_AED_PER_USD'),
     ],
 
     // Decimal places per currency (XOF typically has no minor unit)
@@ -26,6 +29,15 @@ return [
         'USD' => 2,
         'CNY' => 2,
         'XOF' => 0,
+        'AED' => 2,
+    ],
+
+    // Display metadata used by the market money layer
+    'symbols' => [
+        'USD' => '$',
+        'CNY' => '¥',
+        'XOF' => 'FCFA',
+        'AED' => 'AED',
     ],
 
     // Cache TTL for currency rates

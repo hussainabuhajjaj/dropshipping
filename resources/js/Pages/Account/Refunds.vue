@@ -47,9 +47,9 @@
 <script setup>
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
-const { formatCurrency, convertCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 function displayRefundAmount(amount, currency) {
-  return formatCurrency(convertCurrency(Number(amount ?? 0), currency, 'XOF'), 'XOF')
+  return formatCurrency(Number(amount ?? 0), currency || 'USD')
 }
 import { Link } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'

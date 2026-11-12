@@ -36,7 +36,7 @@
                     </svg>
                     <div class="text-left leading-tight">
                         <div class="text-xs text-slate-400">Deliver to</div>
-                        <div class="font-semibold">{{ selectedLocation }}</div>
+                        <div class="font-semibold">{{ marketLabel }}</div>
                     </div>
                     <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor">
                         <path
@@ -46,6 +46,28 @@
                         />
                     </svg>
                 </button>
+
+                <!-- Market selector dropdown (Phase 1: CI / UAE display preference only).
+                     The checkout shipping country always overrides this selection. -->
+                <div
+                    v-if="locationOpen"
+                    class="absolute left-0 top-full z-50 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-sm shadow-lg"
+                >
+                    <button
+                        v-for="option in marketOptions"
+                        :key="option.country"
+                        type="button"
+                        class="block w-full rounded-lg px-3 py-2 text-left transition"
+                        :class="option.country === currentMarketCountry ? 'bg-[#f59e0b] text-white' : 'text-slate-600 hover:bg-slate-50'"
+                        @click="setMarket(option.country)"
+                    >
+                        <span>{{ option.label }}</span>
+                        <span class="float-right text-xs opacity-70">{{ option.currency }}</span>
+                    </button>
+                    <p class="px-3 pb-1 pt-2 text-xs text-slate-400">
+                        Display prices for this market. Final price always follows the shipping country at checkout.
+                    </p>
+                </div>
 
                 <!-- Large Search Bar (desktop) -->
                 <form class="hidden flex-1 items-center lg:flex" @submit.prevent="submitSearch">
@@ -91,17 +113,6 @@
                             {{ option.code }}
                         </button>
                     </div>
-
-                    <!-- Currency selector -->
-                    <select
-                        v-model="selectedCurrency"
-                        @change="onCurrencyChange"
-                        class="hidden rounded border border-slate-600 bg-slate-800 px-2 py-1 text-xs text-white focus:border-[#f59e0b] focus:outline-none lg:block"
-                    >
-                        <option v-for="currency in currencyOptions" :key="currency" :value="currency">
-                            {{ currency }}
-                        </option>
-                    </select>
 
                     <!-- Wishlist -->
                     <Link
@@ -222,12 +233,13 @@
                 </div>
             </div>
         </div>
+
     </header>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 
 // Props
 const props = defineProps({
@@ -248,18 +260,25 @@ const locationOpen = ref(false)
 const accountRef = ref(null)
 const cartRef = ref(null)
 const search = ref('')
-const selectedLocation = ref('Abidjan')
-const selectedCurrency = ref('JOD')
-const locale = ref('en')
+
+// Market selector (Phase 1 — UAE). Shared 'market' Inertia prop is the only
+// source of truth for display; checkout shipping country always overrides it.
+const page = usePage()
+const marketOptions = computed(() => page.props.market?.options ?? [
+    { id: 'ci', label: 'Côte d\u2019Ivoire', country: 'CI' },
+])
+const currentMarketCountry = computed(() => page.props.market?.country ?? null)
+const marketLabel = computed(() => {
+    const found = marketOptions.value.find((o) => o.country === currentMarketCountry.value)
+    return found ? found.label : 'Choose market'
+})
+
+const locale = computed(() => page.props.user_preferences?.language || page.props.locale || 'fr')
 const wishlistCount = ref(0)
 const cartCount = ref(1) // Example value
 
 // Mock data
-const currencyOptions = ref(['JOD', 'USD', 'EUR'])
-const localeOptions = ref([
-    { code: 'en', label: 'English' },
-    { code: 'ar', label: 'Arabic' }
-])
+const localeOptions = computed(() => Object.entries(page.props.availableLocales || {}).map(([code, label]) => ({ code, label })))
 
 const rootCategories = ref([
     { name: 'Electronics', slug: 'electronics' },
@@ -288,9 +307,16 @@ const setLocale = (code) => {
     })
 }
 
-const onCurrencyChange = () => {
-    router.post('/currency', { currency: selectedCurrency.value }, {
+const setMarket = (country) => {
+    locationOpen.value = false
+    if (!country || country === currentMarketCountry.value) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete('country')
+    const returnTo = `${url.pathname}${url.search}`
+
+    router.post(`/market/${country}`, { return_to: returnTo }, {
         preserveScroll: true,
+        preserveState: false,
         headers: csrfHeaders(),
     })
 }

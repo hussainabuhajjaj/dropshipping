@@ -33,6 +33,14 @@ class SetLocale
         $cookieLocale = $request->cookie('locale');
         $headerLocale = $this->resolveFromHeader($request->header('Accept-Language', ''));
 
+        $marketState = \App\Support\StorefrontMarket::resolveStorefrontState($request);
+        $uaeLocales = is_file(resource_path('lang/ar.json')) ? ['en', 'ar'] : ['en'];
+        if (($marketState['market'] ?? null) === \App\Support\StorefrontMarket::UAE) {
+            $locale = in_array($customerPreferredLocale, $uaeLocales, true)
+                ? $customerPreferredLocale
+                : (in_array($sessionLocale, $uaeLocales, true) ? $sessionLocale : 'en');
+        }
+
         $locale = $customerPreferredLocale
             ?? $sessionLocale
             ?? $cookieLocale

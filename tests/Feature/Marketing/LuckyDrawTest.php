@@ -10,6 +10,7 @@ use App\Domain\Campaigns\Services\LuckyDrawService;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\StorefrontCampaign;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
 use Tests\TestCase;
@@ -26,6 +27,7 @@ class LuckyDrawTest extends TestCase
 
         App::setLocale('en');
         config(['campaigns.lucky_draw.enabled' => true]);
+        $this->withSession([StorefrontMarket::SESSION_KEY => 'CI']);
 
         $this->campaign = StorefrontCampaign::create([
             'name' => 'iPhone 17 Lucky Draw',

@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Analytics\VisitTrackingService;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -26,7 +27,7 @@ class GuestCartFlowTest extends TestCase
         $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
             ->post('/cart', [
                 'product_id' => $product->id,
-                'variant_id' => $variant->id,
+                'variant_id' => (string) $variant->id,
                 'quantity' => 2,
             ])
             ->assertRedirect();
@@ -42,10 +43,12 @@ class GuestCartFlowTest extends TestCase
         ]);
 
         $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
+            ->withSession([StorefrontMarket::SESSION_KEY => 'CI'])
             ->get('/cart')
             ->assertOk();
 
         $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
+            ->withSession([StorefrontMarket::SESSION_KEY => 'CI'])
             ->get('/checkout')
             ->assertRedirect(route('login'));
     }
@@ -120,12 +123,12 @@ class GuestCartFlowTest extends TestCase
 
         $this->assertNotSame('', $guestToken);
 
-        $this->getJson('/api/mobile/v1/cart', [
+        $this->getJson('/api/mobile/v1/cart?country=CI', [
             'X-Guest-Token' => $guestToken,
         ])->assertOk()
             ->assertJsonPath('data.guest_token', $guestToken);
 
-        $this->postJson('/api/mobile/v1/whatsapp-intents', [
+        $this->postJson('/api/mobile/v1/whatsapp-intents?country=CI', [
             'mode' => 'cart',
             'channel' => 'mobile',
             'guest_token' => $guestToken,

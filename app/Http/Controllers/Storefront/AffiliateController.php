@@ -10,13 +10,16 @@ use App\Domain\Affiliates\Models\AffiliateWithdrawal;
 use App\Domain\Affiliates\Services\AffiliateCouponService;
 use App\Domain\Affiliates\Services\AffiliateReferralDiscountService;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,39 +31,178 @@ class AffiliateController extends Controller
     ) {
     }
 
-    public function signupForm(): Response
+    public function program(): Response
     {
-        return Inertia::render('Affiliate/Signup', [
-            'minWithdrawal' => config('affiliate.minimum_withdrawal', 50),
-            'defaultCommissionRate' => config('affiliate.default_commission_rate', 0.10) * 100,
+        $affiliate = Auth::guard('affiliate')->user();
+        $customer = Auth::guard('customer')->user();
+
+        $matchingAffiliate = $affiliate ?? ($customer
+            ? Affiliate::query()->where('email', $customer->email)->first()
+            : null);
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->withCount(['products as active_products_count' => fn ($query) => $query->where('is_active', true)])
+            ->whereHas('products', fn ($query) => $query->where('is_active', true))
+            ->with(['products' => fn ($query) => $query->where('is_active', true)->with('images')->limit(1)])
+            ->orderByDesc('active_products_count')
+            ->limit(6)
+            ->get()
+            ->map(function (Category $category): array {
+                $path = $category->hero_image
+                    ?: $category->image
+                    ?: $category->products->first()?->images->first()?->url;
+                $image = $path
+                    ? (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') ? $path : url(Storage::url($path)))
+                    : null;
+
+                return [
+                    'name' => $category->translatedValue('name', app()->getLocale()),
+                    'href' => '/categories/' . rawurlencode((string) $category->slug),
+                    'image' => $image,
+                ];
+            })
+            ->values();
+        $heroCategory = $categories->first(fn (array $category): bool => filled($category['image']));
+
+        return Inertia::render('Affiliate/Program', [
+            'categories' => $categories,
+            'heroImage' => $heroCategory['image'] ?? null,
+            'joinUrl' => $matchingAffiliate
+                ? ($affiliate ? route('affiliate.dashboard') : route('filament.affiliate.auth.login'))
+                : ($customer ? route('affiliate.apply') : route('affiliate.signup')),
+            'joinLabel' => $affiliate ? 'Open affiliate portal' : ($matchingAffiliate ? 'Affiliate log in' : 'Become an affiliate'),
+            'isAffiliate' => (bool) $affiliate,
+            'hasAffiliateAccount' => (bool) $matchingAffiliate,
+            'affiliateLoginUrl' => route('filament.affiliate.auth.login'),
+            'canonicalUrl' => route('affiliate.program'),
         ]);
+    }
+
+    public function signupForm(): Response|RedirectResponse
+    {
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
+        return $this->renderSignupForm();
+    }
+
+    public function applicationForm(Request $request): Response|RedirectResponse
+    {
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
+        /** @var Customer $customer */
+        $customer = $request->user('customer');
+        if (Affiliate::query()->where('email', $customer->email)->exists()) {
+            return redirect()->route('filament.affiliate.auth.login');
+        }
+
+        return $this->renderSignupForm($customer);
     }
 
     public function signup(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
+        if ($request->user('customer')) {
+            return redirect()->route('affiliate.apply');
+        }
+
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('affiliates', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'agree_terms' => ['required', 'accepted'],
         ]);
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+        $validated = $validator->validated();
 
-        $affiliate = Affiliate::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'status' => 'pending',
-            'commission_rate' => config('affiliate.default_commission_rate', 0.10),
-            'balance_pending' => 0,
-            'balance_available' => 0,
-            'total_earned' => 0,
-        ]);
+        if (Customer::query()->where('email', $validated['email'])->exists()) {
+            return redirect()->back()->withErrors([
+                'email' => 'This email belongs to a customer account. Sign in to apply without creating another account.',
+            ])->withInput();
+        }
 
-        $this->couponService->createStandardAffiliateCoupon($affiliate);
+        $affiliate = $this->createAffiliateProfile(
+            $validated['name'],
+            $validated['email'],
+            Hash::make($validated['password']),
+        );
 
         Auth::guard('affiliate')->login($affiliate);
 
-        return redirect()->to('/affiliate');
+        return redirect()->route('affiliate.dashboard')->with('status', 'affiliate_application_submitted');
+    }
+
+    public function apply(Request $request): RedirectResponse
+    {
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
+        /** @var Customer $customer */
+        $customer = $request->user('customer');
+        if (Affiliate::query()->where('email', $customer->email)->exists()) {
+            return redirect()->route('filament.affiliate.auth.login');
+        }
+
+        $rules = ['agree_terms' => ['required', 'accepted']];
+        if (! filled($customer->getAuthPassword())) {
+            $rules['password'] = ['required', 'string', 'min:8', 'confirmed'];
+        }
+        $validator = Validator::make($request->all(), $rules);
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+        $validated = $validator->validated();
+        $password = filled($customer->getAuthPassword())
+            ? $customer->getAuthPassword()
+            : Hash::make($validated['password']);
+
+        $affiliate = $this->createAffiliateProfile($customer->name, $customer->email, $password);
+
+        Auth::guard('affiliate')->login($affiliate);
+
+        return redirect()->route('affiliate.dashboard')->with('status', 'affiliate_application_submitted');
+    }
+
+    private function renderSignupForm(?Customer $customer = null): Response
+    {
+        return Inertia::render('Affiliate/Signup', [
+            'existingCustomer' => $customer ? [
+                'name' => $customer->name,
+                'email' => $customer->email,
+            ] : null,
+            'requiresPortalPassword' => $customer !== null && ! filled($customer->getAuthPassword()),
+            'affiliateLoginUrl' => route('filament.affiliate.auth.login'),
+        ]);
+    }
+
+    private function createAffiliateProfile(string $name, string $email, string $password): Affiliate
+    {
+        return DB::transaction(function () use ($name, $email, $password): Affiliate {
+            $affiliate = Affiliate::create([
+                'name' => $name,
+                'email' => $email,
+                'password' => $password,
+                'status' => 'pending',
+                'commission_rate' => config('affiliate.default_commission_rate', 0.10),
+                'balance_pending' => 0,
+                'balance_available' => 0,
+                'total_earned' => 0,
+            ]);
+
+            $this->couponService->createStandardAffiliateCoupon($affiliate);
+
+            return $affiliate;
+        });
     }
 
     public function dashboard(): Response

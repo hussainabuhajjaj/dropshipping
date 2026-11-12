@@ -1,4 +1,4 @@
-import { computed, ref, unref } from 'vue'
+import { computed, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import { toastAlert } from '@/utils/toast'
 import { useStorefrontAnalytics } from '@/composables/useStorefrontAnalytics.js'
@@ -57,27 +57,38 @@ export function useProductCartForm(options) {
 
   const page = usePage()
   const { trackAddToCart } = useStorefrontAnalytics()
-  const resolvedProduct = computed(() => unref(product))
-  const selectedVariantId = ref(requireExplicitVariantSelection ? null : resolvedProduct.value?.variants?.[0]?.id ?? null)
+  // `product` may be a plain object (captured at setup) or a reactive computed (e.g. `computed(() => props.product)`). Normalise it so the variant selection tracks the market-refreshed product on the product page.
+  const productSource = computed(() => {
+    const p = product
+    return p && p.value !== undefined && typeof p.value === 'object' ? p.value : p
+  })
+
+  const selectedVariantId = ref(
+    requireExplicitVariantSelection
+      ? null
+      : productSource.value?.default_variant_id !== undefined
+        ? productSource.value.default_variant_id
+        : productSource.value?.variants?.[0]?.id ?? null,
+  )
   const showLoginPrompt = ref(false)
   const successMessage = ref(page.props.flash?.cart_notice ?? '')
   let successTimeout = null
 
   const form = useForm({
-    product_id: resolvedProduct.value?.id,
+    product_id: productSource.value.id,
     variant_id: selectedVariantId.value,
     quantity: 1,
   })
 
   const selectedVariant = computed(() =>
-    resolvedProduct.value?.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
+    productSource.value?.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
   )
 
   const stockStatus = computed(() => {
     const stock = selectedVariant.value?.stock_on_hand
     const threshold = selectedVariant.value?.low_stock_threshold ?? 5
 
-    if (!selectedVariant.value && resolvedProduct.value?.variants?.length) {
+    if (!selectedVariant.value && product.variants?.length) {
       return { label: '', status: 'pending' }
     }
     if (stock === null || stock === undefined) {
@@ -102,7 +113,7 @@ export function useProductCartForm(options) {
   })
 
   const isOutOfStock = computed(() => stockStatus.value.status === 'out')
-  const requiresVariantSelection = computed(() => Boolean(resolvedProduct.value?.variants?.length))
+  const requiresVariantSelection = computed(() => Boolean(product.variants?.length))
   const canSubmit = computed(() => {
     if (form.processing || isOutOfStock.value) return false
     if (requiresVariantSelection.value && !selectedVariantId.value) return false
@@ -131,12 +142,16 @@ export function useProductCartForm(options) {
   }
 
   const submit = async () => {
-    if (!resolvedProduct.value?.id) {
-      toastAlert('error', t('Unable to add this item to your cart right now.'))
+    // Guard against quick-add before the server product prop has hydrated.
+    // If product.id is unavailable the form would submit an empty/missing
+    // product_id (required|integer|exists:products,id), so bail out below.
+    if (!productSource.value || productSource.value.id == null) {
+      // Non-disruptive path: no cart request is created. The quick-add button
+      // is disabled (Show.vue) before this path can fire, so no new
+      // notification mechanism is invented.
       return
     }
-
-    form.product_id = resolvedProduct.value.id
+    form.product_id = productSource.value.id
     form.variant_id = selectedVariantId.value
 
     if (requireExplicitVariantSelection && requiresVariantSelection.value && !selectedVariantId.value) {
@@ -157,10 +172,10 @@ export function useProductCartForm(options) {
       headers: csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {},
       onSuccess: () => {
         successMessage.value = t('Added to cart.')
-        trackAddToCart(resolvedProduct.value, {
+        trackAddToCart(product, {
           variant: selectedVariant.value,
           quantity: Number(form.quantity || 1),
-          currency: page.props.currency ?? resolvedProduct.value.currency ?? 'XOF',
+          currency: page.props.currency ?? product.currency ?? 'XOF',
         })
         clearSuccessSoon()
         if (typeof onAdded === 'function') {

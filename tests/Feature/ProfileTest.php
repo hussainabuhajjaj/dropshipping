@@ -18,6 +18,7 @@ class ProfileTest extends TestCase
             'email' => 'test@example.com',
             'password' => Hash::make('password'),
             'address_line1' => '',
+            'email_verified_at' => now(),
         ]);
 
         $response = $this
@@ -34,6 +35,7 @@ class ProfileTest extends TestCase
             'email' => 'test2@example.com',
             'password' => Hash::make('password'),
             'address_line1' => '',
+            'email_verified_at' => now(),
         ]);
 
         $response = $this
@@ -85,6 +87,7 @@ class ProfileTest extends TestCase
             'email' => 'test4@example.com',
             'password' => Hash::make('password'),
             'address_line1' => '',
+            'email_verified_at' => now(),
         ]);
 
         $response = $this
@@ -108,6 +111,7 @@ class ProfileTest extends TestCase
             'email' => 'test5@example.com',
             'password' => Hash::make('password'),
             'address_line1' => '',
+            'email_verified_at' => now(),
         ]);
 
         $response = $this

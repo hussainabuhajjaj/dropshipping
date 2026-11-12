@@ -6,7 +6,6 @@ use App\Domain\Common\Models\Address;
 use App\Models\Customer;
 use App\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -14,25 +13,8 @@ class KorapayInitTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_korapay_init_returns_reference_and_url(): void
+    public function test_legacy_korapay_init_rejects_non_xof_orders(): void
     {
-        config([
-            'services.korapay.base_url' => 'https://korapay.test',
-            'services.korapay.secret_key' => 'secret',
-            'services.korapay.initialize_endpoint' => '/init',
-            'services.korapay.verify_endpoint' => '/verify/{reference}',
-        ]);
-
-        Http::fake([
-            'https://korapay.test/init' => Http::response([
-                'status' => true,
-                'data' => [
-                    'reference' => 'ref_123',
-                    'checkout_url' => 'https://pay.test/checkout',
-                ],
-            ], 200),
-        ]);
-
         $customer = Customer::factory()->create([
             'email_verified_at' => now(),
         ]);
@@ -69,9 +51,7 @@ class KorapayInitTest extends TestCase
             'method' => 'card',
         ]);
 
-        $response->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('data.reference', 'ref_123')
-            ->assertJsonPath('data.checkout_url', 'https://pay.test/checkout');
+        $response->assertUnprocessable()
+            ->assertJsonPath('message', 'Paystack checkout is not available for this currency.');
     }
 }

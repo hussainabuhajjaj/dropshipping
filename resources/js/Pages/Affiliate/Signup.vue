@@ -6,26 +6,21 @@
       <div class="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
         <div class="rounded-xl bg-white p-8 shadow-sm">
           <div class="text-center">
-            <h1 class="text-2xl font-bold text-gray-900">Become an Affiliate</h1>
-            <p class="mt-2 text-gray-600">Earn {{ defaultCommissionRate }}% commission on every sale you refer</p>
-          </div>
-
-          <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-3">
-            <div class="rounded-lg bg-blue-50 p-4 text-center">
-              <div class="text-2xl font-bold text-blue-600">{{ defaultCommissionRate }}%</div>
-              <div class="mt-1 text-sm text-gray-600">Commission Rate</div>
-            </div>
-            <div class="rounded-lg bg-green-50 p-4 text-center">
-              <div class="text-2xl font-bold text-green-600">${{ minWithdrawal }}</div>
-              <div class="mt-1 text-sm text-gray-600">Min. Withdrawal</div>
-            </div>
-            <div class="rounded-lg bg-purple-50 p-4 text-center">
-              <div class="text-2xl font-bold text-purple-600">30 Days</div>
-              <div class="mt-1 text-sm text-gray-600">Cookie Lifetime</div>
-            </div>
+            <h1 class="text-2xl font-bold text-gray-900">{{ existingCustomer ? 'Apply to the Affiliate Program' : 'Create an Affiliate Account' }}</h1>
+            <p class="mt-2 text-sm leading-6 text-gray-600">
+              Applications begin as pending and are reviewed before program access. Commission eligibility follows the terms assigned to an affiliate account.
+            </p>
           </div>
 
           <form @submit.prevent="submit" class="mt-8 space-y-6">
+            <div v-if="existingCustomer" class="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              <p class="font-semibold">Using your existing customer account</p>
+              <p class="mt-2">{{ existingCustomer.name }}</p>
+              <p>{{ existingCustomer.email }}</p>
+              <p class="mt-2 text-xs text-slate-500">No additional customer account will be created.</p>
+            </div>
+
+            <template v-if="!existingCustomer">
             <div>
               <InputLabel for="name" value="Full Name" />
               <TextInput
@@ -76,6 +71,19 @@
                 required
               />
             </div>
+            </template>
+
+            <template v-if="existingCustomer && requiresPortalPassword">
+              <div>
+                <InputLabel for="password" value="Affiliate portal password" />
+                <TextInput id="password" v-model="form.password" type="password" class="mt-1 block w-full" required />
+                <InputError :message="form.errors.password" class="mt-2" />
+              </div>
+              <div>
+                <InputLabel for="password_confirmation" value="Confirm password" />
+                <TextInput id="password_confirmation" v-model="form.password_confirmation" type="password" class="mt-1 block w-full" required />
+              </div>
+            </template>
 
             <div class="flex items-center gap-2">
               <Checkbox id="agree_terms" v-model:checked="form.agree_terms" />
@@ -89,13 +97,13 @@
             <InputError :message="form.errors.agree_terms" class="mt-2" />
 
             <PrimaryButton :disabled="form.processing" class="w-full justify-center">
-              {{ form.processing ? 'Creating Account...' : 'Join Affiliate Program' }}
+              {{ form.processing ? 'Submitting...' : (existingCustomer ? 'Submit Application' : 'Create Affiliate Account') }}
             </PrimaryButton>
           </form>
 
           <p class="mt-6 text-center text-sm text-gray-500">
             Already have an account?
-            <a :href="route('filament.affiliate.auth.login')" class="font-medium text-blue-600 hover:underline">Sign in</a>
+            <a :href="affiliateLoginUrl" class="font-medium text-blue-600 hover:underline">Sign in</a>
           </p>
         </div>
       </div>
@@ -113,20 +121,21 @@ import Checkbox from '@/Components/Checkbox.vue'
 import PrimaryButton from '@/Components/PrimaryButton.vue'
 
 const props = defineProps({
-  minWithdrawal: { type: Number, default: 50 },
-  defaultCommissionRate: { type: Number, default: 10 },
+  existingCustomer: { type: Object, default: null },
+  requiresPortalPassword: { type: Boolean, default: false },
+  affiliateLoginUrl: { type: String, required: true },
 })
 
 const form = useForm({
-  name: '',
-  email: '',
+  name: props.existingCustomer?.name ?? '',
+  email: props.existingCustomer?.email ?? '',
   password: '',
   password_confirmation: '',
   agree_terms: false,
 })
 
 function submit() {
-  form.post(route('affiliate.signup.store'), {
+  form.post(route(props.existingCustomer ? 'affiliate.apply.store' : 'affiliate.signup.store'), {
     onError: () => form.reset('password', 'password_confirmation'),
   })
 }

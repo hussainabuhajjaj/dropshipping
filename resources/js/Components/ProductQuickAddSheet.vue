@@ -206,8 +206,8 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const { t } = useTranslations()
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const { formatCurrency } = useUserPreferences()
+const displayCurrency = computed(() => props.product.currency || props.currency)
 
 const selectedImage = ref(props.product.media?.[0] ?? null)
 const touchStartY = ref(0)
@@ -243,12 +243,14 @@ const basePrice = computed(() => Number(selectedVariant.value?.price ?? props.pr
 const compareAtPrice = computed(() => selectedVariant.value?.compare_at_price ?? props.product.compare_at_price ?? null)
 
 const displayPriceFormatted = computed(() =>
-  formatCurrency(convertCurrency(basePrice.value, 'USD', displayCurrency.value), displayCurrency.value)
+  displayCurrency.value ? formatCurrency(basePrice.value, displayCurrency.value) : ''
 )
 
 const compareAtFormatted = computed(() => {
   if (!compareAtPrice.value) return null
-  return formatCurrency(convertCurrency(Number(compareAtPrice.value), 'USD', displayCurrency.value), displayCurrency.value)
+  return displayCurrency.value
+    ? formatCurrency(Number(compareAtPrice.value), displayCurrency.value)
+    : null
 })
 
 const descriptionText = computed(() =>

@@ -275,13 +275,22 @@ class WhatsAppOrderIntentService
 
     public function buildWhatsAppMessage(WhatsAppOrderIntent $intent): string
     {
-        return trim(sprintf(
+        $message = sprintf(
             "Hello, I want to place an order.\n\nRef: %s\nItems: %d\nTotal: %s %s",
             $intent->reference,
             (int) $intent->items_count,
             $this->formatAmount((float) $intent->grand_total, (string) $intent->currency),
             $intent->currency
-        ));
+        );
+
+        $destinationPending = (bool) Arr::get($intent->snapshot, 'shipping_destination_pending')
+            || (bool) Arr::get($intent->snapshot, 'shipping_quote.destination_pending');
+
+        if ($destinationPending) {
+            $message .= "\nShipping is provisional until the delivery country is confirmed.";
+        }
+
+        return trim($message);
     }
 
     public function buildWhatsAppUrl(string $message): string
@@ -375,7 +384,9 @@ class WhatsAppOrderIntentService
         }
 
         $items = collect([$line]);
-        $quote = (new Cart())->quoteShippingForItems($items, false);
+        $destination = $this->intentDestination($payload);
+        $quote = (new Cart())->quoteShippingForItems($items, false, $destination, $destination !== null);
+        $quote['destination_pending'] = $destination === null;
         $sourceCurrency = (string) ($variant?->currency ?? $product->currency ?? 'USD');
         $displayCurrency = $this->resolveIntentCurrency($request, $sourceCurrency);
         $sourceSubtotal = (float) ($line->getSinglePrice() * $quantity);
@@ -430,7 +441,8 @@ class WhatsAppOrderIntentService
             throw new RuntimeException('Cart is empty.');
         }
 
-        $summary = $cart->getSummery();
+        $destination = $this->intentDestination($payload);
+        $summary = $cart->getSummery($destination, $destination !== null);
         $sourceCurrency = (string) ($summary['currency'] ?? 'USD');
         $displayCurrency = $this->resolveIntentCurrency($request, $sourceCurrency);
         $subtotal = $this->convertForIntent((float) ($summary['subtotal'] ?? 0), $sourceCurrency, $displayCurrency);
@@ -458,6 +470,7 @@ class WhatsAppOrderIntentService
                 'promotion_discounts' => $summary['promotionDiscounts'] ?? [],
             ],
             'minimum_cart_requirement' => $summary['minimum_cart_requirement'] ?? null,
+            'shipping_destination_pending' => $destination === null,
         ];
 
         return $this->storeIntent($request, [
@@ -473,6 +486,13 @@ class WhatsAppOrderIntentService
             'grand_total' => $grandTotal,
             'snapshot' => $snapshot,
         ]);
+    }
+
+    private function intentDestination(array $payload): ?array
+    {
+        $country = strtoupper(trim((string) ($payload['country'] ?? '')));
+
+        return $country === '' ? null : ['country' => $country];
     }
 
     private function storeIntent(Request $request, array $attributes): WhatsAppOrderIntent

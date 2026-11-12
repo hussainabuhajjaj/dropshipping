@@ -69,12 +69,17 @@ class HomeController extends ApiController
 
     public function index(HomeBuilderService $homeBuilder, Request $request): JsonResponse
     {
-        $currency = 'XOF';
+        $marketState = \App\Support\StorefrontMarket::resolveStorefrontState($request);
+        $market = $marketState['market'];
+        $currency = $market !== null
+            ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+            : null;
 
         $locale = app()->getLocale();
-        $cacheKey = "mobile:home:{$locale}:{$currency}";
+        $cacheMarket = $market ?? 'unknown';
+        $cacheKey = "mobile:home:{$locale}:{$cacheMarket}:{$currency}";
 
-        $payload = Cache::lock("mobile:home:lock:{$locale}:{$currency}", 10)->block(10, function () use ($cacheKey, $homeBuilder, $currency, $locale) {
+        $payload = Cache::lock("mobile:home:lock:{$locale}:{$cacheMarket}:{$currency}", 10)->block(10, function () use ($cacheKey, $homeBuilder, $currency, $locale) {
             return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($homeBuilder, $currency, $locale) {
                 return $this->buildHomePayload($homeBuilder, $currency, $locale);
             });
@@ -86,7 +91,7 @@ class HomeController extends ApiController
     /**
      * @return array<string, mixed>
      */
-    private function buildHomePayload(HomeBuilderService $homeBuilder, string $currency, string $locale): array
+    private function buildHomePayload(HomeBuilderService $homeBuilder, ?string $currency, string $locale): array
     {
         $sections = $homeBuilder->buildProductSections(6);
         $featured = $sections['featured'];

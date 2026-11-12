@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Models\WhatsAppOrderIntent;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +31,8 @@ class WhatsAppOrderIntentTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        $response = $this->postJson('/api/whatsapp-intents', [
+        $response = $this->withSession([StorefrontMarket::SESSION_KEY => 'CI'])
+            ->postJson('/api/whatsapp-intents', [
             'mode' => 'product',
             'product_id' => $product->id,
             'variant_id' => $variant->id,
@@ -42,12 +44,40 @@ class WhatsAppOrderIntentTest extends TestCase
             ->assertJsonPath('status', 'pending')
             ->assertJsonPath('totals.items_count', 2);
 
+        $intent = WhatsAppOrderIntent::query()->firstOrFail();
+        $this->assertTrue($intent->snapshot['shipping_quote']['destination_pending']);
+
         $this->assertDatabaseCount('whatsapp_order_intents', 1);
         $this->assertDatabaseHas('whatsapp_order_intents', [
             'intent_type' => 'product',
             'status' => 'pending',
             'items_count' => 2,
         ]);
+    }
+
+    public function test_create_accepts_an_explicit_shipping_country_for_intent_quote(): void
+    {
+        $category = Category::factory()->create();
+        $product = Product::factory()->create([
+            'category_id' => $category->id,
+            'is_active' => true,
+            'selling_price' => 25,
+        ]);
+        $variant = ProductVariant::factory()->create([
+            'product_id' => $product->id,
+            'price' => 25,
+            'stock_on_hand' => 10,
+            'currency' => 'USD',
+        ]);
+
+        $response = $this->withSession([StorefrontMarket::SESSION_KEY => 'CI'])
+            ->postJson('/api/whatsapp-intents', [
+            'mode' => 'product',
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'country' => 'CI',
+        ]);
+        $response->assertCreated();
     }
 
     public function test_admin_can_convert_whatsapp_intent_into_order(): void
@@ -66,7 +96,8 @@ class WhatsAppOrderIntentTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        $reference = $this->postJson('/api/whatsapp-intents', [
+        $reference = $this->withSession([StorefrontMarket::SESSION_KEY => 'CI'])
+            ->postJson('/api/whatsapp-intents', [
             'mode' => 'product',
             'product_id' => $product->id,
             'variant_id' => $variant->id,

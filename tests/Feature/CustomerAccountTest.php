@@ -19,6 +19,7 @@ class CustomerAccountTest extends TestCase
             'last_name' => 'Diallo',
             'email' => 'amina@example.com',
             'password' => Hash::make('secret123'),
+            'email_verified_at' => now(),
         ]);
 
         $response = $this->actingAs($customer, 'customer')->get('/account');

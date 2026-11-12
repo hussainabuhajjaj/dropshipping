@@ -9,12 +9,20 @@ use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\StorefrontCampaign;
 use App\Models\StorefrontCollection;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class StorefrontProductFiltersTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withSession([StorefrontMarket::SESSION_KEY => 'CI']);
+    }
 
     public function test_products_index_can_filter_by_collection_slug(): void
     {
@@ -26,16 +34,16 @@ class StorefrontProductFiltersTest extends TestCase
             'type' => 'drop',
             'is_active' => true,
             'selection_mode' => 'manual',
-            'manual_products' => [
-                ['product_id' => $inScope->id, 'position' => 1],
-            ],
         ]);
+        $collection->products()->attach($inScope->id, ['position' => 1]);
 
         $response = $this->get('/products?collection=' . $collection->slug);
 
-        $response->assertStatus(200);
-        $response->assertSee('In scope product');
-        $response->assertDontSee('Out of scope product');
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Index')
+            ->has('products.data', 1)
+            ->where('products.data.0.name', 'In scope product')
+        );
     }
 
     public function test_products_index_can_filter_by_campaign_slug(): void
@@ -48,10 +56,8 @@ class StorefrontProductFiltersTest extends TestCase
             'type' => 'seasonal',
             'is_active' => true,
             'selection_mode' => 'manual',
-            'manual_products' => [
-                ['product_id' => $inScope->id, 'position' => 1],
-            ],
         ]);
+        $collection->products()->attach($inScope->id, ['position' => 1]);
 
         $campaign = StorefrontCampaign::query()->create([
             'name' => 'Holiday Campaign',
@@ -65,9 +71,11 @@ class StorefrontProductFiltersTest extends TestCase
 
         $response = $this->get('/products?campaign=' . $campaign->slug);
 
-        $response->assertStatus(200);
-        $response->assertSee('In scope product');
-        $response->assertDontSee('Out of scope product');
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Index')
+            ->has('products.data', 1)
+            ->where('products.data.0.name', 'In scope product')
+        );
     }
 
     public function test_products_index_can_filter_by_flash_sale_promotion_type(): void

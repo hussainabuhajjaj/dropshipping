@@ -86,6 +86,12 @@ class PaymentResultService
             app(AffiliateReferralDiscountService::class)->autoApplyReferralCoupon();
 
             $summery = $cart->getSummery();
+            if (($summery['price_unavailable'] ?? false)
+                || ($summery['shipping_unavailable'] ?? false)
+                || ! is_numeric($summery['total'] ?? null)
+                || ! is_numeric($summery['subtotal'] ?? null)) {
+                throw new \RuntimeException('Cannot create an order from a cart with unavailable pricing or shipping.');
+            }
 
             $shippingAddress = Address::query()->where('customer_id', $customer->id)
                 ->find(@$request_body['address_id']);

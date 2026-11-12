@@ -53,9 +53,10 @@
 <script setup>
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
-const { formatCurrency, convertCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 function displayOrderPrice(amount, orderCurrency) {
-  return formatCurrency(convertCurrency(Number(amount), orderCurrency, 'XOF'), 'XOF')
+  const currency = orderCurrency || 'XOF'
+  return formatCurrency(Number(amount), currency)
 }
 import { computed, ref } from 'vue'
 import { Link } from '@inertiajs/vue3'

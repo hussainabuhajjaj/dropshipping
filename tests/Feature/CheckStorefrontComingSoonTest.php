@@ -39,7 +39,7 @@ class CheckStorefrontComingSoonTest extends TestCase
         $response->assertOk()
             ->assertJson([
                 'status' => 'ok',
-                'message' => 'Thanks for subscribing!',
+                'message' => 'Thanks for subscribing! Check your email for a welcome discount.',
             ]);
 
         $this->assertDatabaseHas(NewsletterSubscriber::class, [

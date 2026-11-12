@@ -48,16 +48,34 @@ class CJFreightService
 
         try {
             $data = $this->callFreight($payload);
-            if (empty($data)) {
-                $data = $this->callFreight($payload, true); // fallback to tip endpoint
-            }
 
             // Normalize into list of options: logisticName, price, estimatedDays
             $normalized = collect(is_array($data) ? $data : [])
                 ->map(function ($entry) {
                     $logistic = $entry['logisticName'] ?? $entry['logisticsName'] ?? $entry['shippingMethodName'] ?? null;
-                    $price = isset($entry['freight']) ? (float) $entry['freight'] : (isset($entry['price']) ? (float) $entry['price'] : null);
-                    $currency = $entry['currency'] ?? $entry['currencyCode'] ?? null;
+                    $price = null;
+                    $currency = null;
+
+                    if (is_numeric($entry['logisticPrice'] ?? null)) {
+                        $price = (float) $entry['logisticPrice'];
+                        $currency = 'USD';
+                    } elseif (is_numeric($entry['totalPostageFee'] ?? null)) {
+                        $price = (float) $entry['totalPostageFee'];
+                        $currency = 'USD';
+                    } else {
+                        $legacyCurrency = strtoupper((string) ($entry['currency'] ?? $entry['currencyCode'] ?? 'USD'));
+                        if ($legacyCurrency === 'USD') {
+                            $legacyAmount = $entry['freight'] ?? $entry['price'] ?? null;
+                            if (is_numeric($legacyAmount)) {
+                                $price = (float) $legacyAmount;
+                                $currency = 'USD';
+                            }
+                        }
+                    }
+
+                    $priceCny = is_numeric($entry['logisticPriceCn'] ?? null)
+                        ? (float) $entry['logisticPriceCn']
+                        : null;
                     $minDays = $entry['dayMin'] ?? $entry['minDay'] ?? null;
                     $maxDays = $entry['dayMax'] ?? $entry['maxDay'] ?? null;
                     $eta = null;
@@ -66,14 +84,16 @@ class CJFreightService
                             'min' => $minDays !== null ? (int) $minDays : null,
                             'max' => $maxDays !== null ? (int) $maxDays : null,
                         ];
-                    } elseif (! empty($entry['deliveryTime'])) {
-                        $eta = ['label' => (string) $entry['deliveryTime']];
+                    } elseif (! empty($entry['logisticAging'] ?? $entry['deliveryTime'] ?? null)) {
+                        $eta = ['label' => (string) ($entry['logisticAging'] ?? $entry['deliveryTime'])];
                     }
 
                     return array_filter([
                         'logisticName' => $logistic,
                         'price' => $price,
                         'currency' => $currency,
+                        'price_cny' => $priceCny,
+                        'price_cny_currency' => $priceCny !== null ? 'CNY' : null,
                         'estimatedDays' => $eta,
                         'raw' => $entry,
                     ], fn ($v) => $v !== null);
@@ -92,11 +112,9 @@ class CJFreightService
         }
     }
 
-    private function callFreight(array $payload, bool $useTip = false): array
+    private function callFreight(array $payload): array
     {
-        $response = $useTip
-            ? $this->client->freightCalculate(['reqDTOS' => [$payload]])
-            : $this->client->freightCalculate($payload);
+        $response = $this->client->freightCalculate($payload);
 
         $data = $response->data ?? [];
         if (! is_array($data)) {

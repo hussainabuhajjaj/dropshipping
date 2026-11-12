@@ -55,9 +55,10 @@ class HomeController extends Controller
     public function index(PromotionHomepageService $promotionHomepageService, HomeBuilderService $homeBuilder): Response
     {
         $locale = app()->getLocale();
-        $cacheKey = 'home:page:' . $locale;
+        $market = \App\Support\StorefrontMarket::resolveStorefrontState(request())['market'] ?? 'unknown';
+        $cacheKey = 'home:page:' . $locale . ':' . $market;
 
-        $props = Cache::lock("home:page:lock:{$locale}", 10)->block(10, function () use ($cacheKey, $locale, $promotionHomepageService, $homeBuilder) {
+        $props = Cache::lock("home:page:lock:{$locale}:{$market}", 10)->block(10, function () use ($cacheKey, $locale, $promotionHomepageService, $homeBuilder) {
             return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($locale, $promotionHomepageService, $homeBuilder) {
                 return $this->buildHomeProps($locale, $promotionHomepageService, $homeBuilder);
             });
@@ -124,7 +125,9 @@ class HomeController extends Controller
             'featuredCategories' => $featuredCategories,
             'categoryHighlights' => $categoryHighlights,
             'featuredCategorySections' => $featuredCategorySections,
-            'currency' => 'XOF',
+            'currency' => ($market = app(\App\Services\Pricing\MarketPriceContext::class)->market()) !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+                : null,
             'banners' => $bannerResolution['banners'],
             'seasonalDrops' => $seasonalDropsPayload['items'],
             'seasonalDropsViewAllHref' => $seasonalDropsPayload['viewAllHref'],

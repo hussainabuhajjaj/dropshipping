@@ -36,7 +36,9 @@ class WishlistController extends Controller
 
         return Inertia::render('Account/Wishlist', [
             'products' => $products->map(fn (Product $product) => $this->transformProduct($product)),
-            'currency' => 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState(request())['market'] !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket(app(\App\Services\Pricing\MarketPriceContext::class)->market())
+                : null,
         ]);
     }
 

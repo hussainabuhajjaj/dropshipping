@@ -133,20 +133,22 @@ class WooCommerceProductSyncService implements WooCommerceProductSyncContract
     {
         try {
             if ($variationId !== null) {
-                $data = $this->client->getVariation($woocommerceProductId, $variationId);
-            } else {
-                $data = $this->client->getProduct($woocommerceProductId);
+                return WooCommerceSyncResult::skipped('Variation-only imports are not supported by the catalog quality gate.');
             }
 
-            if ($data->sku === '' && $data->type !== 'variable') {
-                return WooCommerceSyncResult::skipped('Product has no SKU');
-            }
+            // Webhook and manual imports must use the same path so translated
+            // titles, normalized currency, variants, images, and quarantine
+            // rules cannot drift apart.
+            (new \App\Domain\WooCommerce\Jobs\ImportWooCommerceProductJob($woocommerceProductId))
+                ->handle($this->client, $this->log);
 
-            $product = $this->findOrCreateProduct($data);
+            $map = WooCommerceProductMap::query()
+                ->where('woocommerce_product_id', $woocommerceProductId)
+                ->first();
 
-            $this->updateProductMap($product, $woocommerceProductId, $variationId);
-
-            return WooCommerceSyncResult::success($product->id, $woocommerceProductId);
+            return $map?->product_id
+                ? WooCommerceSyncResult::success((int) $map->product_id, $woocommerceProductId)
+                : WooCommerceSyncResult::failed('WooCommerce import did not create a product mapping.');
         } catch (WooCommerceApiException $e) {
             return WooCommerceSyncResult::failed($e->getMessage());
         }

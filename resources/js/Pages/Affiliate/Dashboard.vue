@@ -3,6 +3,9 @@
     <Head title="Affiliate Dashboard" />
 
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div v-if="page.props.flash?.status === 'affiliate_application_submitted'" class="mb-6 rounded-md border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
+        Your application was received. Your account is pending review; the portal will reflect any status updates.
+      </div>
       <div class="sm:flex sm:items-center sm:justify-between">
         <div>
           <h1 class="text-2xl font-bold text-gray-900">Affiliate Dashboard</h1>
@@ -213,7 +216,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useForm, Head, Link } from '@inertiajs/vue3'
+import { useForm, Head, Link, usePage } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import TextInput from '@/Components/TextInput.vue'
@@ -230,6 +233,7 @@ const props = defineProps({
   min_withdrawal: { type: Number, default: 50 },
 })
 
+const page = usePage()
 const linkInput = ref(null)
 const copied = ref(false)
 const couponCopied = ref(false)

@@ -86,11 +86,13 @@ class WalletService
                 'description' => $coupon['description'] ?? null,
                 'value' => $this->formatCouponValue($coupon),
                 'type' => $coupon['type'] ?? null,
-                'amount' => $coupon['amount'] ?? null,
-                'min_order_total' => $coupon['min_order_total'] ?? null,
+                'amount' => $coupon['display_amount'] ?? null,
+                'base_amount' => $coupon['amount'] ?? null,
+                'min_order_total' => $coupon['display_min_order_total'] ?? null,
+                'base_currency' => 'USD',
                 'starts_at' => $coupon['starts_at'] ?? null,
                 'ends_at' => $coupon['ends_at'] ?? null,
-                'currency' => 'USD',
+                'currency' => $coupon['display_currency'] ?? null,
                 'status' => 'available',
             ];
         }
@@ -104,11 +106,13 @@ class WalletService
                 'description' => $coupon['description'] ?? null,
                 'value' => $this->formatCouponValue($coupon),
                 'type' => $coupon['type'] ?? null,
-                'amount' => $coupon['amount'] ?? null,
-                'min_order_total' => $coupon['min_order_total'] ?? null,
+                'amount' => $coupon['display_amount'] ?? null,
+                'base_amount' => $coupon['amount'] ?? null,
+                'min_order_total' => $coupon['display_min_order_total'] ?? null,
+                'base_currency' => 'USD',
                 'starts_at' => $coupon['starts_at'] ?? null,
                 'ends_at' => $coupon['ends_at'] ?? null,
-                'currency' => 'USD',
+                'currency' => $coupon['display_currency'] ?? null,
                 'status' => $saved['status'] ?? 'saved',
                 'redeemed_at' => $saved['redeemed_at'] ?? null,
             ];
@@ -119,7 +123,7 @@ class WalletService
 
     public function transformCoupon(Coupon $coupon): array
     {
-        return [
+        $data = [
             'id' => $coupon->id,
             'code' => $coupon->code,
             'description' => $coupon->localizedValue('description', app()->getLocale()) ?? $coupon->description,
@@ -129,18 +133,35 @@ class WalletService
             'starts_at' => $coupon->starts_at,
             'ends_at' => $coupon->ends_at,
         ];
+
+        $state = \App\Support\StorefrontMarket::resolveStorefrontState(request());
+        $market = $state['market'];
+        $data['base_currency'] = 'USD';
+        $data['display_currency'] = $market !== null
+            ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+            : null;
+        $data['display_amount'] = $market !== null && in_array($coupon->type, ['fixed', 'amount'], true)
+            ? app(\App\Services\Currency\MarketMoneyService::class)->convertFromUsd((float) $coupon->amount, $market)
+            : ($coupon->type === 'percent' || $coupon->type === 'percentage' ? (float) $coupon->amount : null);
+        $data['display_min_order_total'] = $market !== null && $coupon->min_order_total !== null
+            ? app(\App\Services\Currency\MarketMoneyService::class)->convertFromUsd((float) $coupon->min_order_total, $market)
+            : null;
+
+        return $data;
     }
 
     private function formatCouponValue(array $coupon): string
     {
         $type = $coupon['type'] ?? null;
-        $amount = isset($coupon['amount']) ? (float) $coupon['amount'] : 0.0;
+        $amount = isset($coupon['display_amount']) ? (float) $coupon['display_amount'] : (isset($coupon['amount']) ? (float) $coupon['amount'] : 0.0);
 
         if (in_array($type, ['percent', 'percentage'], true)) {
             $value = rtrim(rtrim(number_format($amount, 0), '0'), '.');
             return "{$value}% OFF";
         }
 
-        return '$' . number_format($amount, 2) . ' OFF';
+        $currency = $coupon['display_currency'] ?? null;
+
+        return $currency === null ? 'Choose market to view offer' : number_format($amount, $currency === 'XOF' ? 0 : 2) . ' ' . $currency . ' OFF';
     }
 }

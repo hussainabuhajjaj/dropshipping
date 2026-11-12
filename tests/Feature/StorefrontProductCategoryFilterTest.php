@@ -6,12 +6,19 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class StorefrontProductCategoryFilterTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withSession([StorefrontMarket::SESSION_KEY => 'CI']);
+    }
 
     public function test_products_index_filters_by_child_category_slug(): void
     {

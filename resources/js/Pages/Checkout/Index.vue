@@ -18,14 +18,6 @@
           <span><strong>{{ t('Continue as guest') }}</strong> &mdash; {{ t('No account required. You can create one after checkout for faster future orders.') }}</span>
         </div>
         <div class="space-y-6">
-          <!-- Express Checkout Buttons -->
-          <ExpressCheckoutButtons
-            :amount="total"
-            :currency="currency"
-            :display-currency="displayCurrency"
-            :stripe-key="stripeKey"
-            :paystack-key="paystackKey"
-          />
           <PaymentBadges
             class="mt-3"
             :label="t('Accepted payments')"
@@ -117,12 +109,13 @@
             </label>
           </section>
 
-          <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-[#262626] disabled:opacity-60" :disabled="form.processing">
-            <svg v-if="form.processing" class="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+          <p v-if="checkoutError" class="text-sm text-rose-700" role="alert">{{ checkoutError }}</p>
+          <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-[#262626] disabled:opacity-60" :disabled="submitting">
+            <svg v-if="submitting" class="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-            {{ form.processing ? t('Processing...') : t('Place order') }}
+            {{ submitting ? t('Processing...') : t('Place order') }}
           </button>
         </form>
         </div>
@@ -213,7 +206,7 @@
         leave-to-class="opacity-0"
       >
         <div
-          v-if="form.processing"
+          v-if="submitting"
           class="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-white/80 backdrop-blur-sm"
         >
           <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-900 shadow-lg">
@@ -232,10 +225,10 @@
 
 <script setup>
 import { computed, ref, toRefs, watch } from 'vue'
+import axios from 'axios'
 import { usePersistentCart } from '@/composables/usePersistentCart.js'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
-import ExpressCheckoutButtons from '@/Components/ExpressCheckoutButtons.vue'
 import TrustBadges from '@/Components/TrustBadges.vue'
 import DeliveryTimeline from '@/Components/DeliveryTimeline.vue'
 import PaymentBadges from '@/Components/PaymentBadges.vue'
@@ -329,6 +322,7 @@ const formatProvider = (provider) =>
     .join(' ')
 
 const form = useForm({
+  address_id: props.defaultAddress?.id || null,
   email: props.user?.email || '',
   phone: props.user?.phone || '',
   first_name: props.defaultAddress?.name || props.user?.name || '',
@@ -363,6 +357,8 @@ const giftCardCode = ref('')
 const giftCardApplying = ref(false)
 const giftCardRemoving = ref(false)
 const giftCardError = ref('')
+const checkoutError = ref('')
+const submitting = ref(false)
 
 const applyGiftCard = () => {
   if (!giftCardCode.value.trim()) return
@@ -406,12 +402,51 @@ watch(
   }
 )
 
-const submit = () => {
-  form.post('/checkout')
+const submit = async () => {
+  checkoutError.value = ''
+  form.clearErrors()
+  submitting.value = true
+
+  try {
+    const response = await axios.post('/paystack/initialize', {
+      payment_method: form.payment_method,
+      mobile_provider: form.mobile_money_provider,
+      address_id: form.address_id || null,
+      email: form.email,
+      phone: form.phone,
+      first_name: form.first_name,
+      last_name: form.last_name,
+      line1: form.line1,
+      line2: form.line2,
+      city: form.city,
+      state: form.state,
+      postal_code: form.postal_code,
+      country: form.country,
+      delivery_notes: form.delivery_notes,
+      accept_terms: form.accept_terms,
+    }, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    })
+
+    const authorizationUrl = response.data?.data?.authorization_url
+    if (typeof authorizationUrl !== 'string' || !authorizationUrl) {
+      throw new Error(response.data?.message || 'Payment could not be initialized. Please try again.')
+    }
+
+    window.location.assign(authorizationUrl)
+  } catch (error) {
+    const errors = error?.response?.data?.errors || {}
+    Object.entries(errors).forEach(([field, messages]) => {
+      form.setError(field, Array.isArray(messages) ? messages[0] : messages)
+    })
+    checkoutError.value = error?.response?.data?.message || error?.message || 'Payment could not be initialized. Please try again.'
+    submitting.value = false
+  }
 }
 
 const handleAddressChange = (addressData) => {
   // Update form with address data from Address component
+  form.address_id = addressData.address_id || null
   form.email = addressData.email
   form.phone = addressData.phone
   form.first_name = addressData.first_name

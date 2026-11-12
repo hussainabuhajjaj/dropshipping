@@ -12,7 +12,7 @@
           </div>
           <div class="text-sm">
             <span class="font-medium">{{ t('Type') }}:</span> {{ promo.type }}
-            <span class="ml-4 font-medium">{{ t('Value') }}:</span> {{ promo.value_type === 'percentage' ? promo.value + '%' : (promo.value_type === 'fixed' ? displayPrice(promo.value) : t('Special')) }}
+            <span class="ml-4 font-medium">{{ t('Value') }}:</span> {{ promo.value_type === 'percentage' ? promo.value + '%' : (promo.value_type === 'fixed' ? displayPrice(promo.value, promo.value_currency) : t('Special')) }}
           </div>
           <div v-if="promo.targets && promo.targets.length" class="mt-2 text-xs">
             <span class="font-medium">{{ t('Applies to') }}:</span>
@@ -34,18 +34,16 @@
 <script setup>
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import { useTranslations } from '@/i18n'
-import { computed } from 'vue'
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
 const props = defineProps({
   promotions: { type: Array, default: () => [] },
 })
 const { t } = useTranslations()
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || 'USD')
+const { formatCurrency } = useUserPreferences()
 
-function displayPrice(amount) {
-  return formatCurrency(convertCurrency(Number(amount ?? 0), 'USD', displayCurrency.value), displayCurrency.value)
+function displayPrice(amount, currency) {
+  return formatCurrency(Number(amount ?? 0), currency || 'USD')
 }
 function formatDate(date) {
   return new Date(date).toLocaleString()

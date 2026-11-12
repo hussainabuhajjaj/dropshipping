@@ -6,25 +6,33 @@
             </div>
 
             <FreeShippingBar
+                v-if="checkoutReady && displayCurrency === 'XOF'"
                 :threshold="freeShippingThreshold"
-                :subtotal="summery?.subtotal || 0"
+                :subtotal="displayedSummary?.subtotal || 0"
                 :currency="displayCurrency"
             />
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div class="lg:col-span-2 space-y-6">
                     <OrderSummary
+                        v-if="checkoutReady"
                         :type="type"
                         :items="items"
-                        :shipping="displayAmount(20)"
-                        :tax="displayAmount(6.01)"
-                        :discount="displayAmount(discount)"
+                        :shipping="checkoutQuote ? checkoutQuote.shipping_total : displayAmount(20)"
+                        :tax="checkoutQuote ? checkoutQuote.tax_total : displayAmount(6.01)"
+                        :discount="checkoutQuote ? checkoutQuote.discount_total : displayAmount(discount)"
                         :discount-label="discountLabel"
                         tax-label="VAT"
                         :currency="displayCurrency"
                     />
+                    <p v-else-if="isUaeDestination" class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                        {{ quoteLoading ? t('Getting an address-specific shipping quote...') : (quoteError || t('An AED checkout quote is required before payment.')) }}
+                    </p>
+                    <p v-else-if="!displayCurrency" class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                        {{ t('Choose a supported shipping country to see the correct currency and checkout options.') }}
+                    </p>
 
-                    <div v-if="displayPromotions.length" class="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-slate-700">
+                    <div v-if="displayCurrency === 'XOF' && displayPromotions.length" class="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-slate-700">
                         <div class="mb-1 font-semibold text-amber-700">{{ t('Promotions applied:') }}</div>
                         <ul class="space-y-1">
                             <li v-for="promo in displayPromotions" :key="promo.id">
@@ -44,6 +52,8 @@
                         :user="customer"
                         :defaultAddress="defaultAddress"
                         :userAddresses="userAddresses"
+                        :market-options="page.props.market?.options || []"
+                        :initial-country="initialCountry"
                         @change-address="changeAddress"
                         @address-selected="changeAddress"
                     />
@@ -72,16 +82,19 @@
                     </div>
 
                     <PaymentMethods
-                        :amount="final_total"
-                        :formatted-amount="displayAmount(final_total)"
+                        v-if="displayCurrency"
+                        :amount="checkoutReady ? final_total : 0"
+                        :formatted-amount="checkoutReady ? displayAmount(final_total) : t('Waiting for a valid checkout quote')"
                         :currency="displayCurrency"
+                        :provider="paymentProvider"
                         :initial-method="selectedMethod"
                         :is_processing="isProcessing"
+                        :disabled="!checkoutReady"
                         @method-change="handleMethodChange"
-                        @pay-cards="payWithPaystack"
+                        @pay-cards="startCheckout"
                     >
                         <template #mobile-money-details>
-                            <div class="mb-3">
+                            <div v-if="paymentProvider === 'paystack'" class="mb-3">
                                 <p class="text-sm font-semibold text-slate-900">{{ t('Payment details') }}</p>
                                 <p class="mt-1 text-sm text-slate-500">
                                     {{ t('You will be redirected to Paystack to choose your provider and enter your mobile money number securely.') }}
@@ -89,11 +102,14 @@
                             </div>
                         </template>
                     </PaymentMethods>
+                    <p v-if="quoteLoading" class="text-sm text-slate-500">{{ t('Updating UAE shipping quote...') }}</p>
+                    <p v-if="quoteError" class="text-sm text-rose-600">{{ quoteError }}</p>
                 </div>
 
                 <div class="lg:col-span-1 space-y-6">
                     <PaymentSummary
-                        :summary-data="summery"
+                        v-if="checkoutReady"
+                        :summary-data="displayedSummary"
                         :currency="displayCurrency"
                         :item-count="totalItems"
                         :estimated-delivery="estimatedDelivery"
@@ -133,26 +149,60 @@ const promoCountdown = (promo) => formatCountdown(promo?.end_at, now.value)
 
 const type = page.props.type
 const summery = page.props.summery
-const final_total = Number(page.props.final_total || 0)
 const giftCard = page.props.gift_card || null
 const giftCardDeduction = Number(page.props.gift_card_deduction || 0)
 const freeShippingThreshold = Number(page.props.free_shipping_threshold || 0)
 const customer = page.props.customer
 const defaultAddress = page.props.defaultAddress
 const userAddresses = page.props.addresses || []
-const items = computed(() => page.props.items || [])
+const initialCountry = page.props.initialCountry === undefined ? 'CI' : page.props.initialCountry
+const checkoutQuote = ref(null)
+const quoteError = ref('')
+const quoteLoading = ref(false)
+const quoteRequired = ref(false)
+let quoteRequest = 0
+const items = computed(() => {
+    const sourceItems = page.props.items || []
+    if (!checkoutQuote.value) return sourceItems
+    const prices = new Map((checkoutQuote.value.lines || []).map(line => [Number(line.cart_item_id), line]))
+    return sourceItems.map(item => {
+        const line = prices.get(Number(item.id))
+        return line ? {...item, price: Number(line.unit_price), currency: line.currency} : item
+    })
+})
 
-const discount = computed(() => summery?.discount || 0)
+const discount = computed(() => displayedSummary.value?.discount || 0)
 const discountLabel = computed(() => summery?.discount_label || '')
 const displayPromotions = computed(() => summery?.appliedPromotions?.length ? summery.appliedPromotions : [])
-const displayCurrency = computed(() => 'XOF')
+const isUaeDestination = computed(() => String(address.value?.country || '').toUpperCase() === 'AE')
+const displayCurrency = computed(() => checkoutQuote.value?.currency || (isUaeDestination.value ? 'AED' : (String(address.value?.country || '').toUpperCase() === 'CI' ? 'XOF' : null)))
+const paymentProvider = computed(() => displayCurrency.value === 'AED' ? 'stripe' : (displayCurrency.value === 'XOF' ? 'paystack' : null))
+const displayedSummary = computed(() => {
+    if (!checkoutQuote.value) return summery
+    return {
+        ...summery,
+        subtotal: checkoutQuote.value.subtotal,
+        shipping: checkoutQuote.value.shipping_total,
+        discount: checkoutQuote.value.discount_total,
+        tax_total: checkoutQuote.value.tax_total,
+        total: checkoutQuote.value.grand_total,
+        currency: checkoutQuote.value.currency,
+        gift_card: Number(checkoutQuote.value.gift_card_deduction || 0) > 0
+            ? {amount: checkoutQuote.value.gift_card_deduction, label: 'Gift card'}
+            : null,
+    }
+})
+const final_total = computed(() => Number(checkoutQuote.value?.grand_total ?? page.props.final_total ?? 0))
+const checkoutReady = computed(() => Boolean(displayCurrency.value)
+    && (!isUaeDestination.value && !quoteRequired.value
+        || Boolean(checkoutQuote.value && !quoteError.value && !quoteLoading.value)))
 const totalItems = computed(() => items.value.reduce((sum, item) => sum + Number(item.quantity || 0), 0))
 const mobileMoneyProviders = computed(() => paystackConfig.paystackMobileMoney?.XOF || ['orange', 'wave', 'mtn'])
 const paymentAnalyticsPayload = computed(() => ({
     items: items.value,
     currency: displayCurrency.value,
-    total: final_total,
-    subtotal: Number(summery?.raw?.subtotal ?? summery?.subtotal ?? 0),
+    total: final_total.value,
+    subtotal: Number(displayedSummary.value?.subtotal ?? summery?.raw?.subtotal ?? 0),
 }))
 
 const couponApplied = computed(() => discount.value > 0)
@@ -207,7 +257,7 @@ const removeGiftCard = () => {
     })
 }
 
-const selectedMethod = ref(mobileMoneyProviders.value.length ? 'mobile_money' : 'card')
+const selectedMethod = ref(String(defaultAddress?.country || initialCountry || '').toUpperCase() === 'AE' ? 'card' : (mobileMoneyProviders.value.length ? 'mobile_money' : 'card'))
 const selectedMethodName = ref('')
 const estimatedDelivery = ref('7-21 business days')
 const address = ref(buildInitialAddress())
@@ -234,7 +284,7 @@ function buildInitialAddress() {
         city: defaultAddress?.city || '',
         state: defaultAddress?.state || '',
         postal_code: defaultAddress?.postal_code || '',
-        country: defaultAddress?.country || 'CI',
+        country: defaultAddress?.country || initialCountry || null,
         delivery_notes: '',
     }
 }
@@ -271,7 +321,11 @@ function hasValidAddress() {
     )
 }
 
-async function payWithPaystack(method) {
+async function startCheckout(method) {
+    if (!checkoutReady.value) {
+        toastAlert('error', quoteError.value || 'Please wait for a valid shipping quote before payment.')
+        return
+    }
     if (!address.value?.email) {
         toastAlert('error', 'Email is required')
         return
@@ -282,14 +336,10 @@ async function payWithPaystack(method) {
         return
     }
 
-    const identityName = [address.value.first_name, address.value.last_name].filter(Boolean).join(' ').trim() || customer?.name || ''
-
     isProcessing.value = true
     trackAddPaymentInfo(paymentAnalyticsPayload.value, {paymentType: method})
 
     try {
-        const amountToSend = Number(page.props.summery?.raw?.total || final_total || 0)
-
         const response = await axios.post('/paystack/initialize', {
             payment_method: method,
             address_id: address.value.address_id || null,
@@ -304,20 +354,18 @@ async function payWithPaystack(method) {
             postal_code: address.value.postal_code,
             country: address.value.country,
             delivery_notes: address.value.delivery_notes,
-            customer_name: identityName,
-            grand_total: amountToSend,
-            currency: 'XOF',
         }, {
             headers: csrfHeaders(),
         })
 
         const data = response.data?.data || {}
-        const authUrl = data.authorization_url || ''
+        const authUrl = data.authorization_url || data.redirect || ''
+        const isValidProviderUrl = paymentProvider.value === 'stripe'
+            ? /^https:\/\/checkout\.stripe\.com\//.test(authUrl)
+            : /^https:\/\/checkout\.paystack\.(co|com)\//.test(authUrl)
 
-        const isValidPaystackUrl = /^https:\/\/checkout\.paystack\.(co|com)\//.test(authUrl)
-
-        if (!isValidPaystackUrl) {
-            throw new Error(response.data?.message || 'Paystack did not return a valid authorization URL.')
+        if (!isValidProviderUrl) {
+            throw new Error(response.data?.message || 'The payment provider did not return a valid checkout URL.')
         }
 
         window.location.href = authUrl
@@ -336,6 +384,7 @@ function changeAddress(payload) {
     const value = payload?.value ?? payload
     const resolvedAddressId = value.address_id || value.id || null
     const newPhone = value.phone || customer?.phone || address.value?.phone || ''
+    const previousCountry = String(address.value?.country || '').toUpperCase()
 
     address.value = {
         ...address.value,
@@ -343,10 +392,63 @@ function changeAddress(payload) {
         address_id: resolvedAddressId,
         phone: newPhone,
     }
+
+    const nextCountry = String(address.value?.country || '').toUpperCase()
+    if (nextCountry !== previousCountry) quoteRequired.value = true
+    if (isUaeDestination.value || quoteRequired.value) refreshCheckoutQuote()
+}
+
+async function refreshCheckoutQuote() {
+    if (!['AE', 'CI'].includes(String(address.value?.country || '').toUpperCase())) {
+        quoteRequest++
+        checkoutQuote.value = null
+        quoteError.value = ''
+        quoteLoading.value = false
+        return
+    }
+
+    const requestId = ++quoteRequest
+    checkoutQuote.value = null
+    quoteError.value = ''
+    quoteLoading.value = true
+
+    try {
+        const destination = address.value.address_id
+            ? {address_id: address.value.address_id}
+            : {
+                country: address.value.country,
+                state: address.value.state,
+                city: address.value.city,
+                postal_code: address.value.postal_code,
+            }
+        const response = await axios.post(`/pay/${encodeURIComponent(type)}/quote`, destination, {
+            headers: csrfHeaders(),
+        })
+
+        if (requestId === quoteRequest) {
+            checkoutQuote.value = response.data?.data || null
+            const expectedCurrency = isUaeDestination.value ? 'AED' : 'XOF'
+            if (!checkoutQuote.value || checkoutQuote.value.currency !== expectedCurrency) {
+                quoteError.value = `A valid ${expectedCurrency} checkout quote is not available for this address.`
+            } else {
+                quoteRequired.value = false
+            }
+        }
+    } catch (error) {
+        if (requestId === quoteRequest) {
+            quoteError.value = error?.response?.data?.message || 'UAE shipping or checkout is not available for this address.'
+        }
+    } finally {
+        if (requestId === quoteRequest) quoteLoading.value = false
+    }
 }
 
 onMounted(() => {
     handleMethodChange(selectedMethod.value)
     trackBeginCheckout(paymentAnalyticsPayload.value)
+    if (isUaeDestination.value) {
+        quoteRequired.value = true
+        refreshCheckoutQuote()
+    }
 })
 </script>

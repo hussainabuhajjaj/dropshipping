@@ -11,14 +11,22 @@ use App\Domain\Products\Models\SupplierProduct;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\CartResource;
 use App\Models\Cart;
+use App\Models\Customer;
+use App\Models\GiftCard;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderShipping;
 use App\Models\Payment;
-use App\Models\GiftCard;
 use App\Models\SiteSetting;
 use App\Services\AbandonedCartService;
+use App\Services\Checkout\CheckoutDestinationResolver;
+use App\Services\Checkout\CheckoutQuoteException;
+use App\Services\Checkout\CheckoutQuoteService;
 use App\Services\Currency\CurrencyConversionService;
+use App\Services\Currency\MarketMoneyService;
+use App\Services\Pricing\MarketPriceContext;
+use App\Services\User\UserPreferenceService;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -31,14 +39,13 @@ class PaymentController extends Controller
 {
     public function __construct(
         protected DomainPaymentService $paymentService,
-    ) {
-    }
+    ) {}
 
     public function index($type, $id = null)
     {
         $customer = auth('customer')->user();
 
-        if (!$customer && $type === 'cart') {
+        if (! $customer && $type === 'cart') {
             return redirect()->route('login')->with('status', __('Please log in to proceed to checkout.'));
         }
 
@@ -51,14 +58,43 @@ class PaymentController extends Controller
             abort(404);
         }
 
+        $defaultAddress = $customer?->addresses()
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->first();
+
+        $marketState = StorefrontMarket::resolveStorefrontState(request());
+        $addressCountry = strtoupper(trim((string) ($defaultAddress?->country ?? '')));
+        $initialCountry = in_array($addressCountry, ['CI', 'AE'], true)
+            ? $addressCountry
+            : ($marketState['country'] ?? null);
+        $initialMarket = $initialCountry !== null
+            ? StorefrontMarket::marketForCountry($initialCountry)
+            : null;
+
+        if ($initialCountry !== null) {
+            app(MarketPriceContext::class)->setCountry($initialCountry);
+        }
+
         $summery = [];
         $items = [];
         if ($item instanceof Cart) {
             $summery = $item->getSummery();
             $items = (CartResource::collection($item->items))->jsonSerialize();
 
-            $summery = $this->convertSummaryToXof($summery);
-            $items = $this->convertItemsToXof($items);
+            if ($initialMarket !== null) {
+                $summery = $this->convertSummaryToMarket($summery, $initialMarket);
+                $items = $this->convertItemsToMarket($items, $initialMarket);
+            } else {
+                $summery = $this->clearUnknownMarketAmounts($summery);
+                $items = array_map(static function (array $line): array {
+                    $line['price'] = null;
+                    $line['compare_at_price'] = null;
+                    $line['currency'] = null;
+
+                    return $line;
+                }, $items);
+            }
         }
 
         $finalTotal = (float) ($summery['raw']['total'] ?? $summery['total'] ?? 0);
@@ -66,7 +102,7 @@ class PaymentController extends Controller
         $appliedGiftCard = session('cart_gift_card');
         $giftCardDeduction = 0;
         $giftCardData = null;
-        if ($appliedGiftCard && $customer) {
+        if ($appliedGiftCard && $customer && $initialMarket === StorefrontMarket::CI) {
             $giftCard = GiftCard::find($appliedGiftCard['id']);
             if ($giftCard && $giftCard->status === 'active' && (float) $giftCard->balance > 0) {
                 // Convert gift card from USD to XOF (store uses XOF for checkout)
@@ -85,17 +121,12 @@ class PaymentController extends Controller
                 $summery['gift_card'] = [
                     'code' => $giftCard->code,
                     'amount' => $giftCardDeduction,
-                    'label' => 'Carte cadeau (' . $giftCard->code . ')',
+                    'label' => 'Carte cadeau ('.$giftCard->code.')',
                 ];
             } else {
                 session()->forget('cart_gift_card');
             }
         }
-
-        $defaultAddress = $customer?->addresses()
-            ->orderByDesc('is_default')
-            ->orderBy('id')
-            ->first();
 
         $addresses = $customer?->addresses()
             ->orderByDesc('is_default')
@@ -107,6 +138,7 @@ class PaymentController extends Controller
         return Inertia::render('Payments/Index', [
             'customer' => $customer,
             'defaultAddress' => $defaultAddress,
+            'initialCountry' => $initialCountry,
             'addresses' => $addresses->map(fn ($address) => [
                 'id' => $address->id,
                 'name' => $address->name,
@@ -133,6 +165,108 @@ class PaymentController extends Controller
         ]);
     }
 
+    public function quote(Request $request, $type = 'cart', $id = null)
+    {
+        $customer = auth('customer')->user();
+
+        if (! $customer) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Please log in to continue to checkout.',
+            ], 401);
+        }
+
+        $cart = $this->getItem($type, $id);
+
+        if (! ($cart instanceof Cart)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unsupported checkout type.',
+            ], 422);
+        }
+
+        if ($cart->items->isEmpty()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Your cart is empty.',
+            ], 422);
+        }
+
+        $request->validate([
+            'address_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('addresses', 'id')->where(fn ($query) => $query->where('customer_id', $customer->id)),
+            ],
+            'country' => ['required_without:address_id', 'nullable', 'string', 'size:2'],
+            'state' => ['nullable', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:120'],
+            'postal_code' => ['nullable', 'string', 'max:30'],
+        ]);
+
+        try {
+            $destination = app(CheckoutDestinationResolver::class)->resolve($request, $customer);
+            $market = StorefrontMarket::marketForCountryOrFail($destination['country']);
+
+            if (! StorefrontMarket::checkoutEnabledForMarket($market)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Checkout is not available for this destination yet.',
+                ], 422);
+            }
+
+            $quote = app(CheckoutQuoteService::class)->quote($cart, $destination, $customer);
+            $quoteData = $quote->toArray();
+            $giftCardDeduction = $market === StorefrontMarket::UAE
+                ? $this->giftCardDeductionForQuote($customer, $quote->currency, $quote->grandTotal)
+                : 0.0;
+            $quoteData['gift_card_deduction'] = $giftCardDeduction;
+            $quoteData['grand_total'] = round(max(0, $quote->grandTotal - $giftCardDeduction), 2);
+
+            return response()->json([
+                'status' => true,
+                'data' => $quoteData,
+            ]);
+        } catch (CheckoutQuoteException|\InvalidArgumentException $e) {
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    private function giftCardDeductionForQuote(Customer $customer, string $currency, float $total): float
+    {
+        $applied = session('cart_gift_card');
+        if (! is_array($applied) || empty($applied['id'])) {
+            return 0.0;
+        }
+
+        $giftCard = GiftCard::query()
+            ->where('customer_id', $customer->id)
+            ->where('status', 'active')
+            ->find($applied['id']);
+        if (! $giftCard || (float) $giftCard->balance <= 0) {
+            return 0.0;
+        }
+
+        $giftCurrency = strtoupper((string) ($giftCard->currency ?: 'USD'));
+        $converter = app(CurrencyConversionService::class);
+        $requestedGiftAmount = min((float) ($applied['amount'] ?? 0), (float) $giftCard->balance);
+        $requested = (float) ($converter->convertAmount($requestedGiftAmount, $giftCurrency, $currency) ?? 0);
+        $available = (float) ($converter->convertAmount((float) $giftCard->balance, $giftCurrency, $currency) ?? 0);
+        $deduction = min($requested, $available, $total);
+        $deductionInGiftCurrency = min(
+            (float) ($converter->convertAmount($deduction, $currency, $giftCurrency) ?? 0),
+            (float) $giftCard->balance,
+        );
+
+        return round(min(
+            (float) ($converter->convertAmount($deductionInGiftCurrency, $giftCurrency, $currency) ?? 0),
+            $total,
+        ), 2);
+    }
+
     public function checkout(Request $request, $type, $id = null)
     {
         $customer = auth('customer')->user();
@@ -148,6 +282,21 @@ class PaymentController extends Controller
         if (! $cart->items || ! $cart->items->count()) {
             return redirect()->route('products.index');
         }
+
+        // Market-aware pricing (Phase 1 — UAE): pin the market BEFORE the cart
+        // summary is computed so subtotal/shipping/order item snapshots all use
+        // the same market. The destination mirrors the address that will
+        // actually be created/used; session or ?country= alone never wins.
+        $destinationCountry = $this->resolvePaymentDestinationCountry($request);
+        if (StorefrontMarket::isUaeCountry($destinationCountry)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'UAE checkout must use the supported quote and payment initialization flow.',
+            ], 422);
+        }
+
+        app(MarketPriceContext::class)->setCountry($destinationCountry);
+        session()->put(StorefrontMarket::SESSION_KEY, $destinationCountry);
 
         $summery = $cart->getSummery();
 
@@ -174,7 +323,7 @@ class PaymentController extends Controller
                     throw new RuntimeException('Customer email missing for checkout.');
                 }
 
-                $isGuest = !$customer;
+                $isGuest = ! $customer;
                 $addressId = $request->integer('address_id');
                 $shippingAddress = $addressId && $customer
                     ? Address::query()
@@ -236,8 +385,8 @@ class PaymentController extends Controller
                 ]);
 
                 $fallbackProvider = SiteSetting::query()->value('default_fulfillment_provider_id');
-                $currencyConverter = app(\App\Services\Currency\CurrencyConversionService::class);
-                $userCurrency = app(\App\Services\User\UserPreferenceService::class)->getPreferences()['currency'] ?? 'XOF';
+                $currencyConverter = app(CurrencyConversionService::class);
+                $userCurrency = app(UserPreferenceService::class)->getPreferences()['currency'] ?? 'XOF';
 
                 foreach ($cart->items as $line) {
                     $providerId = $line['fulfillment_provider_id'] ?? $fallbackProvider;
@@ -259,7 +408,7 @@ class PaymentController extends Controller
                             ]);
                             $unitPriceInUserCurrency = $unitPriceInUsd;
                         }
-                    } catch (\Throwable $e) {
+                    } catch (Throwable $e) {
                         \Log::error('Currency conversion failed in payment controller', [
                             'usd_price' => $unitPriceInUsd,
                             'target_currency' => $userCurrency,
@@ -362,7 +511,7 @@ class PaymentController extends Controller
                     'currency' => $order->currency,
                     'payment_method' => $method,
                 ]);
-                
+
                 $init = $this->paymentService->initializePaystack(
                     order: $order,
                     payment: $payment,
@@ -373,7 +522,7 @@ class PaymentController extends Controller
                     method: $method,
                     returnUrl: $returnUrl,
                 );
-                
+
                 Log::info('Paystack initialization successful', [
                     'reference' => $init['reference'] ?? null,
                     'authorization_url' => $init['authorization_url'] ?? null,
@@ -400,9 +549,48 @@ class PaymentController extends Controller
 
             return response()->json([
                 'status' => false,
-                'message' => 'Checkout failed: ' . $e->getMessage(),
+                'message' => 'Checkout failed: '.$e->getMessage(),
             ], 422);
         }
+    }
+
+    /**
+     * Resolve the authoritative destination country for order creation.
+     *
+     * It mirrors the address that checkout will actually use: a saved address
+     * first, then the submitted shipping country, then the checkout payload
+     * captured earlier in the session. Falls back to the default market (CI).
+     * This guarantees the market can never be forced by ?country= or a stale
+     * storefront session that disagrees with the real shipping country.
+     */
+    private function resolvePaymentDestinationCountry(Request $request): string
+    {
+        $customer = auth('customer')->user();
+        $addressId = $request->integer('address_id');
+
+        if ($customer && $addressId) {
+            $addressCountry = strtoupper((string) (Address::query()
+                ->where('customer_id', $customer->id)
+                ->where('id', $addressId)
+                ->value('country') ?? ''));
+
+            if ($addressCountry !== '') {
+                return $addressCountry;
+            }
+        }
+
+        $submittedCountry = strtoupper(trim((string) $request->input('country', '')));
+        if ($submittedCountry !== '') {
+            return $submittedCountry;
+        }
+
+        $checkoutPayload = (array) session('request_body', []);
+        $payloadCountry = strtoupper(trim((string) ($checkoutPayload['country'] ?? '')));
+        if ($payloadCountry !== '') {
+            return $payloadCountry;
+        }
+
+        return StorefrontMarket::defaultCountry();
     }
 
     public function redirect(Request $request, $type, $id = null)
@@ -529,48 +717,57 @@ class PaymentController extends Controller
         ];
     }
 
-    private function convertSummaryToXof(array $summary): array
+    private function convertSummaryToMarket(array $summary, string $market): array
     {
         $sourceCurrency = strtoupper((string) ($summary['currency'] ?? config('currency.base', 'USD')));
+        $money = app(MarketMoneyService::class);
+        $targetCurrency = $money->currencyForMarket($market);
+        $decimals = $money->currencyMetadata($targetCurrency)['decimals'];
+        $convert = fn (mixed $amount): float => $this->convertToMarketCurrency(
+            $amount,
+            $sourceCurrency,
+            $market,
+            $targetCurrency,
+            $decimals,
+        );
 
-        $summary['subtotal'] = $this->convertMoneyToXof($summary['subtotal'] ?? 0, $sourceCurrency);
-        $summary['shipping'] = $this->convertMoneyToXof($summary['shipping'] ?? 0, $sourceCurrency);
-        $summary['shippingTotal'] = $this->convertMoneyToXof($summary['shippingTotal'] ?? ($summary['shipping'] ?? 0), $sourceCurrency);
-        $summary['discount'] = $this->convertMoneyToXof($summary['discount'] ?? 0, $sourceCurrency);
-        $summary['tax_total'] = $this->convertMoneyToXof($summary['tax_total'] ?? 0, $sourceCurrency);
-        $summary['total'] = $this->convertMoneyToXof($summary['total'] ?? 0, $sourceCurrency);
-        $summary['currency'] = 'XOF';
+        foreach (['subtotal', 'shipping', 'shippingTotal', 'discount', 'tax_total', 'total'] as $key) {
+            if (array_key_exists($key, $summary)) {
+                $summary[$key] = $convert($summary[$key]);
+            }
+        }
+        $summary['currency'] = $targetCurrency;
 
         if (isset($summary['raw']) && is_array($summary['raw'])) {
-            $summary['raw']['subtotal'] = $summary['subtotal'];
-            $summary['raw']['shipping'] = $summary['shipping'];
-            $summary['raw']['discount'] = $summary['discount'];
-            $summary['raw']['tax_total'] = $summary['tax_total'];
-            $summary['raw']['total'] = $summary['total'];
-            $summary['raw']['currency'] = 'XOF';
+            foreach (['subtotal', 'shipping', 'discount', 'tax_total', 'total'] as $key) {
+                if (array_key_exists($key, $summary['raw'])) {
+                    $summary['raw'][$key] = $convert($summary['raw'][$key]);
+                }
+            }
+            $summary['raw']['currency'] = $targetCurrency;
         }
 
         if (isset($summary['minimum_cart_requirement']) && is_array($summary['minimum_cart_requirement'])) {
             if (isset($summary['minimum_cart_requirement']['threshold'])) {
-                $summary['minimum_cart_requirement']['threshold'] = $this->convertMoneyToXof($summary['minimum_cart_requirement']['threshold'], $sourceCurrency);
+                $summary['minimum_cart_requirement']['threshold'] = $convert($summary['minimum_cart_requirement']['threshold']);
             }
 
             if (isset($summary['minimum_cart_requirement']['effective_total'])) {
-                $summary['minimum_cart_requirement']['effective_total'] = $this->convertMoneyToXof($summary['minimum_cart_requirement']['effective_total'], $sourceCurrency);
+                $summary['minimum_cart_requirement']['effective_total'] = $convert($summary['minimum_cart_requirement']['effective_total']);
             }
 
             $summary['minimum_cart_requirement']['message'] = null;
         }
 
         if (isset($summary['promotionDiscounts']) && is_array($summary['promotionDiscounts'])) {
-            $summary['promotionDiscounts'] = array_map(function ($promotion) use ($sourceCurrency) {
+            $summary['promotionDiscounts'] = array_map(function ($promotion) use ($convert) {
                 if (! is_array($promotion)) {
                     return $promotion;
                 }
 
                 foreach (['amount', 'discount', 'value'] as $key) {
                     if (isset($promotion[$key]) && is_numeric($promotion[$key])) {
-                        $promotion[$key] = $this->convertMoneyToXof($promotion[$key], $sourceCurrency);
+                        $promotion[$key] = $convert($promotion[$key]);
                     }
                 }
 
@@ -579,13 +776,13 @@ class PaymentController extends Controller
         }
 
         if (isset($summary['appliedPromotions']) && is_array($summary['appliedPromotions'])) {
-            $summary['appliedPromotions'] = array_map(function ($promotion) use ($sourceCurrency) {
+            $summary['appliedPromotions'] = array_map(function ($promotion) use ($convert) {
                 if (! is_array($promotion)) {
                     return $promotion;
                 }
 
                 if (($promotion['value_type'] ?? null) === 'fixed' && isset($promotion['value']) && is_numeric($promotion['value'])) {
-                    $promotion['value'] = $this->convertMoneyToXof($promotion['value'], $sourceCurrency);
+                    $promotion['value'] = $convert($promotion['value']);
                 }
 
                 return $promotion;
@@ -595,28 +792,37 @@ class PaymentController extends Controller
         return $summary;
     }
 
-    private function convertItemsToXof(array $items): array
+    private function convertItemsToMarket(array $items, string $market): array
     {
-        return array_map(function ($item) {
+        $money = app(MarketMoneyService::class);
+        $targetCurrency = $money->currencyForMarket($market);
+        $decimals = $money->currencyMetadata($targetCurrency)['decimals'];
+
+        return array_map(function ($item) use ($market, $targetCurrency, $decimals) {
             if (! is_array($item)) {
                 return $item;
             }
 
             $sourceCurrency = strtoupper((string) ($item['currency'] ?? config('currency.base', 'USD')));
-            $item['price'] = $this->convertMoneyToXof($item['price'] ?? 0, $sourceCurrency);
+            $item['price'] = $this->convertToMarketCurrency($item['price'] ?? 0, $sourceCurrency, $market, $targetCurrency, $decimals);
 
             if (isset($item['compare_at_price']) && $item['compare_at_price'] !== null) {
-                $item['compare_at_price'] = $this->convertMoneyToXof($item['compare_at_price'], $sourceCurrency);
+                $item['compare_at_price'] = $this->convertToMarketCurrency($item['compare_at_price'], $sourceCurrency, $market, $targetCurrency, $decimals);
             }
 
-            $item['currency'] = 'XOF';
+            $item['currency'] = $targetCurrency;
 
             return $item;
         }, $items);
     }
 
-    private function convertMoneyToXof(float|int|string|null $amount, string $sourceCurrency): float
-    {
+    private function convertToMarketCurrency(
+        float|int|string|null $amount,
+        string $sourceCurrency,
+        string $market,
+        string $targetCurrency,
+        int $decimals,
+    ): float {
         if (! is_numeric($amount)) {
             return 0.0;
         }
@@ -624,12 +830,36 @@ class PaymentController extends Controller
         $amount = (float) $amount;
         $sourceCurrency = strtoupper(trim($sourceCurrency));
 
-        if ($sourceCurrency === 'XOF') {
-            return round($amount, 0);
+        if ($sourceCurrency === MarketMoneyService::BASE_CURRENCY) {
+            $converted = app(MarketMoneyService::class)->convertFromUsd($amount, $market);
+        } elseif ($sourceCurrency === $targetCurrency) {
+            $converted = $amount;
+        } else {
+            $converted = app(CurrencyConversionService::class)->convertAmount($amount, $sourceCurrency, $targetCurrency);
         }
 
-        $converted = app(CurrencyConversionService::class)->convertAmount($amount, $sourceCurrency, 'XOF');
+        return round((float) ($converted ?? $amount), $decimals);
+    }
 
-        return round((float) ($converted ?? $amount), 0);
+    private function clearUnknownMarketAmounts(array $summary): array
+    {
+        foreach (['subtotal', 'shipping', 'shippingTotal', 'discount', 'tax_total', 'total'] as $key) {
+            if (array_key_exists($key, $summary)) {
+                $summary[$key] = null;
+            }
+        }
+
+        $summary['currency'] = null;
+
+        if (isset($summary['raw']) && is_array($summary['raw'])) {
+            foreach (['subtotal', 'shipping', 'discount', 'tax_total', 'total'] as $key) {
+                if (array_key_exists($key, $summary['raw'])) {
+                    $summary['raw'][$key] = null;
+                }
+            }
+            $summary['raw']['currency'] = null;
+        }
+
+        return $summary;
     }
 }

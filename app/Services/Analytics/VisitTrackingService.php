@@ -6,6 +6,7 @@ namespace App\Services\Analytics;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\User;
 use App\Models\VisitorEvent;
 use App\Models\VisitorSession;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -65,7 +66,7 @@ class VisitTrackingService
             'longitude' => $location['longitude'],
             'user_agent' => $request->userAgent(),
             'customer' => auth('customer')->user(),
-            'user' => auth()->user(),
+            'user' => auth()->user() instanceof User ? auth()->user() : null,
             'event_type' => $descriptor['event_type'],
             'route_name' => $route->getName(),
             'path' => '/' . ltrim($request->path(), '/'),

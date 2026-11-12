@@ -8,6 +8,7 @@ use App\Models\HomePageSetting;
 use App\Models\StorefrontCampaign;
 use App\Models\User;
 use App\Services\Storefront\HeroSettings;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -15,6 +16,12 @@ use Tests\TestCase;
 class HeroCampaignOverrideTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withSession([StorefrontMarket::SESSION_KEY => 'CI']);
+    }
 
     public function test_campaign_hero_override_defaults_to_enabled(): void
     {
