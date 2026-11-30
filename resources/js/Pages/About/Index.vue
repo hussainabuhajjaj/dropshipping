@@ -24,7 +24,9 @@
           <section class="space-y-4">
             <h2 class="text-2xl font-semibold text-slate-900">{{ t('Built for cross-border clarity') }}</h2>
             <p class="text-slate-600">
-              {{ t("Simbazu helps customers in Cote d'Ivoire access global products with predictable delivery and transparent customs. We coordinate suppliers, track orders, and keep you informed.") }}
+              {{ marketDelivery.usesMarketCopy.value
+                ? t('Simbazu helps customers in :region shop global products with clear prices and tracked delivery. We coordinate suppliers, track orders, and keep you informed.', { region: marketDelivery.region.value })
+                : t("Simbazu helps customers in Cote d'Ivoire access global products with predictable delivery and transparent customs. We coordinate suppliers, track orders, and keep you informed.") }}
             </p>
           </section>
 
@@ -71,8 +73,10 @@
 <script setup>
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue';
 import { useTranslations } from '@/i18n';
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js';
 
 const { t } = useTranslations();
+const marketDelivery = useMarketDelivery();
 
 defineProps({
   content: {

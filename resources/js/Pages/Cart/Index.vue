@@ -270,6 +270,7 @@ import CartLineItem from '@/Components/CartLineItem.vue'
 import CompactProductCard from '@/Components/homepage/CompactProductCard.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import TrustBadges from '@/Components/TrustBadges.vue'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 import DeliveryTimeline from '@/Components/DeliveryTimeline.vue'
 import PaymentBadges from '@/Components/PaymentBadges.vue'
 import { ref, computed, onMounted } from 'vue'
@@ -421,8 +422,11 @@ const minimumMessage = computed(() => {
 const canCheckout = computed(() => props.checkout_available && (!minimumRequirement.value || minimumRequirement.value.passes) && props.lines.length > 0)
 
 const freeShippingThreshold = computed(() => props.free_shipping_threshold)
-const deliveryCopy = computed(() => page.props.market?.id === 'uae'
-    ? t('Delivery details for the UAE are shown before checkout.')
+const marketDelivery = useMarketDelivery()
+const deliveryCopy = computed(() => marketDelivery.usesMarketCopy.value
+    ? (marketDelivery.deliveryWindow.value
+        ? t('Delivery to :region in :window. Fees are shown before checkout.', { region: marketDelivery.region.value, window: marketDelivery.deliveryWindow.value })
+        : t('Delivery details for :region are shown before checkout.', { region: marketDelivery.region.value }))
     : page.props.market?.id === 'ci'
         ? t("Delivery to Cote d'Ivoire includes clear customs notes and tracking updates after fulfillment.")
         : t('Choose your market to see local delivery details.'))

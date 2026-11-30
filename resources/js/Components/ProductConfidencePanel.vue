@@ -19,17 +19,21 @@
 <script setup>
 import { computed } from 'vue'
 import { useTranslations } from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const props = defineProps({
   leadTimeDays: { type: [Number, String], default: 7 },
 })
 
 const { t } = useTranslations()
+const market = useMarketDelivery()
 
 const confidenceItems = computed(() => [
   {
     title: t('Secure payment'),
-    subtitle: t('Encrypted checkout with supported card, mobile money, and bank options.'),
+    subtitle: market.usesMarketCopy.value
+      ? t('Encrypted checkout with supported card payments.')
+      : t('Encrypted checkout with supported card, mobile money, and bank options.'),
     icon: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z',
   },
   {
@@ -39,7 +43,9 @@ const confidenceItems = computed(() => [
   },
   {
     title: t('Clear total'),
-    subtitle: t('Shipping and customs notes stay visible before payment.'),
+    subtitle: market.usesMarketCopy.value && !market.customsApplies.value
+      ? t('Delivery fees stay visible before payment.')
+      : t('Shipping and customs notes stay visible before payment.'),
     icon: 'M9 11h6M9 15h6M7 3h10a2 2 0 012 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 012-2z',
   },
 ])

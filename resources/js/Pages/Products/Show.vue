@@ -15,7 +15,153 @@
       <meta name="twitter:image" head-key="twitter:image" :content="productImage" />
     </Head>
 
-    <div class="min-h-screen bg-white pb-28 lg:pb-0">
+    <!-- UAE market: Noon-style three-column product page (gallery | details | buy box).
+         Same components, props and handlers as the CI layout below, so cart, variant,
+         WhatsApp and review behaviour is identical. -->
+    <div v-if="isUae" class="min-h-screen bg-[#F5F6F8] pb-28 lg:pb-10">
+      <Breadcrumbs :items="breadcrumbs" class="mx-auto max-w-[1440px] px-3 pt-3 sm:px-5" />
+
+      <div class="mx-auto mt-2 max-w-[1440px] px-3 sm:px-5">
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_340px] xl:gap-5">
+          <div class="min-w-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70 lg:sticky lg:top-[132px] lg:self-start">
+            <ProductGallery
+              :images="galleryImages"
+              :selected-image="selectedImage"
+              :image-alt="imageAltText"
+              :videos="productVideos"
+              @select-image="selectedImage = $event"
+              @prev-image="setGalleryImageByIndex(selectedImageIndex - 1)"
+              @next-image="setGalleryImageByIndex(selectedImageIndex + 1)"
+            />
+          </div>
+
+          <div class="min-w-0 space-y-4">
+            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
+              <ProductInfo
+                :product="product"
+                :display-price-formatted="displayPriceFormatted"
+                :compare-at-formatted="compareAtFormatted"
+                :compare-at-for-display="compareAtForDisplay"
+                :product-promotion="productPromotion"
+                :promo-countdown="promoCountdown"
+                :promotion-price-discountable="promotionPriceDiscountable"
+                :stock-badge="stockBadge"
+                :review-summary="reviewSummary"
+                :product-code="productCode"
+                :display-promotion-value="displayPromotionValue"
+              />
+              <ProductVariantPicker
+                :product="product"
+                :option-groups="optionGroups"
+                :selected-options="selectedOptions"
+                :use-grouped-variant-picker="useGroupedVariantPicker"
+                :selected-variant-id="selectedVariantId"
+                :get-group-choices="getGroupChoices"
+                @update-option-selection="handleOptionSelection"
+                @select-variant="selectVariant"
+              />
+            </div>
+
+            <!-- Buy box: inline below lg/xl, its own sticky column at xl -->
+            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 xl:hidden">
+              <div class="flex items-start gap-3 rounded-xl bg-[#E0F2F1] p-3 text-[13px] text-[#0B4F4C]">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7z" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+                <span><strong class="block">{{ t('Delivery across the UAE') }}</strong>{{ t('Delivery fee and date are confirmed at checkout.') }}</span>
+              </div>
+              <ProductAddToCart
+                :product="product"
+                :disabled="isOutOfStock || form.processing || !product?.id"
+                :label="ctaLabel"
+                :whats-app-busy="creatingIntent"
+                :whats-app-label="creatingIntent ? t('Preparing...') : t('Order via WhatsApp')"
+                :success-message="successMessage"
+                :quantity="form.quantity"
+                @submit="submit"
+                @decrement-qty="decrementQty"
+                @increment-qty="incrementQty"
+                @update-qty="form.quantity = Math.max(1, $event)"
+                @whatsapp="orderViaWhatsApp"
+              />
+            </div>
+
+            <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
+              <ProductDetailTabs
+                :active-tab="activeTab"
+                :description-html="descriptionHtml"
+                :description-text="descriptionText"
+                :review-highlights="reviewHighlights"
+                :spec-entries="specEntries"
+                :lead-time="product.lead_time_days ?? 7"
+                :review-summary="reviewSummary"
+                :reviews="reviewsState"
+                :auth-user="authUser"
+                :reviewable-items="reviewableItems"
+                :review-form="reviewForm"
+                :review-notice="reviewNotice"
+                :images-error="imagesError"
+                :helpful-loading-id="helpfulLoadingId"
+                :is-review-voted="isReviewVoted"
+                :review-bar-width="reviewBarWidth"
+                @update:active-tab="activeTab = $event"
+                @submit-review="submitReview"
+                @images-change="onImagesChange"
+                @vote-helpful="voteHelpful"
+              />
+            </div>
+          </div>
+
+          <aside :aria-label="t('Buy box')" class="hidden min-w-0 space-y-4 xl:sticky xl:top-[132px] xl:block xl:self-start">
+            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70">
+              <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-black tracking-tight" :class="compareAtForDisplay ? 'text-[#E11D48]' : 'text-[#0F172A]'">{{ displayPriceFormatted }}</span>
+                <span v-if="compareAtForDisplay" class="text-sm text-slate-400 line-through">{{ compareAtFormatted }}</span>
+              </div>
+              <div class="flex items-start gap-3 rounded-xl bg-[#E0F2F1] p-3 text-[13px] text-[#0B4F4C]">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7z" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+                <span><strong class="block">{{ t('Delivery across the UAE') }}</strong>{{ t('Delivery fee and date are confirmed at checkout.') }}</span>
+              </div>
+              <ProductAddToCart
+                :product="product"
+                :disabled="isOutOfStock || form.processing || !product?.id"
+                :label="ctaLabel"
+                :whats-app-busy="creatingIntent"
+                :whats-app-label="creatingIntent ? t('Preparing...') : t('Order via WhatsApp')"
+                :success-message="successMessage"
+                :quantity="form.quantity"
+                @submit="submit"
+                @decrement-qty="decrementQty"
+                @increment-qty="incrementQty"
+                @update-qty="form.quantity = Math.max(1, $event)"
+                @whatsapp="orderViaWhatsApp"
+              />
+              <p class="flex items-center gap-2 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /></svg>
+                {{ t('Sold by Simbazu · Secure checkout') }}
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        <section v-if="bundleProducts.length" class="mt-8 space-y-3">
+          <h2 class="text-lg font-black tracking-tight">{{ t('Frequently bought together') }}</h2>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+            <ProductCard v-for="item in bundleProducts" :key="item.id" :product="item" :currency="currency" />
+          </div>
+        </section>
+
+        <section class="mt-8 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-black tracking-tight">{{ t('You may also like') }}</h2>
+            <Link :href="relatedBrowseHref" class="inline-flex min-h-11 items-center text-[13px] font-bold text-slate-600 hover:text-[#0F172A]">{{ t('View all') }}</Link>
+          </div>
+          <div v-if="relatedProducts.length" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+            <ProductCard v-for="item in relatedProducts" :key="item.id" :product="item" :currency="currency" />
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div v-else class="min-h-screen bg-white pb-28 lg:pb-0">
       <Breadcrumbs :items="breadcrumbs" class="px-4 pt-4" />
 
       <div class="mx-auto mt-2 max-w-7xl overflow-hidden px-4 lg:mt-4">
@@ -147,7 +293,9 @@
             v-else
             class="rounded-xl border border-slate-100 p-5 text-sm text-slate-400"
           >
-            {{ t('Explore more products with predictable delivery and upfront customs details.') }}
+            {{ marketDelivery.usesMarketCopy.value
+              ? t('Explore more products with clear delivery details.')
+              : t('Explore more products with predictable delivery and upfront customs details.') }}
           </div>
         </section>
       </div>
@@ -178,7 +326,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { useMultipleJsonLd } from '@/composables/useJsonLd.js'
 import { useProductCartForm } from '@/composables/useProductCartForm.js'
 import { useProductVariantSelection } from '@/composables/useProductVariantSelection.js'
@@ -201,8 +349,11 @@ import ProductCard from '@/Components/ProductCard.vue'
 import ProductStickyBar from '@/Components/ProductStickyBar.vue'
 import LoginRequiredModal from '@/Components/LoginRequiredModal.vue'
 import { useRecentlyViewed } from '@/composables/useRecentlyViewed.js'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const page = usePage()
+const isUae = computed(() => page.props.market?.id === 'uae')
+const marketDelivery = useMarketDelivery()
 const { t } = useTranslations()
 const { formatCurrency } = useUserPreferences()
 const { trackViewItem } = useStorefrontAnalytics()

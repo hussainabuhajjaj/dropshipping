@@ -36,6 +36,15 @@ return [
             // CI prices come straight from products.selling_price / variant.price.
             // Those stored prices already embed the CI external_shipping component.
             'prices_from_store' => true,
+            // Customer-facing delivery facts. The storefront builds all delivery
+            // copy (cart, checkout, confirmation, FAQ, shipping policy) from these.
+            // A storefront "delivery_window" site setting still overrides CI.
+            'delivery' => [
+                'region' => "Côte d'Ivoire",
+                'dispatch_window' => env('MARKET_CI_DISPATCH_WINDOW', '24-48 hours'),
+                'delivery_window' => env('MARKET_CI_DELIVERY_WINDOW', '7 to 30 business days'),
+                'customs' => true,
+            ],
         ],
         'uae' => [
             'label' => 'United Arab Emirates',
@@ -45,6 +54,16 @@ return [
             // WITHOUT the CI external_shipping component. Checkout freight is a
             // separate CN -> AE CJ quote (see CJFreightService).
             'prices_from_store' => false,
+            // Leave the windows empty until a UAE supplier confirms them: the
+            // storefront then says fees and dates are confirmed at checkout
+            // instead of promising a time. Set customs to true only if UAE
+            // orders ship cross-border and duties can apply.
+            'delivery' => [
+                'region' => 'the UAE',
+                'dispatch_window' => env('MARKET_UAE_DISPATCH_WINDOW'),
+                'delivery_window' => env('MARKET_UAE_DELIVERY_WINDOW'),
+                'customs' => (bool) env('MARKET_UAE_CUSTOMS_NOTICE', false),
+            ],
         ],
     ],
 ];

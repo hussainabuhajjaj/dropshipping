@@ -1,6 +1,6 @@
 <template>
   <StorefrontLayout>
-    <div class="min-h-screen bg-[#f7f4ef] pb-24 sm:pb-28">
+    <div class="min-h-screen pb-24 sm:pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-[#f7f4ef]'">
       <div class="mx-auto max-w-7xl space-y-4 px-3 pt-4 sm:space-y-5 sm:px-4 sm:pt-5 lg:px-6">
 
         <!-- Header -->
@@ -37,7 +37,7 @@
 
         <!-- Product grid -->
         <div v-if="results.length">
-          <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
+          <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" :class="isUae ? 'gap-x-3 gap-y-5' : 'gap-2 sm:gap-3'">
             <ProductCard
               v-for="product in results"
               :key="product.id"
@@ -124,11 +124,14 @@ import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import ProductCard from '@/Components/ProductCard.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import BrowseToolbar from '@/Components/storefront/BrowseToolbar.vue'
-import { Link, router } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { useTranslations } from '@/i18n'
 
 const { t } = useTranslations()
+
+const page = usePage()
+const isUae = computed(() => page.props.market?.id === 'uae')
 
 const props = defineProps({
   results: { type: Object, default: () => ({ data: [] }) },

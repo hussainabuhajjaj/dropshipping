@@ -115,8 +115,11 @@ class HandleInertiaRequests extends Middleware
         $userPreferences = $this->preferenceService->getPreferences();
         $userPreferences['currency'] = $marketState['currency'];
         $uaeLocales = is_file(resource_path('lang/ar.json')) ? ['en', 'ar'] : ['en'];
+        // UAE only offers English (and Arabic once lang/ar.json exists). Check the
+        // language actually in effect, not just the customer/session value: a
+        // stored "fr" preference must never leak French copy into the UAE store.
         if (($marketState['market'] ?? null) === 'uae'
-            && ! in_array(($customer?->preferred_language ?? $customer?->locale ?? $request->session()->get('locale')), $uaeLocales, true)) {
+            && ! in_array($userPreferences['language'] ?? null, $uaeLocales, true)) {
             $userPreferences['language'] = 'en';
         }
         if (($marketState['market'] ?? null) === 'uae') {
@@ -206,6 +209,10 @@ class HandleInertiaRequests extends Middleware
                 'selection_required' => $state['selection_required'],
                 'label' => $state['market'] !== null
                     ? (string) config('markets.markets.'.$state['market'].'.label')
+                    : null,
+                // Delivery facts for the chosen market (config/markets.php); null until a market is chosen.
+                'delivery' => $state['market'] !== null
+                    ? (array) config('markets.markets.'.$state['market'].'.delivery', [])
                     : null,
                 'options' => collect(\App\Support\StorefrontMarket::availableMarketDefinitions())
                     ->map(fn (array $m, string $key) => [

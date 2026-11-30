@@ -17,6 +17,7 @@ import HomeShoppingLanes from '@/Components/homepage/HomeShoppingLanes.vue'
 import HomeTrustAndSearch from '@/Components/homepage/HomeTrustAndSearch.vue'
 import CompactProductCard from '@/Components/homepage/CompactProductCard.vue'
 import ProductQuickAddSheet from '@/Components/ProductQuickAddSheet.vue'
+import UaeHome from '@/Components/uae/UaeHome.vue'
 
 const props = defineProps({
   featured: { type: Array, required: true },
@@ -44,6 +45,8 @@ const props = defineProps({
 const { t } = useTranslations()
 const page = usePage()
 const { activeSeason } = useSeasonalHomepage()
+// UAE gets its own Noon/Shein-style home; CI keeps the existing layout untouched.
+const isUaeMarket = computed(() => page.props.market?.id === 'uae')
 const { recentlyViewed, clearRecentlyViewed } = useRecentlyViewed()
 
 const appDownloadPopupRef = ref(null)
@@ -303,7 +306,24 @@ const appDownloadSettings = computed(() => {
 
 <template>
   <StorefrontLayout>
-    <main class="min-h-screen bg-[#f4f6f8] pb-28">
+    <UaeHome
+      v-if="isUaeMarket"
+      :hero-slides="heroSlides"
+      :banners="banners"
+      :categories="categories"
+      :featured-categories="featuredCategories"
+      :flash-deals="flashDeals"
+      :flash-deals-view-all-href="flashDealsViewAllHref"
+      :homepage-promotions="homepagePromotions"
+      :recommended="recommended"
+      :new-arrivals="newArrivals"
+      :best-sellers="bestSellers"
+      :trending="trending"
+      :best-value="bestValue"
+      :popular-searches="popularSearches"
+      @quick-add="openQuickAdd"
+    />
+    <main v-else class="min-h-screen bg-[#f4f6f8] pb-28">
       <div class="mx-auto max-w-7xl space-y-6 px-4 py-4 sm:py-6">
         <HomeSeasonalHero
           :season="activeSeason"

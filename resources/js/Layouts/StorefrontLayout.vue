@@ -51,10 +51,11 @@
             <link v-if="canonicalUrl" rel="alternate" hreflang="x-default" head-key="hreflang:x-default" :href="canonicalUrl" />
         </Head>
 
-        <div aria-hidden="true" class="storefront-header-spacer" :style="headerSpacerStyle"></div>
+        <div v-if="!isUaeStore" aria-hidden="true" class="storefront-header-spacer" :style="headerSpacerStyle"></div>
 
         <!-- Marketplace Header -->
         <header
+            v-if="!isUaeStore"
             ref="headerRef"
             class="storefront-header fixed top-0 inset-x-0 z-[100] border-b border-[#e7ded1] bg-white text-slate-900 shadow-sm"
             :class="[
@@ -387,6 +388,12 @@
                 <MegaMenu :t="t" />
             </div>
         </header>
+        <!-- UAE market: Noon/Shein-style header (CI keeps the header above). -->
+        <UaeHeader
+            v-else
+            @open-menu="mobileOpen = true"
+            @open-categories="megaMenuOpen = !megaMenuOpen"
+        />
 
         <!-- Notices -->
         <Transition
@@ -720,6 +727,8 @@ import SearchSuggestions from '@/Components/SearchSuggestions.vue'
 import AnnouncementBar from '@/Components/AnnouncementBar.vue'
 import MainNav from '@/Components/navigation/MainNav.vue'
 import MegaMenu from '@/Components/navigation/MegaMenu.vue'
+import UaeHeader from '@/Components/uae/UaeHeader.vue'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 import { useCategoryStore } from '@/stores/category'
 
 import { toastAlert } from "@/utils/toast";
@@ -904,6 +913,8 @@ const fallbackFooterColumns = [
 
 const brandName = computed(() => storefront.value.brand_name ?? page.props.site?.site_name ?? 'Simbazu')
 const marketState = computed(() => page.props.market ?? {})
+const isUaeStore = computed(() => marketState.value.id === 'uae')
+const marketDelivery = useMarketDelivery()
 const marketOptions = computed(() => marketState.value.options ?? [])
 const marketLabel = computed(() => marketOptions.value.find((option) => option.country === marketState.value.country)?.label || t('Choose market'))
 const storefrontLocaleOptions = computed(() => Object.entries(page.props.availableLocales ?? { en: 'English', fr: 'Français' }).map(([code, label]) => ({ code, label })))
@@ -928,7 +939,11 @@ const logoUrl = computed(() => {
 
 const footerBlurb = computed(() => storefront.value.footer_blurb ?? page.props.site?.site_description ?? t('Global sourcing with local clarity.'))
 const deliveryNotice = computed(() => {
-    if (marketState.value.id === 'uae') return t('Delivery details for the UAE are shown before checkout.')
+    if (marketDelivery.usesMarketCopy.value) {
+        return marketDelivery.deliveryWindow.value
+            ? t('Delivery to :region in :window. Fees are shown before checkout.', { region: marketDelivery.region.value, window: marketDelivery.deliveryWindow.value })
+            : t('Delivery details for :region are shown before checkout.', { region: marketDelivery.region.value })
+    }
     if (!marketState.value.id) return t('Choose your market to see local delivery details.')
     return storefront.value.delivery_notice ?? t("Delivery to Cote d'Ivoire with duties shown before checkout.")
 })

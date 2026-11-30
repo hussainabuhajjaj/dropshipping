@@ -49,7 +49,6 @@
   "Tax": "Tax",
   "Total": "Total",
   "Applied Promotions": "Applied Promotions",
-  "Order Details": "Order Details",
   "Items": "Items",
   "Shipping Method": "Shipping Method",
   "Payment Status": "Payment Status",
@@ -111,5 +110,9 @@
   "Tracking": "Tracking",
   "When you need it": "When you need it",
   "Why Simbazu": "Why Simbazu",
-  "Your email address": "Your email address"
+  "Your email address": "Your email address",
+  "Une question ? Répondez-nous sur WhatsApp": "Questions? Chat with us on WhatsApp",
+  "Contactez-nous": "Contact us",
+  "Préparation...": "Preparing…",
+  "Bonjour, je souhaite vous contacter.": "Hello, I would like to get in touch."
 }

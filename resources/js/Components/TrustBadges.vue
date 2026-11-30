@@ -23,7 +23,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const props = defineProps({
   items: { type: Array, default: null },
@@ -33,6 +35,8 @@ const props = defineProps({
 })
 
 const { t } = useTranslations()
+const page = usePage()
+const market = useMarketDelivery()
 
 const icons = {
   shield: 'M12 3l7 4v5c0 5-3.5 9-7 10-3.5-1-7-5-7-10V7l7-4z',
@@ -58,7 +62,9 @@ const resolvedItems = computed(() => {
     {
       icon: 'truck',
       title: t('Tracked delivery'),
-      subtitle: t('Clear ETAs with updates to Cote d\'Ivoire'),
+      subtitle: market.usesMarketCopy.value
+        ? t('Tracking updates from dispatch to your door')
+        : t('Clear ETAs with updates to Cote d\'Ivoire'),
     },
   ]
 })

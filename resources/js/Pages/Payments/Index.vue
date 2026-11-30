@@ -128,6 +128,7 @@ import {computed, onMounted, ref} from 'vue'
 import {router, usePage} from '@inertiajs/vue3'
 import axios from 'axios'
 import {useTranslations} from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 import {usePromoNow, formatCountdown} from '@/composables/usePromoCountdown.js'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import OrderSummary from '@/Components/payment/OrderSummary.vue'
@@ -142,6 +143,7 @@ import {useStorefrontAnalytics} from '@/composables/useStorefrontAnalytics.js'
 const page = usePage()
 const paystackConfig = window.paystackConfig || {}
 const {t} = useTranslations()
+const marketDelivery = useMarketDelivery()
 const {trackAddPaymentInfo, trackBeginCheckout} = useStorefrontAnalytics()
 
 const now = usePromoNow()
@@ -259,7 +261,9 @@ const removeGiftCard = () => {
 
 const selectedMethod = ref(String(defaultAddress?.country || initialCountry || '').toUpperCase() === 'AE' ? 'card' : (mobileMoneyProviders.value.length ? 'mobile_money' : 'card'))
 const selectedMethodName = ref('')
-const estimatedDelivery = ref('7-21 business days')
+const estimatedDelivery = computed(() => marketDelivery.usesMarketCopy.value
+    ? (marketDelivery.deliveryWindow.value || t('Confirmed at checkout'))
+    : '7-21 business days')
 const address = ref(buildInitialAddress())
 const isProcessing = ref(false)
 

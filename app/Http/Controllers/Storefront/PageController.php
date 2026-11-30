@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Mail\ContactMessageMail;
 use App\Models\SiteSetting;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,13 +17,27 @@ use Inertia\Response;
 
 class PageController extends Controller
 {
+    /**
+     * The CMS About / shipping pages are written for Côte d'Ivoire. Any other
+     * chosen market (UAE) gets the built-in, market-aware copy instead, driven by
+     * config('markets.markets.<id>.delivery').
+     */
+    private function usesMarketCopy(): bool
+    {
+        $market = StorefrontMarket::resolveStorefrontState(request())['market'] ?? null;
+
+        return $market !== null && $market !== StorefrontMarket::CI;
+    }
+
     public function about(): Response
     {
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         
         return Inertia::render('About/Index', [
-            'content' => $settings?->localizedValue('about_page_html', $locale) ?? '<p>About page coming soon...</p>',
+            'content' => $this->usesMarketCopy()
+                ? null
+                : ($settings?->localizedValue('about_page_html', $locale) ?? '<p>About page coming soon...</p>'),
             'pageTitle' => __('About Us'),
             'pageDescription' => __('Learn more about our story, mission, and values.'),
         ]);
@@ -78,6 +93,12 @@ class PageController extends Controller
 
     public function shippingPolicy(): Response
     {
+        if ($this->usesMarketCopy()) {
+            return Inertia::render('Legal/ShippingPolicy', [
+                'pageTitle' => __('Shipping Policy'),
+            ]);
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         

@@ -1,5 +1,7 @@
 <template>
-  <Link :href="product.href || `/products/${product.slug}`" class="group block rounded-lg bg-white p-2 transition hover:-translate-y-0.5 hover:shadow-lg">
+  <!-- UAE market: Shein-style card. CI keeps the card below unchanged. -->
+  <UaeProductCard v-if="page.props.market?.id === 'uae'" :product="product" />
+  <Link v-else :href="product.href || `/products/${product.slug}`" class="group block rounded-lg bg-white p-2 transition hover:-translate-y-0.5 hover:shadow-lg">
     <div class="relative overflow-hidden rounded-lg bg-[#f8f7f5] ring-1 ring-[#eee6da]">
       <div
         v-if="discount"
@@ -34,6 +36,7 @@
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { usePage } from '@inertiajs/vue3'
+import UaeProductCard from '@/Components/uae/UaeProductCard.vue'
 
 const props = defineProps({
   product: { type: Object, required: true },

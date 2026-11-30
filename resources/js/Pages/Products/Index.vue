@@ -6,7 +6,7 @@
       <link v-if="nextPageUrl" rel="next" :href="nextPageUrl" />
     </Head>
 
-    <div class="min-h-screen bg-[#f7f4ef] pb-28">
+    <div class="min-h-screen pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-[#f7f4ef]'">
       <Breadcrumbs v-if="breadcrumbs.length" :items="breadcrumbs" class="px-4" />
 
       <div class="mx-auto mt-4 max-w-7xl px-4">
@@ -125,7 +125,22 @@
 
           <div class="min-w-0 flex-1">
             <!-- Sort + count toolbar -->
-            <div class="flex items-center justify-between gap-4">
+            <!-- UAE: Shein-style sort chips -->
+            <div v-if="isUae" class="flex flex-wrap items-center justify-between gap-3">
+              <div role="group" :aria-label="t('Sort by')" class="uae-chips -mx-1 flex gap-1.5 overflow-x-auto px-1">
+                <button
+                  v-for="opt in sortOptions"
+                  :key="opt.value || 'newest'"
+                  type="button"
+                  :aria-pressed="form.sort === opt.value"
+                  class="min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-bold transition"
+                  :class="form.sort === opt.value ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-400'"
+                  @click="handleSortChange(opt.value)"
+                >{{ opt.label }}</button>
+              </div>
+              <p class="text-xs text-slate-500">{{ productsPaginator.total ?? products.length }} {{ t('products') }}</p>
+            </div>
+            <div v-else class="flex items-center justify-between gap-4">
               <p class="text-xs text-slate-500">{{ productsPaginator.total ?? products.length }} {{ t('products') }}</p>
               <select v-model="form.sort" class="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 focus:border-slate-400 focus:outline-none" @change="handleSortChange($event.target.value)">
                 <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
@@ -142,7 +157,7 @@
             </div>
 
             <!-- Product grid -->
-            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" :class="isUae ? 'gap-x-3 gap-y-5' : 'gap-3'">
               <ProductCard v-for="product in products" :key="product.id" :product="product" :currency="currency" :promotions="promotionList" />
             </div>
 
@@ -277,6 +292,7 @@ const props = defineProps({
 
 const page = usePage()
 const { t } = useTranslations()
+const isUae = computed(() => page.props.market?.id === 'uae')
 const promotionList = computed(() => (page?.props?.promotions || page?.props?.homepagePromotions || []))
 
 // Dynamic attribute filter helpers
@@ -381,7 +397,7 @@ const activeFilters = computed(() => {
     const match = categoryOptions.value.find((cat) => (cat.slug || cat.name || cat) === form.category)
     items.push({ key: 'category', label: match?.name ?? form.category })
   }
-  if (form.min_price) items.push({ key: 'min_price', label: form.min_price + '+ CFA' })
+  if (form.min_price) items.push({ key: 'min_price', label: form.min_price + '+ ' + (page.props.market?.currency === 'XOF' ? 'CFA' : (page.props.market?.currency || '')) })
   if (form.max_price) items.push({ key: 'max_price', label: t('Up to :value', { value: form.max_price }) })
   if (form.rating) items.push({ key: 'rating', label: form.rating + '+ ' + t('stars') })
   if (form.in_stock) items.push({ key: 'in_stock', label: t('In stock') })
@@ -452,3 +468,8 @@ const goToPage = (page) => {
   router.get('/products', { ...form }, { preserveState: true })
 }
 </script>
+
+<style scoped>
+.uae-chips { scrollbar-width: none; }
+.uae-chips::-webkit-scrollbar { display: none; }
+</style>

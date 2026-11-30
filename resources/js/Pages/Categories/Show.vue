@@ -4,7 +4,7 @@
       <meta name="description" head-key="description" :content="metaDescription" />
     </Head>
 
-    <div class="min-h-screen bg-white pb-28">
+    <div class="min-h-screen pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-white'">
       <Breadcrumbs :items="breadcrumbs" class="px-4" />
 
       <div class="mx-auto mt-4 max-w-7xl px-4">
@@ -95,7 +95,7 @@
             </div>
 
             <!-- Product grid -->
-            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" :class="isUae ? 'gap-x-3 gap-y-5' : 'gap-3'">
               <ProductCard
                 v-for="product in products"
                 :key="product.id"
@@ -187,6 +187,7 @@ const props = defineProps({
 
 const { t } = useTranslations()
 const page = usePage()
+const isUae = computed(() => page.props.market?.id === 'uae')
 const promotionList = computed(() => (page?.props?.promotions || page?.props?.homepagePromotions || []))
 
 const form = reactive({
@@ -208,7 +209,7 @@ const updateForm = (next) => Object.assign(form, next)
 const activeFilters = computed(() => {
   const items = []
   if (form.q) items.push({ key: 'q', label: t('Search: :value', { value: form.q }) })
-  if (form.min_price) items.push({ key: 'min_price', label: form.min_price + '+ CFA' })
+  if (form.min_price) items.push({ key: 'min_price', label: form.min_price + '+ ' + (page.props.market?.currency === 'XOF' ? 'CFA' : (page.props.market?.currency || '')) })
   if (form.max_price) items.push({ key: 'max_price', label: t('Up to :value', { value: form.max_price }) })
   if (form.rating) items.push({ key: 'rating', label: form.rating + '+ ' + t('stars') })
   if (form.in_stock) items.push({ key: 'in_stock', label: t('In stock') })

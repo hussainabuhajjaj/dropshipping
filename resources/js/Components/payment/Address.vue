@@ -344,10 +344,13 @@
         />
 
         <!-- Notice -->
-        <p class="mt-3 text-xs text-slate-500">
+        <p v-if="!marketDelivery.usesMarketCopy.value" class="mt-3 text-xs text-slate-500">
             {{
                 t("Duties and VAT for Cote d'Ivoire are shown before payment. By placing the order you acknowledge customs may contact you if additional verification is required.")
             }}
+        </p>
+        <p v-else-if="marketDelivery.customsApplies.value" class="mt-3 text-xs text-slate-500">
+            {{ t('Duties and taxes for :region are shown before payment when they apply.', { region: marketDelivery.region.value }) }}
         </p>
     </section>
 
@@ -357,8 +360,10 @@
 <script setup>
 import {onMounted, ref, watch, computed} from "vue";
 import {useTranslations} from "@/i18n.js";
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const {t} = useTranslations()
+const marketDelivery = useMarketDelivery()
 
 const emit = defineEmits(['change-address', 'address-selected'])
 

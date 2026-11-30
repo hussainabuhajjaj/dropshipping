@@ -189,7 +189,9 @@
             <TrustBadges compact />
           </div>
           <p class="text-xs text-slate-500">
-            {{ t('Delivery estimates and customs details are emailed after payment. Tracking updates within 24 to 48 hours post fulfillment.') }}
+            {{ marketDelivery.usesMarketCopy.value
+              ? t('Delivery estimates are emailed after payment. Tracking updates follow once your order is dispatched.')
+              : t('Delivery estimates and customs details are emailed after payment. Tracking updates within 24 to 48 hours post fulfillment.') }}
           </p>
         </aside>
       </div>
@@ -230,6 +232,7 @@ import { usePersistentCart } from '@/composables/usePersistentCart.js'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import TrustBadges from '@/Components/TrustBadges.vue'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 import DeliveryTimeline from '@/Components/DeliveryTimeline.vue'
 import PaymentBadges from '@/Components/PaymentBadges.vue'
 import Address from '@/Components/payment/Address.vue'
@@ -263,6 +266,7 @@ const props = defineProps({
 })
 
 const { t } = useTranslations()
+const marketDelivery = useMarketDelivery()
 const { subtotal, total, currency, shipping_method, discount, coupon, tax_total, tax_label, tax_included, shipping } = toRefs(props)
 const now = usePromoNow()
 const promoCountdown = (promo) => formatCountdown(promo?.end_at, now.value)

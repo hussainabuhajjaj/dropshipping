@@ -12,7 +12,9 @@
 
       <p class="text-sm text-slate-600">
         <span v-if="paymentStatus === 'paid'">
-          {{ t("Your order :number is confirmed. We will share tracking once the supplier dispatches. Delivery to Cote d'Ivoire with transparent customs.", { number: `#${order.number}` }) }}
+          {{ marketDelivery.usesMarketCopy.value
+            ? t('Your order :number is confirmed. We will share tracking once it is dispatched.', { number: `#${order.number}` })
+            : t("Your order :number is confirmed. We will share tracking once the supplier dispatches. Delivery to Cote d'Ivoire with transparent customs.", { number: `#${order.number}` }) }}
         </span>
         <span v-else-if="paymentStatus === 'verifying'">
           {{ t('Verifying payment for order :number. Please wait...', { number: `#${order.number}` }) }}
@@ -112,7 +114,9 @@
         <ul class="mt-2 space-y-1">
           <li>{{ t('We confirm payment and place your order with the supplier.') }}</li>
           <li>{{ t('Tracking is shared once the supplier dispatches.') }}</li>
-          <li>{{ t("Delivery to Cote d'Ivoire typically takes 7 to 30 business days.") }}</li>
+          <li v-if="!marketDelivery.usesMarketCopy.value">{{ t("Delivery to Cote d'Ivoire typically takes 7 to 30 business days.") }}</li>
+          <li v-else-if="marketDelivery.deliveryWindow.value">{{ t('Delivery to :region typically takes :window.', { region: marketDelivery.region.value, window: marketDelivery.deliveryWindow.value }) }}</li>
+          <li v-else>{{ t('We share the delivery date for :region once your order is dispatched.', { region: marketDelivery.region.value }) }}</li>
         </ul>
         <p class="mt-3 text-xs text-slate-500">
           {{ t('Need help? WhatsApp :number with your order number.', { number: supportWhatsApp }) }}
@@ -127,6 +131,7 @@ import { Link, usePage } from '@inertiajs/vue3'
 import { computed, onMounted, ref, watch } from 'vue'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import { useTranslations } from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 import { useStorefrontAnalytics } from '@/composables/useStorefrontAnalytics.js'
 import axios from 'axios'
 
@@ -137,6 +142,7 @@ const props = defineProps({
 
 const page = usePage()
 const { t } = useTranslations()
+const marketDelivery = useMarketDelivery()
 const { trackPurchase } = useStorefrontAnalytics()
 const supportWhatsApp = page.props.site?.support_whatsapp ?? '+225 00 00 00 00'
 

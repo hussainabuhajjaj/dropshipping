@@ -30,6 +30,7 @@
 import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const props = defineProps({
   title: { type: String, default: '' },
@@ -42,10 +43,39 @@ const { t } = useTranslations()
 const page = usePage()
 
 const deliveryWindow = computed(() => page?.props?.site?.delivery_window ?? t('7 to 30 business days'))
+const market = useMarketDelivery()
 
 const resolvedSteps = computed(() => {
   if (Array.isArray(props.steps) && props.steps.length) {
     return props.steps
+  }
+
+  // Markets other than CI: built from config/markets.php. A missing window means the
+  // time is not promised yet, so the copy points to checkout instead of inventing one.
+  // (The CI wording below describes the China -> Abidjan route and stays unchanged.)
+  if (market.usesMarketCopy.value) {
+    return [
+      {
+        title: t('Order confirmed'),
+        subtitle: t('We verify items, pricing, and address details.'),
+      },
+      {
+        title: market.dispatchWindow.value
+          ? t('Dispatched within :window', { window: market.dispatchWindow.value })
+          : t('Prepared for dispatch'),
+        subtitle: t('Your items are packed and handed to the delivery partner.'),
+      },
+      {
+        title: t('Out for delivery'),
+        subtitle: market.deliveryWindow.value
+          ? t('Typical delivery: :window.', { window: market.deliveryWindow.value })
+          : t('Delivery fee and estimated date are confirmed at checkout.'),
+      },
+      {
+        title: t('Delivered'),
+        subtitle: t('Tracking updates until handoff or signature.'),
+      },
+    ]
   }
 
   return [
@@ -68,5 +98,7 @@ const resolvedSteps = computed(() => {
   ]
 })
 
-const titleText = computed(() => props.title || t('Delivery built for Cote d\'Ivoire'))
+const titleText = computed(() => props.title || (market.usesMarketCopy.value
+  ? t('Delivery across :region', { region: market.region.value })
+  : t('Delivery built for Cote d\'Ivoire')))
 </script>

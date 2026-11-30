@@ -5,13 +5,15 @@
         <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">{{ t('FAQ') }}</p>
         <h1 class="text-3xl font-semibold text-slate-900">{{ t('Answers to common questions') }}</h1>
         <p class="text-sm text-slate-600">
-          {{ t('Delivery timelines, customs, and payment information for cross-border orders.') }}
+          {{ marketDelivery.usesMarketCopy.value && !marketDelivery.customsApplies.value
+            ? t('Delivery timelines and payment information for your orders.')
+            : t('Delivery timelines, customs, and payment information for cross-border orders.') }}
         </p>
       </header>
 
       <section class="grid gap-4 sm:grid-cols-2">
         <div
-          v-for="item in faqs"
+          v-for="item in marketFaqs"
           :key="item.question"
           class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
         >
@@ -49,9 +51,12 @@
 
 <script setup>
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
+import { computed } from 'vue'
 import { useTranslations } from '@/i18n'
+import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
 const { t } = useTranslations()
+const marketDelivery = useMarketDelivery()
 
 const faqs = [
   {
@@ -130,4 +135,24 @@ const faqs = [
     answer: 'Use the Contact page or WhatsApp support and include your order number so we can resolve your request faster.',
   },
 ]
+
+// Markets other than CI: answers built from config/markets.php (no invented delivery times,
+// no customs entry unless customs applies). CI keeps the list above unchanged.
+const marketFaqs = computed(() => {
+  if (!marketDelivery.usesMarketCopy.value) return faqs
+  const region = marketDelivery.region.value
+  const window = marketDelivery.deliveryWindow.value
+  const overrides = {
+    'How long does delivery take?': window
+      ? t('Most orders arrive in :window after dispatch. Tracking is shared once your order is dispatched.', { window })
+      : t('Delivery fees and the estimated date for :region are confirmed at checkout, before you pay.', { region }),
+    'Do you ship nationwide?': t('Yes. We deliver across :region through delivery partners, depending on address coverage.', { region }),
+    'Why has my tracking not updated yet?': marketDelivery.customsApplies.value
+      ? t('Tracking can pause at transit hubs or customs checkpoints. If no update appears for several days, contact support and we will investigate.')
+      : t('Tracking can pause between handoffs. If no update appears for several days, contact support and we will investigate.'),
+  }
+  return faqs
+    .filter((item) => item.category !== 'Customs' || marketDelivery.customsApplies.value)
+    .map((item) => (overrides[item.question] ? { ...item, answer: overrides[item.question] } : item))
+})
 </script>
