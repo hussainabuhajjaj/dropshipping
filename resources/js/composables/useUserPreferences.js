@@ -23,7 +23,9 @@ export function useUserPreferences() {
     const page = usePage();
 
     const normalizePreferences = (payload = {}) => ({
-        currency: "XOF",
+        currency: Object.prototype.hasOwnProperty.call(payload, "currency")
+            ? payload.currency
+            : "XOF",
         language: payload.language || "fr",
         availableCurrencies: ["XOF"],
         availableLanguages: Object.keys(

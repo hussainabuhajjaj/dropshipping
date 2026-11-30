@@ -81,7 +81,10 @@ class CheckoutController extends Controller
     public function index(): Response|RedirectResponse
     {
         if (!auth('customer')->check()) {
-            return redirect()->route('login')->with('status', __('Please log in to proceed to checkout.'));
+            redirect()->setIntendedUrl(route('checkout.index'));
+
+            return redirect()->route('login')
+                ->with('status', __('Please log in to proceed to checkout.'));
         }
 
         return redirect()->route('pay.index', ['cart']);
@@ -245,6 +248,12 @@ class CheckoutController extends Controller
         // session/query market preference (?country= can never mis-price an
         // order relative to its real destination).
         [$destinationCountry, $destinationAddressId] = $this->resolveDestinationCountry($request, $validatedData);
+        if (\App\Support\StorefrontMarket::isUaeCountry($destinationCountry)) {
+            return back()->withErrors([
+                'payment' => 'UAE checkout must use the destination quote and Stripe checkout flow.',
+            ]);
+        }
+
         $marketContext = app(\App\Services\Pricing\MarketPriceContext::class);
         $marketContext->setCountry($destinationCountry);
         session()->put(\App\Support\StorefrontMarket::SESSION_KEY, $destinationCountry);

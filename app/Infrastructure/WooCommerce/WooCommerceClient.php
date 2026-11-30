@@ -485,16 +485,18 @@ class WooCommerceClient implements WooCommerceClientContract
 
     private function resolveProductCurrency(array $data): string
     {
+        $sourceUrl = $this->metaDataValue($data, '_product_upload_source_url')
+            ?? $this->metaDataValue($data, '_pu_source_key');
+
+        // 1688 uses the yen glyph for Chinese RMB. Do not accept an upstream
+        // JPY label for a product whose source is explicitly 1688.
+        if (is_string($sourceUrl) && str_contains($sourceUrl, '1688.com')) {
+            return 'CNY';
+        }
+
         $raw = $data['currency'] ?? null;
 
         if (! is_scalar($raw) || trim((string) $raw) === '') {
-            $sourceUrl = $this->metaDataValue($data, '_product_upload_source_url')
-                ?? $this->metaDataValue($data, '_pu_source_key');
-
-            if (is_string($sourceUrl) && str_contains($sourceUrl, '1688.com')) {
-                return 'CNY';
-            }
-
             $raw = config('woocommerce.currency', config('currency.base', 'USD'));
         }
 

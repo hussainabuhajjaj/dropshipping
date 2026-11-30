@@ -1,16 +1,22 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+
+const props = defineProps({
   label: { type: String, default: '' },
-  showStripe: { type: Boolean, default: false },
+  showStripe: { type: Boolean, default: true },
   showMobileMoney: { type: Boolean, default: true },
   showCard: { type: Boolean, default: true },
   showPaystack: { type: Boolean, default: true },
 })
 
-const badge = {
-  label: 'Cards, Mobile Money and bank payments secured by Paystack',
-  src: '/images/payments/paystack-badge-cards-xof.svg',
-}
+const page = usePage()
+const badge = computed(() => {
+  const market = page.props.market?.id
+  if (market === 'ci' && props.showPaystack) return { label: 'Cards, Mobile Money and bank payments secured by Paystack', src: '/images/payments/paystack-badge-cards-xof.svg' }
+  if (market === 'uae' && props.showStripe) return { label: 'Secure payments with Stripe', src: '/images/payments/stripe.svg' }
+  return null
+})
 </script>
 
 <template>
@@ -19,7 +25,7 @@ const badge = {
       {{ label }}
     </span>
 
-    <div class="flex max-w-full items-center">
+    <div v-if="badge" class="flex max-w-full items-center">
       <img
         :src="badge.src"
         :alt="badge.label"

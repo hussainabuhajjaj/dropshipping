@@ -23,6 +23,10 @@ use App\Models\Payment;
 use App\Models\PromotionUsage;
 use App\Models\SiteSetting;
 use App\Services\CampaignManager;
+use App\Services\Checkout\CheckoutQuote;
+use App\Services\Checkout\CheckoutQuoteException;
+use App\Services\Checkout\CheckoutQuoteService;
+use App\Services\Checkout\OrderMoneySnapshot;
 use App\Services\CartMinimumService;
 use App\Services\Coupons\CouponValidator;
 use App\Services\Currency\CurrencyConversionService;
@@ -50,9 +54,13 @@ class CheckoutController extends ApiController
         }
 
         $destination = $this->resolveCheckoutDestination($request->only(['country']));
-        app(MarketPriceContext::class)->setCountry($destination['country']);
+        try {
+            $quote = app(CheckoutQuoteService::class)->quote($cart, $destination, $request->user(), $cartItems);
+        } catch (CheckoutQuoteException $e) {
+            return $this->error($e->getMessage(), 422);
+        }
 
-        $payload = $this->buildPricingPayload($cart, $request->user(), $cartItems, $destination);
+        $payload = $this->quotePreviewPayload($quote);
 
         return $this->success(new CheckoutPreviewResource($payload));
     }
@@ -67,67 +75,48 @@ class CheckoutController extends ApiController
             return $this->error('Cart is empty', 422);
         }
 
-        if ($message = $this->validateAliExpressStockForCheckoutItems($cartItems, (string) ($validated['country'] ?? 'CN'))) {
+        // The submitted shipping country is authoritative for mobile checkout.
+        // Pin it before pricing so cart totals, shipping, and the order-item
+        // snapshot all use the same market (never the storefront selection).
+        $destination = $this->resolveCheckoutDestination($validated);
+
+        try {
+            $market = StorefrontMarket::marketForCountryOrFail($destination['country']);
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage(), 422);
+        }
+
+        if (! StorefrontMarket::checkoutEnabledForMarket($market)) {
+            return $this->error('Checkout is not available for this destination yet.', 422);
+        }
+
+        if ($market === StorefrontMarket::UAE) {
+            return $this->error('UAE checkout is not available in the mobile app yet.', 422);
+        }
+
+        if ($message = $this->validateAliExpressStockForCheckoutItems($cartItems, $destination['country'])) {
             return $this->error($message, 422);
         }
 
         $customer = $request->user();
         $locale = app()->getLocale();
 
-        // The submitted shipping country is authoritative for mobile checkout.
-        // Pin it before pricing so cart totals, shipping, and the order-item
-        // snapshot all use the same market (never the storefront selection).
-        $destination = $this->resolveCheckoutDestination($validated);
-        app(MarketPriceContext::class)->setCountry($destination['country']);
-
-        $pricing = $this->buildPricingPayload($cart, $customer, $cartItems, $destination);
-        if ((bool) ($pricing['shipping_unavailable'] ?? false)) {
-            return $this->error((string) ($pricing['shipping_unavailable_reason'] ?? 'Shipping is unavailable for one or more items in your cart.'), 422);
+        try {
+            $quote = app(CheckoutQuoteService::class)->quote($cart, $destination, $customer, $cartItems);
+        } catch (CheckoutQuoteException $e) {
+            return $this->error($e->getMessage(), 422);
         }
-        $subtotal = (float) $pricing['subtotal'];
-        $shipping = (float) $pricing['shipping'];
-        $discount = (float) $pricing['discount'];
-        $taxTotal = (float) $pricing['tax'];
-        $total = (float) $pricing['total'];
-        $coupon = $pricing['coupon'] ?? null;
-        $couponModel = $pricing['coupon_model'] ?? null;
-        $promotionDiscounts = $pricing['promotion_discounts'] ?? [];
-        $discountSource = $pricing['discount_source'] ?? null;
-        $shippingLines = $pricing['shipping_lines'] ?? [];
+
+        $couponModel = $quote->couponCode ? Coupon::query()->where('code', $quote->couponCode)->first() : null;
 
         $settings = SiteSetting::query()->first();
         $taxIncluded = (bool) ($settings?->tax_included ?? false);
 
-        $minimumRequirement = $pricing['minimum_cart_requirement'] ?? null;
-        if ($minimumRequirement && ! ($minimumRequirement['passes'] ?? true)) {
-            return $this->error((string) ($minimumRequirement['message'] ?? 'Minimum cart requirement not met'), 422);
-        }
-
-        $discountSnapshot = $this->buildDiscountSnapshot(
-            $discount,
-            $pricing['label'] ?? null,
-            $discountSource,
-            $coupon ? $this->serializeCoupon($couponModel) : null,
-            $promotionDiscounts,
-            (string) ($pricing['currency'] ?? 'XOF')
-        );
-
         [$order, $payment] = DB::transaction(function () use (
             $validated,
-            $cart,
             $cartItems,
-            $discount,
-            $coupon,
             $couponModel,
-            $promotionDiscounts,
-            $discountSource,
-            $discountSnapshot,
-            $pricing,
-            $shippingLines,
-            $subtotal,
-            $shipping,
-            $taxTotal,
-            $total,
+            $quote,
             $locale,
             $customer,
             $taxIncluded
@@ -137,17 +126,22 @@ class CheckoutController extends ApiController
             }
 
             $shippingAddress = $this->createShippingAddress($validated, $customer);
-            $order = $this->createOrder($validated, $cart, $shippingAddress, $pricing, $subtotal, $shipping, $taxTotal, $total, $discount, $discountSnapshot, $discountSource, $locale, $customer);
+            $order = $this->createOrder($validated, $shippingAddress, $quote, $locale, $customer);
             
-            $this->createOrderItems($order, $cartItems, $pricing, $coupon);
-            $this->createOrderShippingLines($order, $shippingLines);
+            $this->createOrderItemsFromQuote($order, $quote);
+            $this->createOrderShippingLines($order, $quote->shippingLines);
             
             app(\App\Domain\Orders\Services\OrderCostBreakdownService::class)->recalculate($order);
             
-            $this->recordPromotionUsage($order, $promotionDiscounts, $subtotal, $discountSource);
-            $this->redeemCoupon($couponModel, $customer, $order, $discountSource, $discount);
+            $this->recordPromotionUsage($order, $quote->promotionDiscounts, $quote->subtotal, $quote->discountSource);
+            $this->redeemCoupon($couponModel, $customer, $order, $quote->discountSource, $quote->discountTotal);
             
-            $payment = $this->createPayment($order, $validated, $coupon, $taxIncluded);
+            $payment = $this->createPayment(
+                $order,
+                $validated,
+                $quote->couponCode ? ['code' => $quote->couponCode] : null,
+                $taxIncluded
+            );
 
             return [$order, $payment];
         });
@@ -189,16 +183,8 @@ class CheckoutController extends ApiController
 
     private function createOrder(
         array $validated,
-        Cart $cart,
         Address $shippingAddress,
-        array $pricing,
-        float $subtotal,
-        float $shipping,
-        float $taxTotal,
-        float $total,
-        float $discount,
-        array $discountSnapshot,
-        ?string $discountSource,
+        CheckoutQuote $quote,
         string $locale,
         ?Customer $customer
     ): Order {
@@ -212,22 +198,54 @@ class CheckoutController extends ApiController
             'locale' => $locale,
             'status' => 'pending',
             'payment_status' => 'unpaid',
-            'currency' => (string) ($pricing['currency'] ?? 'XOF'),
-            'subtotal' => $subtotal,
-            'shipping_total' => $shipping,
-            'shipping_total_estimated' => $shipping,
-            'tax_total' => $taxTotal,
-            'discount_total' => $discount,
-            'grand_total' => $total,
-            'discount_snapshot' => $discountSnapshot,
-            'discount_source' => $discountSource,
+            ...app(OrderMoneySnapshot::class)->fromQuote($quote),
+            'subtotal' => $quote->subtotal,
+            'shipping_total' => $quote->shippingTotal,
+            'shipping_total_estimated' => $quote->shippingTotal,
+            'tax_total' => $quote->taxTotal,
+            'discount_total' => $quote->discountTotal,
+            'discount_snapshot' => $quote->discountSnapshot,
+            'discount_source' => $quote->discountSource,
             'shipping_address_id' => $shippingAddress->id,
             'billing_address_id' => $shippingAddress->id,
             'shipping_method' => 'standard',
             'delivery_notes' => $validated['delivery_notes'] ?? null,
-            'coupon_code' => $pricing['coupon']['code'] ?? null,
+            'coupon_code' => $quote->couponCode,
             'placed_at' => now(),
         ]);
+    }
+
+    private function createOrderItemsFromQuote(Order $order, CheckoutQuote $quote): void
+    {
+        foreach ($quote->lines as $line) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_variant_id' => $line->variantId,
+                'fulfillment_provider_id' => $line->fulfillmentProviderId,
+                'supplier_product_id' => $line->supplierProductId,
+                'fulfillment_status' => 'pending',
+                'quantity' => $line->quantity,
+                'unit_price' => $line->unitPrice,
+                'total' => $line->total,
+                'source_sku' => $line->sourceSku,
+                'snapshot' => $line->snapshot,
+                'meta' => array_merge($line->meta, ['coupon_code' => $quote->couponCode, 'cart_item_id' => $line->cartItemId]),
+            ]);
+        }
+    }
+
+    private function quotePreviewPayload(CheckoutQuote $quote): array
+    {
+        return [
+            'subtotal' => $quote->subtotal,
+            'shipping' => $quote->shippingTotal,
+            'discount' => $quote->discountTotal,
+            'tax' => $quote->taxTotal,
+            'total' => $quote->grandTotal,
+            'currency' => $quote->currency,
+            'applied_promotions' => $quote->promotionDiscounts,
+            'minimum_cart_requirement' => null,
+        ];
     }
 
     private function createOrderItems(Order $order, $cartItems, array $pricing, ?array $coupon): void

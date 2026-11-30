@@ -34,6 +34,12 @@ class MarketPhase1HardeningTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['markets.uae_enabled' => true]);
+    }
+
     private function persistProduct(array $overrides = []): Product
     {
         $meta = array_merge([
@@ -267,6 +273,8 @@ class MarketPhase1HardeningTest extends TestCase
 
     public function test_mobile_product_resource_returns_uae_runtime_price(): void
     {
+        config(['currency.rates.USD_AED' => 3.6725]);
+
         $product = $this->persistProduct();
         $this->persistVariant($product);
 
@@ -277,7 +285,8 @@ class MarketPhase1HardeningTest extends TestCase
             ->resolve($request);
 
         // (10 + 2) * 1.45 = 17.40 (no category multiplier, no external shipping).
-        $this->assertSame(17.40, (float) $payload['price']);
+        $this->assertSame(63.9, (float) $payload['price']);
+        $this->assertSame('AED', $payload['currency']);
     }
 
     public function test_uae_listing_never_falls_back_to_stored_ci_price(): void
@@ -305,15 +314,32 @@ class MarketPhase1HardeningTest extends TestCase
         $product = $this->persistProduct(['cost_price' => null]);
         $this->persistVariant($product);
 
-        $request = Request::create('/products', 'GET');
+        $request = Request::create('/products?country=CI', 'GET');
         $this->app->instance('request', $request);
         app(MarketPriceContext::class)->setCountry('CI');
 
         $payload = \App\Http\Resources\Storefront\ProductResource::make($product->refresh())
             ->resolve($request);
 
-        $this->assertSame(26.10, (float) $payload['price']);
+        $this->assertSame(15660.0, (float) $payload['price']);
+        $this->assertSame('XOF', $payload['currency']);
         $this->assertArrayNotHasKey('price_unavailable', $payload);
+    }
+
+    public function test_catalog_components_format_server_resolved_market_prices_without_client_fx(): void
+    {
+        $components = [
+            resource_path('js/Components/ProductCard.vue'),
+            resource_path('js/Components/homepage/ProductCard.vue'),
+            resource_path('js/Components/homepage/CompactProductCard.vue'),
+            resource_path('js/Components/ProductQuickAddSheet.vue'),
+            resource_path('js/Pages/Products/Show.vue'),
+            resource_path('js/composables/useProductPromotion.js'),
+        ];
+
+        foreach ($components as $component) {
+            $this->assertStringNotContainsString('convertCurrency(', (string) file_get_contents($component));
+        }
     }
 
     public function test_payment_destination_ignores_stale_uae_session_when_no_country_is_submitted(): void

@@ -48,6 +48,18 @@ class ExpressCheckoutController extends Controller
             'shipping_address.country' => ['required_with:shipping_address', 'string', 'max:2'],
         ]);
 
+        if ($data['provider'] === 'stripe') {
+            return response()->json([
+                'error' => 'Stripe express checkout is unavailable; use the server-quoted checkout flow.',
+            ], 422);
+        }
+
+        if (strtoupper((string) data_get($data, 'shipping_address.country')) === 'AE') {
+            return response()->json([
+                'error' => 'UAE checkout must use the destination quote and hosted Stripe checkout flow.',
+            ], 422);
+        }
+
         $subtotal = $this->subtotal($cart);
         $customer = $request->user('customer');
         
@@ -125,6 +137,18 @@ class ExpressCheckoutController extends Controller
             'shipping_address.postal_code' => ['nullable', 'string', 'max:30'],
             'shipping_address.country' => ['required', 'string', 'max:2'],
         ]);
+
+        if ($data['provider'] === 'stripe') {
+            return response()->json([
+                'error' => 'Stripe express checkout is unavailable; use the server-quoted checkout flow.',
+            ], 422);
+        }
+
+        if (strtoupper((string) data_get($data, 'shipping_address.country')) === 'AE') {
+            return response()->json([
+                'error' => 'UAE checkout must use the destination quote and hosted Stripe checkout flow.',
+            ], 422);
+        }
 
         $cart = $this->resolveCartLines();
         if (empty($cart)) {

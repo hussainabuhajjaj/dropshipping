@@ -6,23 +6,21 @@ namespace App\Services\Pricing;
 
 use App\Domain\Products\Models\Product;
 use App\Domain\Products\Models\ProductVariant;
+use App\Support\MarketAuthDebug;
 use App\Support\StorefrontMarket;
 
 /**
  * Request-scoped market price context.
  *
- * Holds the destination country for the current storefront request (product
- * pages, listings, cart, checkout) and caches resolved prices per product /
- * variant so a single page render does not recompute repeatedly.
- *
- * When no country has been set explicitly, resolution falls back to the
- * minimal storefront state (session override -> ?country= -> default CI),
- * which preserves 100% of existing behavior for every visitor who has not
- * selected a market.
+ * Holds the browsing country for the current storefront request and caches
+ * resolved prices per product / variant. Checkout explicitly pins this to the
+ * shipping destination before asking for prices.
  */
 final class MarketPriceContext
 {
     private ?string $country = null;
+
+    private bool $resolved = false;
 
     /** @var array<string, float> */
     private array $priceCache = [];
@@ -33,26 +31,42 @@ final class MarketPriceContext
 
     public function setCountry(?string $country): void
     {
+        $requestedCountry = $country;
         $country = strtoupper(trim((string) $country));
 
-        if ($country === '') {
-            return;
-        }
+        $country = $country !== '' && StorefrontMarket::marketForCountry($country) !== null
+            ? $country
+            : null;
 
         if ($this->country !== $country) {
             $this->country = $country;
             $this->priceCache = [];
         }
+
+        $this->resolved = true;
+
+        MarketAuthDebug::log('market_price_context_set', request(), [
+            'requested_country' => $requestedCountry,
+            'resolved_country' => $this->country,
+            'resolved_market' => StorefrontMarket::marketForCountry($this->country),
+        ]);
     }
 
-    public function country(): string
+    public function country(): ?string
     {
-        return $this->country ?? StorefrontMarket::resolveCountry(request());
+        return $this->resolved
+            ? $this->country
+            : StorefrontMarket::resolveStorefrontState(request())['country'];
     }
 
-    public function market(): string
+    public function market(): ?string
     {
         return StorefrontMarket::marketForCountry($this->country());
+    }
+
+    public function isCi(): bool
+    {
+        return $this->market() === StorefrontMarket::CI;
     }
 
     public function isUae(): bool
@@ -62,16 +76,18 @@ final class MarketPriceContext
 
     public function priceForProduct(Product $product): float
     {
-        $key = 'p:'.$product->id.':'.$this->country();
+        $country = $this->requireCountry();
+        $key = 'p:'.$product->id.':'.$country;
 
-        return $this->priceCache[$key] ??= $this->resolver->priceForProduct($product, $this->country());
+        return $this->priceCache[$key] ??= $this->resolver->priceForProduct($product, $country);
     }
 
     public function priceForVariant(ProductVariant $variant, Product $product): float
     {
-        $key = 'v:'.$variant->id.':'.$this->country();
+        $country = $this->requireCountry();
+        $key = 'v:'.$variant->id.':'.$country;
 
-        return $this->priceCache[$key] ??= $this->resolver->priceForVariant($variant, $product, $this->country());
+        return $this->priceCache[$key] ??= $this->resolver->priceForVariant($variant, $product, $country);
     }
 
     /**
@@ -98,7 +114,12 @@ final class MarketPriceContext
 
     public function tryPriceForProduct(Product $product): ?float
     {
-        $key = 'p:'.$product->id.':'.$this->country();
+        $country = $this->country();
+        if ($country === null) {
+            return null;
+        }
+
+        $key = 'p:'.$product->id.':'.$country;
         if (array_key_exists($key, $this->priceCache)) {
             return $this->priceCache[$key];
         }
@@ -108,11 +129,90 @@ final class MarketPriceContext
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Market price unavailable for product', [
                 'product_id' => $product->id,
-                'country' => $this->country(),
+                'country' => $country,
                 'reason' => $e->getMessage(),
             ]);
 
             return null;
         }
+    }
+
+    /**
+     * Resolve the single presentation variant + canonical USD price for a
+     * product, so web (TransformsProducts) and mobile (ProductResource)
+     * render the SAME variant at the SAME price.
+     *
+     * Rule (existing, formerly only in ProductResource): the cheapest PRICED
+     * variant wins; the product-level price is used only when it is strictly
+     * lower or no variant is priced. Unpriced variants (null market price,
+     * the `price_unavailable` case) are excluded. This is presentation-only —
+     * it never changes the variant a customer explicitly adds to cart.
+     *
+     * @return array{variant: ?ProductVariant, price: ?float, currency: ?string, price_unavailable: bool}
+     */
+    public function displayVariantAndPrice(Product $product): array
+    {
+        $isCi = $this->isCi();
+        $isUae = $this->isUae();
+
+        $pricedVariants = collect($product->variants ?? [])
+            ->map(fn (ProductVariant $variant) => [
+                'variant' => $variant,
+                'price' => $this->variantUsdPrice($variant, $product),
+            ])
+            ->filter(fn (array $entry) => $entry['price'] !== null)
+            ->sortBy('price')
+            ->values();
+
+        $displayVariant = $pricedVariants->first()['variant'] ?? null;
+        $variantPrice = $pricedVariants->first()['price'] ?? null;
+
+        $productPrice = $isUae
+            ? $this->tryPriceForProduct($product)
+            : ($isCi && $product->selling_price !== null ? (float) $product->selling_price : null);
+
+        $price = null;
+        $currency = $product->currency ?? 'USD';
+        $variantForDisplay = null;
+
+        if ($productPrice !== null && ($variantPrice === null || $productPrice < $variantPrice)) {
+            $price = $productPrice;
+            $currency = $product->currency ?? 'USD';
+            $variantForDisplay = null;
+        } elseif ($variantPrice !== null) {
+            $price = $variantPrice;
+            $currency = $displayVariant->currency ?? $product->currency ?? 'USD';
+            $variantForDisplay = $displayVariant;
+        }
+
+        return [
+            'variant' => $variantForDisplay,
+            'price' => $price,
+            'currency' => $currency,
+            'price_unavailable' => ! $isCi && $price === null,
+        ];
+    }
+
+    /**
+     * Canonical USD price for a variant in the current market. CI returns the
+     * stored variant price (or null when unpriced); UAE computes via the
+     * resolver and returns null when unavailable; unknown market returns null.
+     */
+    private function variantUsdPrice(ProductVariant $variant, Product $product): ?float
+    {
+        if ($this->isUae()) {
+            return $this->tryPriceForVariant($variant, $product);
+        }
+
+        if ($this->isCi()) {
+            return $variant->price !== null ? (float) $variant->price : null;
+        }
+
+        return null;
+    }
+
+    private function requireCountry(): string
+    {
+        return $this->country() ?? throw new \LogicException('A browsing market must be selected before resolving a market price.');
     }
 }

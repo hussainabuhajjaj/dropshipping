@@ -104,7 +104,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 import ProductQuickAddSheet from '@/Components/ProductQuickAddSheet.vue'
@@ -115,8 +115,9 @@ const props = defineProps({
 })
 
 const { t } = useTranslations()
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const page = usePage()
+const { formatCurrency } = useUserPreferences()
+const displayCurrency = computed(() => props.product.currency || props.currency)
 const wishlisted = ref(Boolean(props.product.is_in_wishlist))
 const wishlistProcessing = ref(false)
 const isQuickAddOpen = ref(false)
@@ -129,11 +130,12 @@ const discountPercent = computed(() => {
   return Math.max(1, Math.round((1 - basePrice.value / compareAt.value) * 100))
 })
 
-const displayPriceFormatted = computed(() =>
-  formatCurrency(convertCurrency(basePrice.value, 'USD', displayCurrency.value), displayCurrency.value)
-)
+const displayPriceFormatted = computed(() => page.props.market?.selection_required
+  ? t('Choose market')
+  : props.product.price_unavailable ? t('Price unavailable')
+    : props.product.price == null ? t('Choose market') : formatCurrency(basePrice.value, displayCurrency.value))
 const compareAtFormatted = computed(() =>
-  formatCurrency(convertCurrency(compareAt.value, 'USD', displayCurrency.value), displayCurrency.value)
+  page.props.market?.selection_required || props.product.price == null || props.product.price_unavailable ? '' : formatCurrency(compareAt.value, displayCurrency.value)
 )
 const rating = computed(() => props.product.rating ?? null)
 

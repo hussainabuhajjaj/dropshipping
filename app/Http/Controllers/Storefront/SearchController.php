@@ -185,7 +185,9 @@ class SearchController extends Controller
         return Inertia::render('Search', [
             'results' => $results,
             'query' => $query,
-            'currency' => 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket(app(\App\Services\Pricing\MarketPriceContext::class)->market())
+                : null,
             'suggestion' => $suggestion,
             'filters' => [
                 'q' => $query,

@@ -57,19 +57,31 @@ export function useProductCartForm(options) {
 
   const page = usePage()
   const { trackAddToCart } = useStorefrontAnalytics()
-  const selectedVariantId = ref(requireExplicitVariantSelection ? null : product.variants?.[0]?.id ?? null)
+  // `product` may be a plain object (captured at setup) or a reactive computed (e.g. `computed(() => props.product)`). Normalise it so the variant selection tracks the market-refreshed product on the product page.
+  const productSource = computed(() => {
+    const p = product
+    return p && p.value !== undefined && typeof p.value === 'object' ? p.value : p
+  })
+
+  const selectedVariantId = ref(
+    requireExplicitVariantSelection
+      ? null
+      : productSource.value?.default_variant_id !== undefined
+        ? productSource.value.default_variant_id
+        : productSource.value?.variants?.[0]?.id ?? null,
+  )
   const showLoginPrompt = ref(false)
   const successMessage = ref(page.props.flash?.cart_notice ?? '')
   let successTimeout = null
 
   const form = useForm({
-    product_id: product.id,
+    product_id: productSource.value.id,
     variant_id: selectedVariantId.value,
     quantity: 1,
   })
 
   const selectedVariant = computed(() =>
-    product.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
+    productSource.value?.variants?.find((variant) => variant.id === selectedVariantId.value) ?? null
   )
 
   const stockStatus = computed(() => {
@@ -130,7 +142,16 @@ export function useProductCartForm(options) {
   }
 
   const submit = async () => {
-    form.product_id = product.id
+    // Guard against quick-add before the server product prop has hydrated.
+    // If product.id is unavailable the form would submit an empty/missing
+    // product_id (required|integer|exists:products,id), so bail out below.
+    if (!productSource.value || productSource.value.id == null) {
+      // Non-disruptive path: no cart request is created. The quick-add button
+      // is disabled (Show.vue) before this path can fire, so no new
+      // notification mechanism is invented.
+      return
+    }
+    form.product_id = productSource.value.id
     form.variant_id = selectedVariantId.value
 
     if (requireExplicitVariantSelection && requiresVariantSelection.value && !selectedVariantId.value) {

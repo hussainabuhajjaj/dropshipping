@@ -12,40 +12,21 @@ class CheckoutShippingQuoteTest extends TestCase
     use RefreshDatabase;
 
     /** @test */
-    public function it_returns_cj_shipping_quote_for_checkout()
+    public function legacy_stripe_express_intent_is_rejected_in_favor_of_hosted_checkout()
     {
-        // Simulate cart with CJ product
-        $cart = [[
-            'product_id' => 1,
-            'variant_id' => 1,
-            'cj_pid' => 'test_pid',
-            'cj_vid' => 'test_vid',
-            'quantity' => 2,
-            'price' => 10.0,
-            'currency' => 'USD',
-        ]];
+        $this->withSession(['cart' => [['product_id' => 1, 'quantity' => 1, 'price' => 10, 'currency' => 'USD']]]);
 
-        $address = [
-            'name' => 'John Doe',
-            'line1' => '123 Main St',
-            'city' => 'Los Angeles',
-            'state' => 'CA',
-            'postal_code' => '90001',
-            'country' => 'US',
-        ];
-
-        $response = $this->postJson(route('express-checkout.intent'), [
+        $response = $this->postJson(route('express-checkout.payment-intent'), [
             'provider' => 'stripe',
-            'shipping_address' => $address,
+            'shipping_address' => [
+                'name' => 'Test Customer',
+                'line1' => '1 Test Street',
+                'city' => 'Abidjan',
+                'country' => 'CI',
+            ],
         ]);
 
-        $response->assertStatus(200);
-        $response->assertJsonStructure([
-            'amount',
-            'currency',
-            'clientSecret',
-        ]);
-        $this->assertArrayHasKey('amount', $response->json());
-        $this->assertGreaterThan(0, $response->json('amount'));
+        $response->assertStatus(410)
+            ->assertJsonPath('error', 'Express checkout is unavailable; use the authoritative checkout payment flow.');
     }
 }

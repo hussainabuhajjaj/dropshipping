@@ -7,6 +7,7 @@ namespace App\Notifications\Campaigns;
 use App\Domain\Campaigns\Models\CampaignParticipation;
 use App\Models\StorefrontCampaign;
 use App\Notifications\Channels\WhatsAppChannel;
+use App\Support\Queue\ExpiresWhenStale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,13 +17,14 @@ use YieldStudio\LaravelExpoNotifier\ExpoNotificationsChannel;
 
 class LuckyDrawQualifiedNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use ExpiresWhenStale, Queueable;
 
     public function __construct(
         private readonly StorefrontCampaign $campaign,
         private readonly CampaignParticipation $participation,
     ) {
         $this->onQueue('notifications');
+        $this->stampQueuedAt();
     }
 
     public function via(object $notifiable): array

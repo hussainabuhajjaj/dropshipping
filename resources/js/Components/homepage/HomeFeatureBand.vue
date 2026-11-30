@@ -1,5 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 
 defineProps({
@@ -9,6 +11,8 @@ defineProps({
 
 const emit = defineEmits(['update:newsletterEmail', 'submit-newsletter'])
 const { t } = useTranslations()
+const page = usePage()
+const currency = computed(() => page.props.market?.currency || null)
 
 const updateNewsletterEmail = (event) => {
   emit('update:newsletterEmail', event.target.value)
@@ -27,7 +31,7 @@ const updateNewsletterEmail = (event) => {
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
               </svg>
             </span>
-            <p class="text-sm font-bold">{{ t('Prices in XOF') }}</p>
+            <p class="text-sm font-bold">{{ currency ? t('Prices in :currency', { currency }) : t('Choose your shopping market') }}</p>
             <p class="text-[0.68rem] leading-snug text-white/60">{{ t('Clear prices before you check out') }}</p>
           </div>
           <div class="space-y-2">
@@ -62,7 +66,7 @@ const updateNewsletterEmail = (event) => {
 
         <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-lg bg-white/[0.08] px-3 py-4">
-            <p class="text-xl font-black">XOF</p>
+            <p class="text-xl font-black">{{ currency || t('Choose market') }}</p>
             <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/45">{{ t('Local pricing') }}</p>
           </div>
           <div class="rounded-lg bg-white/[0.08] px-3 py-4">

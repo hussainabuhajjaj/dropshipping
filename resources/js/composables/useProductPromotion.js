@@ -17,7 +17,7 @@ function productPromotionForDetails(product, promotions) {
   return promotions.find((p) => p.is_sitewide) ?? null
 }
 
-export function useProductPromotion(product, selectedVariant, displayCurrency, formatCurrency, convertCurrency) {
+export function useProductPromotion(product, selectedVariant, displayCurrency, formatCurrency) {
   const page = usePage()
   const now = usePromoNow()
 
@@ -31,6 +31,7 @@ export function useProductPromotion(product, selectedVariant, displayCurrency, f
     const promo = productPromotion.value
     if (!promo) return false
     if (promo.value_type !== 'percentage' && promo.value_type !== 'fixed') return false
+    if (promo.value_type === 'fixed' && promo.value_currency !== (product.value?.currency || displayCurrency.value)) return false
     if (promo.has_conditions || promo.is_sitewide) return false
     return true
   })
@@ -61,19 +62,21 @@ export function useProductPromotion(product, selectedVariant, displayCurrency, f
     return Math.max(0, Number((base - amount).toFixed(2)))
   })
 
-  const displayPriceFormatted = computed(() =>
-    formatCurrency(convertCurrency(displayPrice.value, 'USD', displayCurrency.value), displayCurrency.value),
-  )
+  const displayPriceFormatted = computed(() => {
+    if (page.props.market?.selection_required) return 'Choose market'
+    if (product.value?.price_unavailable || selectedVariant.value?.price_unavailable) return 'Price unavailable'
+    return formatCurrency(displayPrice.value, product.value?.currency || displayCurrency.value)
+  })
 
   const compareAtFormatted = computed(() =>
     formatCurrency(
-      convertCurrency(Number(compareAtForDisplay.value ?? 0), 'USD', displayCurrency.value),
-      displayCurrency.value,
+      Number(compareAtForDisplay.value ?? 0),
+      product.value?.currency || displayCurrency.value,
     ),
   )
 
   const displayPromotionValue = (amount) =>
-    formatCurrency(convertCurrency(Number(amount ?? 0), 'USD', displayCurrency.value), displayCurrency.value)
+    formatCurrency(Number(amount ?? 0), productPromotion.value?.value_currency || product.value?.currency || displayCurrency.value)
 
   return {
     activePromotions,

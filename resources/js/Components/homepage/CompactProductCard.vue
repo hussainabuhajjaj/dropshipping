@@ -69,7 +69,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 import { useTranslations } from '@/i18n'
 
@@ -82,28 +82,29 @@ const props = defineProps({
 const emit = defineEmits(['quick-add'])
 
 const { t } = useTranslations()
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
+const page = usePage()
+const { formatCurrency } = useUserPreferences()
 
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const displayCurrency = computed(() => props.product.currency || props.currency)
 
 const basePrice = computed(() => Number(props.product.price ?? 0))
 const compareAt = computed(() => Number(props.product.compare_at_price ?? 0))
 
-const priceFormatted = computed(() =>
-  formatCurrency(convertCurrency(basePrice.value, 'USD', displayCurrency.value), displayCurrency.value)
-)
+const priceFormatted = computed(() => {
+  if (page.props.market?.selection_required) return t('Choose market')
+  if (!props.product.currency || props.product.currency !== page.props.market?.currency) return t('Open product for current price')
+  if (props.product.price_unavailable) return t('Price unavailable')
+  return formatCurrency(basePrice.value, displayCurrency.value)
+})
 
 const compareAtFormatted = computed(() => {
-  if (!compareAt.value) return ''
-  return formatCurrency(convertCurrency(compareAt.value, 'USD', displayCurrency.value), displayCurrency.value)
+  if (!compareAt.value || page.props.market?.selection_required || props.product.price == null || props.product.price_unavailable || props.product.currency !== page.props.market?.currency) return ''
+  return formatCurrency(compareAt.value, displayCurrency.value)
 })
 
 const discount = computed(() => {
   if (!compareAt.value || !basePrice.value) return 0
-  const convertedCurrent = convertCurrency(basePrice.value, 'USD', displayCurrency.value)
-  const convertedOriginal = convertCurrency(compareAt.value, 'USD', displayCurrency.value)
-  if (!convertedOriginal || !convertedCurrent) return 0
-  return Math.round(((convertedOriginal - convertedCurrent) / convertedOriginal) * 100)
+  return Math.round(((compareAt.value - basePrice.value) / compareAt.value) * 100)
 })
 
 const openQuickAdd = () => {

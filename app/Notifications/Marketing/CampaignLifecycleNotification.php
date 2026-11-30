@@ -4,6 +4,7 @@ namespace App\Notifications\Marketing;
 
 use App\Models\StorefrontCampaign;
 use App\Notifications\Channels\WhatsAppChannel;
+use App\Support\Queue\ExpiresWhenStale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -13,7 +14,7 @@ use YieldStudio\LaravelExpoNotifier\ExpoNotificationsChannel;
 
 class CampaignLifecycleNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use ExpiresWhenStale, Queueable;
 
     public function __construct(
         private readonly StorefrontCampaign $campaign,
@@ -21,6 +22,7 @@ class CampaignLifecycleNotification extends Notification implements ShouldQueue
         private readonly array $channelOverrides = [],
     ) {
         $this->onQueue('notifications');
+        $this->stampQueuedAt();
     }
 
     public function via(object $notifiable): array

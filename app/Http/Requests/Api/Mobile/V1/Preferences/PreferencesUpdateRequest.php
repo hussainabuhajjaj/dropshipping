@@ -11,7 +11,10 @@ class PreferencesUpdateRequest extends BaseRequest
 {
     public function rules(): array
     {
-        $currencyInputs = ['XOF'];
+        $currencyInputs = array_values(array_unique(array_filter(array_map(
+            static fn (array $market): string => strtoupper((string) ($market['currency'] ?? '')),
+            \App\Support\StorefrontMarket::availableMarketDefinitions()
+        ))));
         $languages = array_keys((array) config('localization.supported', ['en' => 'English', 'fr' => 'Français']));
         $languageInputs = array_values(array_unique(array_merge($languages, [
             'English',

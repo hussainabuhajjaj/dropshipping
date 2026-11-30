@@ -377,6 +377,18 @@ class ProductResource extends BaseResource
                     })
                     ->sortable()
                     ->toggleable(),
+                Tables\Columns\TextColumn::make('import_quality_status')
+                    ->label('Import review')
+                    ->badge()
+                    ->color(fn (?string $state): string => match ($state) {
+                        'approved' => 'success',
+                        'needs_review' => 'danger',
+                        default => 'warning',
+                    })
+                    ->formatStateUsing(fn (?string $state): string => Str::headline($state ?? 'pending_review'))
+                    ->tooltip(fn (Product $record): ?string => $record->import_quality_issues
+                        ? implode(' ', $record->import_quality_issues)
+                        : null),
                 Tables\Columns\TextColumn::make('cj_pid')->searchable()->sortable()->limit(10),
                     Tables\Columns\TextColumn::make('source')
                         ->label('Source')
@@ -581,6 +593,13 @@ class ProductResource extends BaseResource
                 ->paginated()
             ->filters([
                 Tables\Filters\TernaryFilter::make('is_active'),
+                Tables\Filters\SelectFilter::make('import_quality_status')
+                    ->label('Import review')
+                    ->options([
+                        'needs_review' => 'Needs review',
+                        'pending_review' => 'Pending review',
+                        'approved' => 'Approved',
+                    ]),
                 Tables\Filters\Filter::make('ali_express')
                     ->label('AliExpress')
                     ->query(function ($query) {
@@ -1288,10 +1307,50 @@ class ProductResource extends BaseResource
                                 return;
                             }
 
+                            if ($record->supplier_type === 'woocommerce') {
+                                $qualityErrors = app(\App\Domain\Products\Services\WooCommerceImportQualityService::class)
+                                    ->approve($record, $validator);
+
+                                if ($qualityErrors !== []) {
+                                    Notification::make()
+                                        ->title('Import still needs review')
+                                        ->body(implode(' ', $qualityErrors))
+                                        ->danger()
+                                        ->send();
+                                    return;
+                                }
+
+                                return;
+                            }
+
                             $record->update([
                                 'is_active' => true,
                                 'status' => 'active',
                             ]);
+                        }),
+                    Action::make('approveImportedProduct')
+                        ->label('Approve import')
+                        ->icon('heroicon-o-shield-check')
+                        ->visible(fn (Product $record): bool => $record->supplier_type === 'woocommerce'
+                            && $record->import_quality_status !== 'approved')
+                        ->requiresConfirmation()
+                        ->action(function (Product $record): void {
+                            $errors = app(\App\Domain\Products\Services\WooCommerceImportQualityService::class)
+                                ->approve($record, app(ProductActivationValidator::class));
+
+                            if ($errors !== []) {
+                                Notification::make()
+                                    ->title('Import still needs review')
+                                    ->body(implode(' ', $errors))
+                                    ->danger()
+                                    ->send();
+                                return;
+                            }
+
+                            Notification::make()
+                                ->title('Product approved and activated')
+                                ->success()
+                                ->send();
                         }),
                 ])
 

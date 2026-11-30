@@ -72,9 +72,9 @@ class Cart extends Model
         return round($subtotal * ((float)$coupon['amount'] / 100), 2);
     }
 
-    public function calculateShippingFees()
+    public function calculateShippingFees(?array $destination = null, bool $useBrowsingMarket = true)
     {
-        return $this->quoteShippingForItems($this->items, true)['total'];
+        return $this->quoteShippingForItems($this->items, true, $destination, $useBrowsingMarket)['total'];
     }
 
     /**
@@ -86,18 +86,38 @@ class Cart extends Model
      *         the existing CI behavior byte-for-byte for all current callers.
      * @return array{total: float, lines: array<int, array<string, mixed>>, unavailable: bool, reason: ?string}
      */
-    public function quoteShippingForItems(Collection $items, bool $persist = false, ?array $destination = null): array
+    public function quoteShippingForItems(Collection $items, bool $persist = false, ?array $destination = null, bool $useBrowsingMarket = true): array
     {
-        $this->removeInvalidCjItems();
+        $marketContext = app(\App\Services\Pricing\MarketPriceContext::class);
+
+        if ($destination !== null && \App\Support\StorefrontMarket::marketForCountry($destination['country'] ?? null) === null) {
+            return [
+                'total' => 0.0,
+                'lines' => [],
+                'unavailable' => true,
+                'reason' => 'Shipping country is not supported.',
+            ];
+        }
+
+        if ($destination === null && $marketContext->market() === null) {
+            return [
+                'total' => 0.0,
+                'lines' => [],
+                'unavailable' => true,
+                'reason' => 'Choose a shopping market to estimate shipping.',
+            ];
+        }
 
         // Market-aware pricing (Phase 1 — UAE). When no explicit destination is
         // passed by the caller, fall back to the session market selector so a
-        // UAE-selected customer gets CN -> AE freight without touching any of
-        // the existing call sites. CI / unset sessions keep the legacy path.
-        if ($destination === null) {
+        // UAE-selected customers get CN -> AE freight. CI keeps the legacy
+        // shipping path; unknown browsing markets are not treated as CI.
+        if ($destination === null && $useBrowsingMarket) {
             $sessionCountry = session(\App\Support\StorefrontMarket::SESSION_KEY);
             if (\App\Support\StorefrontMarket::isUaeCountry(is_string($sessionCountry) ? $sessionCountry : null)) {
                 $destination = ['country' => strtoupper(trim((string) $sessionCountry))];
+            } elseif ($marketContext->isUae()) {
+                $destination = ['country' => 'AE'];
             }
         }
 
@@ -109,12 +129,15 @@ class Cart extends Model
         Log::info('Cart shipping calculation started', [
             'cart_id' => $this->id,
             'items' => $items->map(function ($item) {
+                $price = $item->marketPriceResult();
+
                 return [
                     'id' => $item->id,
                     'product_id' => $item->product_id,
                     'variant_id' => $item->variant_id,
                     'quantity' => $item->quantity,
-                    'line_total' => $item->quantity * $item->getSinglePrice(),
+                    'line_total' => $price['price'] !== null ? $item->quantity * $price['price'] : null,
+                    'price_unavailable' => $price['price'] === null,
                 ];
             })->toArray(),
             'providers' => $providers->keys()->toArray(),
@@ -299,12 +322,6 @@ class Cart extends Model
             return ['line' => null, 'unavailable' => true, 'reason' => 'CJ returned no shipping options for one or more cart items.'];
         } catch (ApiException $e) {
             $message = strtolower($e->getMessage());
-            if (str_contains($message, 'variant not found') && preg_match('/vid:\s*([0-9]+)/i', $e->getMessage(), $matches)) {
-                $missingVid = $matches[1] ?? null;
-                if ($missingVid) {
-                    $this->removeItemsByCjVid((string) $missingVid);
-                }
-            }
             Log::warning('CJ freight calculation failed', [
                 'cart_id' => $this->id,
                 'provider_id' => 1,
@@ -507,15 +524,43 @@ class Cart extends Model
             ->mergeGuestCartIntoCustomer(request(), $customer, $session_id);
     }
 
-    public function getSummery()
+    public function getSummery(?array $destination = null, bool $useBrowsingMarket = true)
     {
-        $this->removeInvalidCjItems();
-
         $cart_items = $this->items;
+        $marketContext = app(\App\Services\Pricing\MarketPriceContext::class);
+        $unavailableLine = $cart_items->first(
+            fn (CartItem $item): bool => $item->marketPriceResult()['price'] === null
+        );
+
+        if ($unavailableLine !== null) {
+            $market = $marketContext->market();
+            $settings = SiteSetting::query()->first();
+
+            return $this->unavailableSummary(
+                $market,
+                $settings,
+                true,
+                $unavailableLine->marketPriceResult()['reason'],
+                false,
+                null,
+            );
+        }
+
         $customer = auth('customer')->user();
 
         $subtotal = $this->subTotal();
-        $shipping = $this->calculateShippingFees();
+        $shippingQuote = $this->quoteShippingForItems($cart_items, true, $destination, $useBrowsingMarket);
+        if ($shippingQuote['unavailable']) {
+            return $this->unavailableSummary(
+                $marketContext->market(),
+                SiteSetting::query()->first(),
+                false,
+                null,
+                true,
+                $shippingQuote['reason'],
+            );
+        }
+        $shipping = (float) $shippingQuote['total'];
 
         $coupon = $this->applied_coupon_data ?? session('cart_coupon');
         $discounts = calculateDiscounts($this, $cart_items, $coupon, $customer, $subtotal);
@@ -580,6 +625,10 @@ class Cart extends Model
             'tax_included' => $taxIncluded,
             'total' => $total,
             'currency' => $currency,
+            'price_unavailable' => false,
+            'price_unavailable_reason' => null,
+            'shipping_unavailable' => false,
+            'shipping_unavailable_reason' => null,
             'shipping_method' => 'standard',
             'raw' => [
                 'subtotal' => $subtotal,
@@ -589,6 +638,42 @@ class Cart extends Model
                 'total' => $total,
                 'currency' => $currency,
             ],
+        ];
+    }
+
+    private function unavailableSummary(
+        ?string $market,
+        ?SiteSetting $settings,
+        bool $priceUnavailable,
+        ?string $priceReason,
+        bool $shippingUnavailable,
+        ?string $shippingReason,
+    ): array {
+        return [
+            'subtotal' => null,
+            'shipping' => null,
+            'shippingTotal' => null,
+            'discount' => null,
+            'coupon' => null,
+            'discount_label' => null,
+            'discount_source' => null,
+            'promotionDiscounts' => [],
+            'appliedPromotions' => [],
+            'cartPromotions' => [],
+            'minimum_cart_requirement' => null,
+            'tax_total' => null,
+            'tax_label' => $settings?->tax_label ?? 'Tax',
+            'tax_included' => (bool) ($settings?->tax_included ?? false),
+            'total' => null,
+            'currency' => $market !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+                : null,
+            'price_unavailable' => $priceUnavailable,
+            'price_unavailable_reason' => $priceReason,
+            'shipping_unavailable' => $shippingUnavailable,
+            'shipping_unavailable_reason' => $shippingReason,
+            'shipping_method' => 'standard',
+            'raw' => null,
         ];
     }
 
@@ -621,40 +706,4 @@ class Cart extends Model
         ];
     }
 
-    private function removeItemsByCjVid(string $cjVid): void
-    {
-        $this->items()
-            ->whereHas('variant', function ($query) use ($cjVid) {
-                $query->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.cj_vid')) = ?", [$cjVid]);
-            })
-            ->delete();
-    }
-
-    private function removeInvalidCjItems(): void
-    {
-        $invalid = $this->items()
-            ->whereHas('product', function ($query) {
-                $query->where('default_fulfillment_provider_id', 1);
-            })
-            ->where(function ($query) {
-                $query->whereNull('variant_id')
-                    ->orWhereDoesntHave('variant')
-                    ->orWhereHas('variant', function ($variantQuery) {
-                        $variantQuery->whereRaw("JSON_EXTRACT(metadata, '$.cj_vid') is null");
-                    });
-            })
-            ->pluck('id');
-
-        if ($invalid->isEmpty()) {
-            return;
-        }
-
-        $this->items()->whereIn('id', $invalid)->delete();
-        $this->unsetRelation('items');
-
-        Log::warning('Removed invalid CJ cart items before pricing/shipping', [
-            'cart_id' => $this->id,
-            'item_ids' => $invalid->values()->all(),
-        ]);
-    }
 }

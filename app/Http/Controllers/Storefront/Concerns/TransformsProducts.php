@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Storefront\Concerns;
 
 use App\Domain\Products\Models\Product;
+use App\Services\Currency\MarketMoneyService;
 use App\Services\Pricing\MarketPriceContext;
 use App\Services\Pricing\ProductCompareAtService as CompareAtService;
 use App\Services\Storefront\HomeBuilderService;
@@ -46,9 +47,11 @@ trait TransformsProducts
             ->values()
             ->all();
         $locale = app()->getLocale();
-        $isUae = app(MarketPriceContext::class)->isUae();
+        $marketContext = app(MarketPriceContext::class);
+        $isUae = $marketContext->isUae();
+        $isCi = $marketContext->isCi();
         $variants = collect($product->variants ?? []);
-        $variantPayload = $variants->map(function ($variant) use ($locale, $product, $homeBuilder, $isUae) {
+        $variantPayload = $variants->map(function ($variant) use ($locale, $product, $homeBuilder, $isUae, $isCi) {
             $metadata = is_array($variant->metadata ?? null) ? $variant->metadata : [];
             $translations = is_array($metadata['translations'] ?? null) ? $metadata['translations'] : [];
             $localizedTitle = $translations[$locale]['title'] ?? null;
@@ -60,11 +63,11 @@ trait TransformsProducts
             // stored CI price when the computation is impossible.
             $price = $isUae
                 ? $this->marketVariantPrice($variant, $product)
-                : ($variant->price !== null ? (float) $variant->price : null);
+                : ($isCi && $variant->price !== null ? (float) $variant->price : null);
             $compareAt = $variant->compare_at_price !== null ? (float) $variant->compare_at_price : null;
             $referencePrice = $this->compareAtService()->referencePrice(
                 $price,
-                $isUae ? null : ($product->selling_price !== null ? (float) $product->selling_price : null)
+                $isCi && ! $isUae ? ($product->selling_price !== null ? (float) $product->selling_price : null) : null
             );
 
             $variantData = [
@@ -81,23 +84,20 @@ trait TransformsProducts
                 'low_stock_threshold' => $variant->low_stock_threshold,
             ];
 
-            if ($isUae && $price === null) {
+            if (($isUae || ! $isCi) && $price === null) {
                 $variantData['price_unavailable'] = true;
             }
 
             return $variantData;
         })->values()->all();
 
-        $defaultVariant = $variantPayload[0] ?? null;
-        // UAE never falls back to products.selling_price: if the computed price
-        // is unavailable the listing reports 0 + price_unavailable instead.
-        $price = $defaultVariant['price'] ?? ($isUae ? 0.0 : (float) ($product->selling_price ?? 0));
-        $marketProductPrice = $isUae ? $this->marketProductPrice($product) : null;
-        if ($marketProductPrice !== null) {
-            $price = $marketProductPrice;
-        }
-        $priceUnavailable = $isUae && $marketProductPrice === null && ($price ?? 0) <= 0;
-        $currency = $defaultVariant['currency'] ?? $product->currency ?? 'USD';
+        $display = app(MarketPriceContext::class)->displayVariantAndPrice($product);
+        $defaultVariant = $display['variant'] !== null
+            ? (collect($variantPayload)->firstWhere('id', $display['variant']->id) ?? null)
+            : null;
+        $price = $display['price'] ?? 0.0;
+        $currency = $display['currency'] ?? $product->currency ?? 'USD';
+        $priceUnavailable = $display['price_unavailable'];
 
         $wishlist = collect(session('wishlist', []));
 
@@ -161,7 +161,7 @@ trait TransformsProducts
             $data['meta_description'] = $product->meta_description;
         }
 
-        return $data;
+        return $this->presentForCurrentMarket($data);
     }
 
     protected function displayCompareAt(?float $price, ?float $compareAt): ?float
@@ -169,6 +169,47 @@ trait TransformsProducts
         return $this->compareAtService()->isDisplayWorthy($price, $compareAt)
             ? round((float) $compareAt, 2)
             : null;
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function presentForCurrentMarket(array $data): array
+    {
+        $state = \App\Support\StorefrontMarket::resolveStorefrontState(request());
+        if ($state['market'] === null) {
+            $data['price'] = null;
+            $data['compare_at_price'] = null;
+            $data['currency'] = null;
+            $data['variants'] = collect($data['variants'] ?? [])->map(function (array $variant): array {
+                $variant['price'] = null;
+                $variant['compare_at_price'] = null;
+                $variant['currency'] = null;
+                $variant['price_unavailable'] = true;
+
+                return $variant;
+            })->all();
+
+            return $data;
+        }
+        $context = app(MarketPriceContext::class);
+        $money = app(MarketMoneyService::class);
+        $market = $context->market();
+        $currency = $money->currencyForMarket($market);
+        $present = static fn (mixed $amount): mixed => ! is_numeric($amount) || (float) $amount === 0.0
+            ? $amount
+            : $money->convertFromUsd((float) $amount, $market);
+
+        $data['price'] = $present($data['price'] ?? null);
+        $data['compare_at_price'] = $present($data['compare_at_price'] ?? null);
+        $data['currency'] = $currency;
+        $data['variants'] = collect($data['variants'] ?? [])->map(function (array $variant) use ($present, $currency): array {
+            $variant['price'] = $present($variant['price'] ?? null);
+            $variant['compare_at_price'] = $present($variant['compare_at_price'] ?? null);
+            $variant['currency'] = $currency;
+
+            return $variant;
+        })->all();
+
+        return $data;
     }
 
     protected function compareAtService(): CompareAtService

@@ -28,7 +28,7 @@ class VoucherResource extends \App\Http\Resources\Storefront\JsonResource
             'type' => $data['type'] ?? null,
             'amount' => isset($data['amount']) ? (float) $data['amount'] : null,
             'min_order_total' => isset($data['min_order_total']) ? (float) $data['min_order_total'] : null,
-            'currency' => $data['currency'] ?? 'USD',
+            'currency' => $data['currency'] ?? null,
             'status' => $data['status'] ?? null,
             'starts_at' => $startsAt?->toIso8601String() ?? (is_string($startsAt) ? $startsAt : null),
             'ends_at' => $endsAt?->toIso8601String() ?? (is_string($endsAt) ? $endsAt : null),

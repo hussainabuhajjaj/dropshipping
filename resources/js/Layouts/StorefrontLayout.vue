@@ -68,6 +68,7 @@
             <div class="container-base">
                 <div class="flex items-center gap-2 transition-all duration-200" :class="mobileHeaderCompact ? 'py-2' : 'py-3'">
                     <!-- Mobile Menu Toggle -->
+                    <div class="relative hidden shrink-0 lg:block">
                     <button
                         type="button"
                         class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 transition hover:bg-[#fff4e5] hover:text-[#d97706] lg:hidden"
@@ -89,13 +90,31 @@
                     <button
                         type="button"
                         class="hidden min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs text-slate-500 transition hover:bg-[#fff4e5] hover:text-slate-900 lg:flex"
+                        :aria-label="`${t('Shopping market')}: ${marketLabel} ${marketState.currency || ''}. ${t('Change')}`"
+                        :aria-expanded="locationOpen"
                         @click="locationOpen = !locationOpen"
                     >
                         <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                         </svg>
-                        <span class="font-medium text-slate-700">{{ selectedLocation }}</span>
+                        <span class="font-medium text-slate-700">{{ marketLabel }}</span>
+                        <span v-if="marketState.currency" class="text-[0.68rem] font-semibold text-slate-500">{{ marketState.currency }}</span>
                     </button>
+                    <div v-if="locationOpen" class="absolute left-0 top-full z-[180] mt-2 min-w-48 rounded-lg border border-[#e7ded1] bg-white p-2 shadow-lg">
+                        <button
+                            v-for="option in marketOptions"
+                            :key="option.id"
+                            type="button"
+                            class="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm"
+                            :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'"
+                            :aria-pressed="option.country === marketState.country"
+                            @click="setStorefrontMarket(option.country)"
+                        >
+                            <span>{{ option.label }}</span>
+                            <span class="text-xs text-slate-500">{{ option.currency }}</span>
+                        </button>
+                    </div>
+                    </div>
 
                     <!-- Large Search Bar (desktop) -->
                     <form class="hidden flex-1 items-center lg:flex" @submit.prevent="submitSearch">
@@ -141,7 +160,7 @@
                         <!-- Language Toggle (desktop) -->
                         <div class="hidden items-center gap-0.5 lg:flex">
                             <button
-                                v-for="option in getLocaleOptions"
+                                v-for="option in storefrontLocaleOptions"
                                 :key="option.code"
                                 type="button"
                                 class="inline-flex min-h-10 min-w-10 items-center justify-center rounded px-2 py-1 text-xs font-semibold uppercase transition"
@@ -472,7 +491,10 @@
                 <div
                     class="container-base flex flex-col gap-2 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                     <span>{{ copyrightText }} (c) {{ new Date().getFullYear() }}</span>
-                    <span>{{ deliveryNotice }}</span>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <span>{{ deliveryNotice }}</span>
+                        <Link href="/affiliate-program" class="transition hover:text-[#f59e0b]">{{ t('Affiliate program') }}</Link>
+                    </div>
                 </div>
             </div>
         </footer>
@@ -588,6 +610,21 @@
                     <MegaMenu mobile :t="t" @navigate="mobileOpen = false" />
 
                     <div class="space-y-2 rounded-2xl border border-slate-200 p-4 text-sm text-slate-600">
+                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Shopping market') }}</p>
+                        <button
+                            v-for="option in marketOptions"
+                            :key="`${option.id}-mobile`"
+                            type="button"
+                            class="flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left"
+                            :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'hover:bg-slate-50'"
+                            :aria-pressed="option.country === marketState.country"
+                            @click="setStorefrontMarket(option.country)"
+                        >
+                            <span>{{ option.label }}</span><span class="text-xs text-slate-500">{{ option.currency }}</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-2 rounded-2xl border border-slate-200 p-4 text-sm text-slate-600">
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Account') }}</p>
 
                         <template v-if="authUser">
@@ -629,14 +666,14 @@
                             <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Language') }}</p>
                             <div class="grid grid-cols-2 gap-2">
                                 <button
-                                    v-for="option in getLocaleOptions"
+                                    v-for="option in storefrontLocaleOptions"
                                     :key="option.code"
                                     type="button"
                                     class="cursor-pointer rounded-lg border px-3 py-2.5 text-xs font-medium uppercase transition active:scale-95"
                                     :class="option.code === currentLanguage ? 'border-[#f59e0b] bg-[#f59e0b] text-white' : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'"
                                     @click="setLanguage(option.code); mobileOpen = false"
                                 >
-                                    {{ option.code === 'en' ? 'English' : 'Français' }}
+                                    {{ option.label }}
                                 </button>
                             </div>
                         </div>
@@ -707,8 +744,12 @@ const {
     displaySettings
 } = useUserPreferences()
 
-const formatPrice = (amount) =>
-    formatCurrency(convertCurrency(Number(amount ?? 0), 'USD', currentCurrency.value), currentCurrency.value)
+const formatPrice = (amount) => {
+    const currency = page.props.cart?.currency || page.props.market?.currency
+    return currency
+        ? formatCurrency(Number(amount ?? 0), currency)
+        : t('Choose your shopping market')
+}
 
 function onCurrencyChange() {
     setCurrency(currentCurrency.value)
@@ -722,8 +763,9 @@ const { desktopOpen: megaMenuOpen } = storeToRefs(categoryStore)
 const luckyDrawCampaign = computed(() => page.props.luckyDraw || null)
 
 function formatLuckyAmount(amount, currency) {
+  if (!page.props.market?.currency) return t('Choose your shopping market')
   const n = Number(amount || 0).toLocaleString()
-  return currency === 'USD' ? `$${n}` : `${n} FCFA`
+  return new Intl.NumberFormat(page.props.market.currency === 'XOF' ? 'fr-FR' : 'en-AE', { style: 'currency', currency: page.props.market.currency, maximumFractionDigits: page.props.market.currency === 'XOF' ? 0 : 2 }).format(Number(amount || 0))
 }
 
 // Simple fallback for translations
@@ -774,7 +816,6 @@ let searchSuggestionsAbortController = null
 const enableMobileHeaderCompact = false
 let mobileHeaderStateRaf = null
 
-const selectedLocation = ref('Abidjan')
 const locationOpen = ref(false)
 
 	// --- Auth / storefront / cart ---
@@ -865,6 +906,71 @@ const fallbackFooterColumns = [
 ]
 
 const brandName = computed(() => storefront.value.brand_name ?? page.props.site?.site_name ?? 'Simbazu')
+const marketState = computed(() => page.props.market ?? {})
+const marketOptions = computed(() => marketState.value.options ?? [])
+const marketLabel = computed(() => marketOptions.value.find((option) => option.country === marketState.value.country)?.label || t('Choose market'))
+const storefrontLocaleOptions = computed(() => Object.entries(page.props.availableLocales ?? { en: 'English', fr: 'Français' }).map(([code, label]) => ({ code, label })))
+
+function setStorefrontMarket(country) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('country')
+    const returnTo = `${url.pathname}${url.search}`
+    const requestNumber = ++marketDebugRequestNumber
+    const timestamp = new Date().toISOString()
+    const currentUrl = `${window.location.origin}${window.location.pathname}`
+    const fields = {
+        country,
+        request_number: requestNumber,
+        timestamp,
+        current_url: currentUrl,
+        current_host: window.location.host,
+        current_market: marketState.value.country ?? null,
+        selection_required: Boolean(marketState.value.selection_required),
+        authenticated: Boolean(page.props.auth?.user),
+    }
+
+    console.debug('[MARKET_DEBUG_FRONTEND] market_click', fields)
+    console.debug('[MARKET_DEBUG_FRONTEND] market_request_start', {
+        country,
+        url: `${window.location.origin}/market/${country}`,
+        request_number: requestNumber,
+        timestamp,
+    })
+
+    router.post(`/market/${country}`, { return_to: returnTo }, {
+        preserveScroll: true,
+        headers: { 'X-Market-Debug-Client-Request': String(requestNumber) },
+        onSuccess: (nextPage) => {
+            console.debug('[MARKET_DEBUG_FRONTEND] market_request_success', {
+                country,
+                status: 'success',
+                request_number: requestNumber,
+                authenticated: Boolean(nextPage.props.auth?.user),
+                current_url: `${window.location.origin}${window.location.pathname}`,
+                timestamp: new Date().toISOString(),
+            })
+            locationOpen.value = false
+        },
+        onError: () => {
+            console.debug('[MARKET_DEBUG_FRONTEND] market_request_error', {
+                country,
+                status: 'validation_error',
+                error_type: 'inertia_validation',
+                request_number: requestNumber,
+                timestamp: new Date().toISOString(),
+            })
+        },
+        onFinish: () => {
+            console.debug('[MARKET_DEBUG_FRONTEND] market_request_finish', {
+                country,
+                request_number: requestNumber,
+                timestamp: new Date().toISOString(),
+            })
+        },
+    })
+}
+
+let marketDebugRequestNumber = 0
 
 const logoUrl = computed(() => {
     const path = page.props.site?.logo_path
@@ -872,7 +978,11 @@ const logoUrl = computed(() => {
 })
 
 const footerBlurb = computed(() => storefront.value.footer_blurb ?? page.props.site?.site_description ?? t('Global sourcing with local clarity.'))
-const deliveryNotice = computed(() => storefront.value.delivery_notice ?? t("Delivery to Cote d'Ivoire with duties shown before checkout."))
+const deliveryNotice = computed(() => {
+    if (marketState.value.id === 'uae') return t('Delivery details for the UAE are shown before checkout.')
+    if (!marketState.value.id) return t('Choose your market to see local delivery details.')
+    return storefront.value.delivery_notice ?? t("Delivery to Cote d'Ivoire with duties shown before checkout.")
+})
 const copyrightText = computed(() => storefront.value.copyright_text ?? brandName.value)
 const headerLinks = computed(() => storefront.value.header_links ?? fallbackHeaderLinks)
 const footerColumns = computed(() => storefront.value.footer_columns ?? fallbackFooterColumns)
@@ -1457,7 +1567,33 @@ onMounted(() => {
     const offStart = router.on('start', start)
     const offFinish = router.on('finish', finish)
     const offError = router.on('error', finish)
-    const offInvalid = router.on('invalid', finish)
+    const offInvalid = router.on('invalid', (event) => {
+        finish()
+        const response = event.detail?.response
+        const url = response?.config?.url ?? ''
+
+        if (!/\/market\/[A-Z]{2}(?:\?|$)/i.test(url)) return
+
+        const location = response?.headers?.['x-inertia-location']
+        let locationPath = null
+        try {
+            locationPath = location ? new URL(location, window.location.origin).pathname : null
+        } catch {
+            locationPath = null
+        }
+
+        console.debug('[MARKET_DEBUG_FRONTEND] market_request_error', {
+            country: url.match(/\/market\/([A-Z]{2})/i)?.[1]?.toUpperCase() ?? null,
+            status: response?.status ?? null,
+            error_type: response?.status === 409 ? 'inertia_invalid_409' : 'inertia_invalid_response',
+            request_number: response?.config?.headers?.['X-Market-Debug-Client-Request'] ?? null,
+            correlation_id: response?.headers?.['x-market-debug-id'] ?? null,
+            has_inertia_location: Boolean(location),
+            location_path: locationPath,
+            authenticated: Boolean(page.props.auth?.user),
+            timestamp: new Date().toISOString(),
+        })
+    })
 
     onBeforeUnmount(() => {
         offStart();

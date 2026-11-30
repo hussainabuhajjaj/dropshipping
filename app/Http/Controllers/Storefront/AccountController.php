@@ -194,8 +194,8 @@ class AccountController extends Controller
         ]);
 
         $data['customer_id'] = $request->user()->id;
-        $data['country'] = $data['country'] ?: 'CI';
-        $data['type'] = $data['type'] ?: 'shipping';
+        $data['country'] = ($data['country'] ?? null) ?: 'CI';
+        $data['type'] = ($data['type'] ?? null) ?: 'shipping';
         $data['is_default'] = (bool)($data['is_default'] ?? false);
 
         if (!Address::query()->where('customer_id', $data['customer_id'])->exists()) {

@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Carbon;
+use App\Services\Currency\MarketMoneyService;
+use App\Services\Pricing\MarketPriceContext;
 
 class CartController extends Controller
 {
@@ -42,45 +44,140 @@ class CartController extends Controller
     {
         $cart = $this->getCart();
         $cartItems = $this->cart();
-        
+        $marketState = \App\Support\StorefrontMarket::resolveStorefrontState(request());
+        $market = $marketState['market'];
+        $money = app(MarketMoneyService::class);
+        $currency = $marketState['currency'];
+        $cartItemById = $cartItems->keyBy('id');
+        $cartPayload = CartResource::collection($cartItems)->jsonSerialize();
+        $priceUnavailableReason = null;
+
+        $cartPayload = collect($cartPayload)->map(function (array $line) use ($money, $market, $currency, $cartItemById, &$priceUnavailableReason): array {
+            if ($market === null) {
+                $line['price'] = null;
+                $line['compare_at_price'] = null;
+                $line['currency'] = null;
+                $line['price_unavailable'] = true;
+                $line['price_unavailable_reason'] = 'market_required';
+                $priceUnavailableReason ??= 'market_required';
+
+                return $line;
+            }
+
+            $cartItem = $cartItemById->get($line['id'] ?? null);
+            $priceResult = $cartItem?->marketPriceResult();
+            $displayPrice = $priceResult !== null && $priceResult['price'] !== null
+                ? $money->tryConvertFromUsd((float) $priceResult['price'], $market)
+                : null;
+
+            if ($displayPrice === null) {
+                $line['price'] = null;
+                $line['compare_at_price'] = null;
+                $line['price_unavailable'] = true;
+                $line['price_unavailable_reason'] = $priceResult['reason'] ?? 'market_fx_unconfigured';
+                $priceUnavailableReason ??= $line['price_unavailable_reason'];
+            } else {
+                $line['price'] = $displayPrice;
+                $line['compare_at_price'] = isset($line['compare_at_price'])
+                    ? $money->tryConvertFromUsd((float) $line['compare_at_price'], $market)
+                    : null;
+                $line['price_unavailable'] = false;
+                $line['price_unavailable_reason'] = null;
+            }
+
+            $line['currency'] = $currency;
+
+            return $line;
+        })->all();
+
+        $itemCount = collect($cartPayload)->sum(fn ($line) => (int) ($line['quantity'] ?? 0));
+        $cartPromotions = $this->getCartPromotions($cartItems);
+
+        if ($priceUnavailableReason !== null) {
+            return Inertia::render('Cart/Index', [
+                'lines' => $cartPayload,
+                'currency' => $currency,
+                'subtotal' => null,
+                'shipping' => null,
+                'discount' => null,
+                'estimated_total' => null,
+                'item_count' => $itemCount,
+                'savings_total' => null,
+                'discount_label' => null,
+                'coupon' => null,
+                'appliedPromotions' => [],
+                'cartPromotions' => $cartPromotions,
+                'minimum_cart_requirement' => null,
+                'free_shipping_threshold' => null,
+                'price_unavailable' => true,
+                'price_unavailable_reason' => $priceUnavailableReason,
+                'shipping_unavailable' => false,
+                'shipping_unavailable_reason' => null,
+                'checkout_available' => false,
+            ]);
+        }
+
         app(AffiliateReferralDiscountService::class)->autoApplyReferralCoupon();
 
         $customer = auth('customer')->user();
-        $cartPayload = CartResource::collection($cartItems)->jsonSerialize();
-        
-        [$coupon, $couponModel, $discount, $discountLabel] = $this->calculateDiscounts($cartItems, $cartPayload, $customer);
-        [$campaignDiscount, $campaignLabel] = $this->calculateCampaignDiscount($cartPayload, $customer);
+        $rawCartPayload = CartResource::collection($cartItems)->jsonSerialize();
+        [$coupon, $couponModel, $discount, $discountLabel] = $this->calculateDiscounts($cartItems, $rawCartPayload, $customer);
+        [$campaignDiscount, $campaignLabel] = $this->calculateCampaignDiscount($rawCartPayload, $customer);
 
         $finalDiscount = $discount >= $campaignDiscount ? $discount : $campaignDiscount;
         $finalLabel = $discount >= $campaignDiscount ? $discountLabel : $campaignLabel;
 
-        $shipping = $cart->calculateShippingFees();
+        $shippingQuote = $cart->quoteShippingForItems($cartItems, true);
+        $missingUaeShippingOption = $market === \App\Support\StorefrontMarket::UAE
+            && empty($shippingQuote['lines']);
+        $shippingUnavailable = (bool) ($shippingQuote['unavailable'] ?? false) || $missingUaeShippingOption;
+        $shippingUnavailableReason = $shippingQuote['reason']
+            ?? ($missingUaeShippingOption ? 'Shipping is unavailable for this destination.' : null);
+        $shipping = $shippingUnavailable ? null : (float) ($shippingQuote['total'] ?? 0);
         $subtotal = $cart->subTotal();
-        $itemCount = collect($cartPayload)->sum(fn ($line) => (int) ($line['quantity'] ?? 0));
-        $estimatedTotal = max(0, round($subtotal - $finalDiscount + $shipping, 2));
-        $savingsTotal = $this->calculateSavingsTotal($cartPayload, $finalDiscount);
+        $estimatedTotal = $shippingUnavailable
+            ? null
+            : max(0, round($subtotal - $finalDiscount + $shipping, 2));
+        $savingsTotal = $this->calculateSavingsTotal($rawCartPayload, $finalDiscount);
 
-        $appliedPromotions = $this->getAppliedPromotions($cartPayload, $subtotal, $customer);
-        $cartPromotions = $this->getCartPromotions($cartItems);
-        
+        $appliedPromotions = $this->getAppliedPromotions($rawCartPayload, $subtotal, $customer);
         $promotionEngine = app(PromotionEngine::class);
         $promotionModels = $promotionEngine->getApplicablePromotions([
-            'lines' => $cartPayload,
+            'lines' => $rawCartPayload,
             'subtotal' => $subtotal,
             'user_id' => $customer?->id,
         ]);
-        
-        $minimumRequirement = app(CartMinimumService::class)->evaluate(
-            $subtotal, 
-            $finalDiscount, 
-            $shipping, 
-            $promotionModels, 
+
+        $minimumRequirement = $shippingUnavailable ? null : app(CartMinimumService::class)->evaluate(
+            $subtotal,
+            $finalDiscount,
+            $shipping,
+            $promotionModels,
             $couponModel
         );
 
-        $currency = $cartItems->first()?->variant?->currency 
-            ?? $cartItems->first()?->product?->currency 
-            ?? 'USD';
+        if ($market !== null) {
+            $subtotal = $money->convertFromUsd((float) $subtotal, $market);
+            $shipping = $shipping !== null ? $money->convertFromUsd($shipping, $market) : null;
+            $finalDiscount = $money->convertFromUsd((float) $finalDiscount, $market);
+            $estimatedTotal = $estimatedTotal !== null ? $money->convertFromUsd($estimatedTotal, $market) : null;
+            $savingsTotal = $money->convertFromUsd((float) $savingsTotal, $market);
+            if ($minimumRequirement !== null) {
+                $minimumRequirement['threshold'] = $money->convertFromUsd((float) ($minimumRequirement['threshold'] ?? 0), $market);
+                $minimumRequirement['effective_total'] = $money->convertFromUsd((float) ($minimumRequirement['effective_total'] ?? 0), $market);
+            }
+        } else {
+            $subtotal = $shipping = $finalDiscount = $estimatedTotal = $savingsTotal = null;
+            $minimumRequirement = null;
+        }
+        if ($market === \App\Support\StorefrontMarket::UAE && $minimumRequirement !== null) {
+            $minimumRequirement['message'] = null;
+            if (is_string($finalLabel) && str_contains($finalLabel, '$')) {
+                $thresholdUsd = (float) (config('promotions.thresholds.high_value_min_order') ?? 50.0);
+                $thresholdLabel = $money->format($money->convertFromUsd($thresholdUsd, $market), $market);
+                $finalLabel = preg_replace('/\$[\d,.]+/', $thresholdLabel, $finalLabel, 1);
+            }
+        }
 
         return Inertia::render('Cart/Index', [
             'lines' => $cartPayload,
@@ -96,6 +193,12 @@ class CartController extends Controller
             'appliedPromotions' => $appliedPromotions,
             'cartPromotions' => $cartPromotions,
             'minimum_cart_requirement' => $minimumRequirement,
+            'free_shipping_threshold' => $market !== null ? $money->tryConvertFromUsd(50.0, $market) : null,
+            'price_unavailable' => false,
+            'price_unavailable_reason' => null,
+            'shipping_unavailable' => $shippingUnavailable,
+            'shipping_unavailable_reason' => $shippingUnavailableReason,
+            'checkout_available' => $market !== null && ! $shippingUnavailable,
         ]);
     }
 
@@ -160,13 +263,19 @@ class CartController extends Controller
         $promotionModels = $promotionEngine->getApplicablePromotions($cartContext);
         $locale = app()->getLocale();
         
+        $market = app(\App\Services\Pricing\MarketPriceContext::class)->market();
+        $money = app(\App\Services\Currency\MarketMoneyService::class);
+        $currency = $market !== null ? $money->currencyForMarket($market) : null;
         return $promotionModels->map(fn ($promo) => [
             'id' => $promo->id,
             'name' => $promo->localizedValue('name', $locale) ?? $promo->name,
             'description' => $promo->localizedValue('description', $locale) ?? $promo->description,
             'type' => $promo->type,
             'value_type' => $promo->value_type,
-            'value' => $promo->value,
+            'value' => $promo->value_type === 'fixed'
+                ? ($market !== null ? $money->convertFromUsd((float) $promo->value, $market) : null)
+                : $promo->value,
+            'value_currency' => $promo->value_type === 'fixed' ? $currency : null,
             'start_at' => $promo->start_at,
             'end_at' => $promo->end_at,
             'targets' => $promo->targets,
@@ -195,10 +304,11 @@ class CartController extends Controller
             ->with(['images', 'variants', 'defaultFulfillmentProvider'])
             ->findOrFail($data['product_id']);
 
-        $variant = $this->findVariant($product, $data['variant_id'] ?? null);
+        $variantId = isset($data['variant_id']) ? (int) $data['variant_id'] : null;
+        $variant = $this->findVariant($product, $variantId);
         $selectedVariant = $variant ?? $product->variants->first();
 
-        if (!$this->validateCJVariant($product, $selectedVariant, $data['variant_id'] ?? null)) {
+        if (!$this->validateCJVariant($product, $selectedVariant, $variantId)) {
             return back()->withErrors(['cart' => 'Selected variant is no longer available. Please choose another variant.']);
         }
 

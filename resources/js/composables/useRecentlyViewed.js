@@ -44,6 +44,7 @@ export function useRecentlyViewed() {
       slug: product.slug,
       price: product.price,
       compare_at_price: product.compare_at_price,
+      currency: product.currency || null,
       image: product.image || (Array.isArray(product.media) && product.media[0]) || null,
       media: product.media,
       href: product.href || `/products/${product.slug}`,

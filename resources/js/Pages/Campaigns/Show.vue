@@ -76,7 +76,7 @@
             <div class="mt-3 text-sm text-slate-700">
               <span class="font-medium">{{ t('Value') }}:</span>
               <span v-if="promo.value_type === 'percentage'">{{ promo.value }}%</span>
-              <span v-else-if="promo.value_type === 'fixed'">{{ displayAmount(promo.value) }}</span>
+              <span v-else-if="promo.value_type === 'fixed'">{{ displayAmount(promo.value, promo.value_currency) }}</span>
               <span v-else>{{ t('Special') }}</span>
             </div>
           </div>
@@ -95,7 +95,7 @@
             <div class="mt-3 text-sm text-slate-700">
               <span class="font-medium">{{ t('Discount') }}:</span>
               <span v-if="coupon.type === 'percentage'">{{ coupon.amount }}%</span>
-              <span v-else>{{ displayAmount(coupon.amount) }}</span>
+              <span v-else>{{ displayAmount(coupon.amount, coupon.amount_currency) }}</span>
             </div>
           </div>
         </div>
@@ -137,10 +137,9 @@ const props = defineProps({
 
 const { t, locale } = useTranslations()
 const page = usePage()
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || page.props.currency || 'USD')
-const displayAmount = (amount) =>
-  formatCurrency(convertCurrency(Number(amount ?? 0), 'USD', displayCurrency.value), displayCurrency.value)
+const { formatCurrency } = useUserPreferences()
+const displayCurrency = computed(() => page.props.market?.currency || 'XOF')
+const displayAmount = (amount, currency) => formatCurrency(Number(amount ?? 0), currency || displayCurrency.value)
 
 const formatDate = (value) => {
   if (!value) return ''

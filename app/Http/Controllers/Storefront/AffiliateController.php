@@ -10,11 +10,12 @@ use App\Domain\Affiliates\Models\AffiliateWithdrawal;
 use App\Domain\Affiliates\Services\AffiliateCouponService;
 use App\Domain\Affiliates\Services\AffiliateReferralDiscountService;
 use App\Http\Controllers\Controller;
-use App\Models\Customer;
+use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -28,16 +29,73 @@ class AffiliateController extends Controller
     ) {
     }
 
-    public function signupForm(): Response
+    public function program(): Response
     {
+        $affiliate = Auth::guard('affiliate')->user();
+        $customer = Auth::guard('customer')->user();
+
+        $matchingAffiliate = $affiliate ?? ($customer
+            ? Affiliate::query()->where('email', $customer->email)->first()
+            : null);
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->withCount(['products as active_products_count' => fn ($query) => $query->where('is_active', true)])
+            ->whereHas('products', fn ($query) => $query->where('is_active', true))
+            ->with(['products' => fn ($query) => $query->where('is_active', true)->with('images')->limit(1)])
+            ->orderByDesc('active_products_count')
+            ->limit(6)
+            ->get()
+            ->map(function (Category $category): array {
+                $path = $category->hero_image
+                    ?: $category->image
+                    ?: $category->products->first()?->images->first()?->url;
+                $image = $path
+                    ? (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') ? $path : url(Storage::url($path)))
+                    : null;
+
+                return [
+                    'name' => $category->translatedValue('name', app()->getLocale()),
+                    'href' => '/categories/' . rawurlencode((string) $category->slug),
+                    'image' => $image,
+                ];
+            })
+            ->values();
+        $heroCategory = $categories->first(fn (array $category): bool => filled($category['image']));
+
+        return Inertia::render('Affiliate/Program', [
+            'categories' => $categories,
+            'heroImage' => $heroCategory['image'] ?? null,
+            'joinUrl' => $matchingAffiliate
+                ? ($affiliate ? route('affiliate.dashboard') : route('filament.affiliate.auth.login'))
+                : route('affiliate.signup'),
+            'joinLabel' => $affiliate ? 'Open affiliate portal' : ($matchingAffiliate ? 'Affiliate log in' : 'Become an affiliate'),
+            'isAffiliate' => (bool) $affiliate,
+            'hasAffiliateAccount' => (bool) $matchingAffiliate,
+            'affiliateLoginUrl' => route('filament.affiliate.auth.login'),
+            'canonicalUrl' => route('affiliate.program'),
+        ]);
+    }
+
+    public function signupForm(): Response|RedirectResponse
+    {
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
         return Inertia::render('Affiliate/Signup', [
             'minWithdrawal' => config('affiliate.minimum_withdrawal', 50),
             'defaultCommissionRate' => config('affiliate.default_commission_rate', 0.10) * 100,
+            'affiliateLoginUrl' => route('filament.affiliate.auth.login'),
         ]);
     }
 
     public function signup(Request $request): RedirectResponse
     {
+        if (Auth::guard('affiliate')->check()) {
+            return redirect()->route('affiliate.dashboard');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('affiliates', 'email')],

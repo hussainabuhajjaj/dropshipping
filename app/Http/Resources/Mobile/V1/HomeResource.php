@@ -15,7 +15,7 @@ class HomeResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'currency' => $this->resource['currency'] ?? 'USD',
+            'currency' => $this->resource['currency'] ?? null,
             'hero' => $this->resource['hero'] ?? [],
             'categories' => CategoryCardResource::collection($this->resource['categories'] ?? []),
             'featuredCategories' => CategoryCardResource::collection($this->resource['featuredCategories'] ?? []),

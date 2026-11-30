@@ -43,15 +43,20 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\MarketAuthDebugMiddleware::class);
+
         $middleware->validateCsrfTokens(except: [
             'webhooks/cj',
             'webhooks/cj/order-status',
             'webhooks/payments/*',
             'webhooks/paystack',
             'paystack/webhook',
+            'stripe/webhook',
         ]);
 
         $middleware->web(append: [
+            \App\Http\Middleware\ResolveStorefrontMarket::class,
+            \App\Http\Middleware\RequireStorefrontMarketSelection::class,
             \App\Http\Middleware\TrackStorefrontVisit::class,
             \App\Http\Middleware\CheckStorefrontComingSoon::class,
             \App\Http\Middleware\SetLocale::class,
@@ -66,7 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
-            \Illuminate\Session\Middleware\StartSession::class,
+            \App\Http\Middleware\ResolveStorefrontMarket::class,
             \App\Http\Middleware\ApiSetLocale::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \App\Http\Middleware\ResponseCompression::class,
@@ -152,12 +157,40 @@ return Application::configure(basePath: dirname(__DIR__))
                     }
 
                     if ($status === 419) {
-                        return \Inertia\Inertia::location($safePrevious());
+                        $request->attributes->set('market_debug_409_reason', 'http_419_to_inertia_location');
+                        $request->attributes->set('market_debug_exception_class', get_class($e));
+                        $previous = $safePrevious();
+                        \App\Support\MarketAuthDebug::log('csrf_failure', $request, [
+                            ...\App\Support\MarketAuthDebug::requestContext($request),
+                            'safe_previous_path' => \App\Support\MarketAuthDebug::locationPath($previous),
+                            'response_status' => 409,
+                        ]);
+                        \App\Support\MarketAuthDebug::log('inertia_location', $request, [
+                            'location_path' => \App\Support\MarketAuthDebug::locationPath($previous),
+                            'authenticated' => $request->user('customer') !== null,
+                            'user_id' => $request->user('customer')?->getAuthIdentifier(),
+                        ]);
+
+                        return \Inertia\Inertia::location($previous);
                     }
                 }
 
                 if ($e instanceof \Illuminate\Session\TokenMismatchException) {
-                    return \Inertia\Inertia::location($safePrevious());
+                    $request->attributes->set('market_debug_409_reason', 'token_mismatch_to_inertia_location');
+                    $request->attributes->set('market_debug_exception_class', get_class($e));
+                    $previous = $safePrevious();
+                    \App\Support\MarketAuthDebug::log('csrf_failure', $request, [
+                        ...\App\Support\MarketAuthDebug::requestContext($request),
+                        'safe_previous_path' => \App\Support\MarketAuthDebug::locationPath($previous),
+                        'response_status' => 409,
+                    ]);
+                    \App\Support\MarketAuthDebug::log('inertia_location', $request, [
+                        'location_path' => \App\Support\MarketAuthDebug::locationPath($previous),
+                        'authenticated' => $request->user('customer') !== null,
+                        'user_id' => $request->user('customer')?->getAuthIdentifier(),
+                    ]);
+
+                    return \Inertia\Inertia::location($previous);
                 }
 
                 return redirect()->back()->withErrors(['error' => 'An unexpected error occurred. Please try again.']);

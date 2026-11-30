@@ -29,6 +29,7 @@ class WhatsAppOrderIntentController extends Controller
             'channel' => ['nullable', 'in:web,mobile'],
             'phone' => ['nullable', 'string', 'max:30'],
             'guest_token' => ['nullable', 'string', 'max:120'],
+            'country' => ['nullable', 'string', 'size:2', 'in:CI,AE'],
         ]);
 
         if (($payload['mode'] ?? null) === 'product' && empty($payload['product_id'])) {

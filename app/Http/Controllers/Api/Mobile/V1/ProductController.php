@@ -9,6 +9,8 @@ use App\Http\Resources\Mobile\V1\ProductDetailResource;
 use App\Http\Resources\Mobile\V1\ProductResource;
 use App\Models\Product;
 use App\Models\Category;
+use App\Services\Pricing\MarketPriceContext;
+use App\Services\Storefront\MarketPricedListService;
 use Illuminate\Http\JsonResponse;
 
 class ProductController extends ApiController
@@ -97,9 +99,13 @@ class ProductController extends ApiController
             }
         }
 
+        $uaeMarket = app(MarketPriceContext::class)->isUae();
         $minValue = $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null;
         $maxValue = $maxPrice !== null && is_numeric($maxPrice) ? (float) $maxPrice : null;
-        $productQuery->priceRange($minValue, $maxValue);
+
+        if (! $uaeMarket) {
+            $productQuery->priceRange($minValue, $maxValue);
+        }
 
         if ($query) {
             $productQuery->where(function ($builder) use ($query, $locale) {
@@ -128,20 +134,37 @@ class ProductController extends ApiController
             });
         }
 
-        $productQuery = match ($sort) {
-            'price_asc' => $productQuery
-                ->withMin('variants', 'price')
-                ->orderByRaw('COALESCE(variants_min_price, selling_price) asc'),
-            'price_desc' => $productQuery
-                ->withMin('variants', 'price')
-                ->orderByRaw('COALESCE(variants_min_price, selling_price) desc'),
-            'rating' => $productQuery->orderByDesc('reviews_avg_rating'),
-            'popular' => $productQuery->orderByDesc('reviews_count'),
-            default => $productQuery->latest(),
-        };
+        if ($uaeMarket) {
+            // UAE: non-price sorts stay in SQL; price sort is delegated to
+            // MarketPricedListService so filter/sort use the runtime AED price.
+            $productQuery = match ($sort) {
+                'rating' => $productQuery->orderByDesc('reviews_avg_rating'),
+                'popular' => $productQuery->orderByDesc('reviews_count'),
+                default => $productQuery->latest(),
+            };
+        } else {
+            $productQuery = match ($sort) {
+                'price_asc' => $productQuery
+                    ->withMin('variants', 'price')
+                    ->orderByRaw('COALESCE(variants_min_price, selling_price) asc'),
+                'price_desc' => $productQuery
+                    ->withMin('variants', 'price')
+                    ->orderByRaw('COALESCE(variants_min_price, selling_price) desc'),
+                'rating' => $productQuery->orderByDesc('reviews_avg_rating'),
+                'popular' => $productQuery->orderByDesc('reviews_count'),
+                default => $productQuery->latest(),
+            };
+        }
 
         $perPage = min((int) ($validated['per_page'] ?? 18), 50);
-        $products = $productQuery->paginate($perPage);
+        $priceFilterActive = $minValue !== null || $maxValue !== null;
+        $priceSortActive = in_array($sort, ['price_asc', 'price_desc'], true);
+
+        if ($uaeMarket && ($priceFilterActive || $priceSortActive)) {
+            $products = app(MarketPricedListService::class)->paginate($productQuery, $minValue, $maxValue, $sort, $perPage);
+        } else {
+            $products = $productQuery->paginate($perPage);
+        }
 
         return $this->success(
             ProductResource::collection($products->getCollection()),

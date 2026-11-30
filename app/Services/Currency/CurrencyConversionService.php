@@ -7,7 +7,6 @@ namespace App\Services\Currency;
 use App\Domain\Products\Models\Product;
 use App\Domain\Products\Models\ProductVariant;
 use App\Domain\Products\Services\PricingService;
-use RuntimeException;
 
 class CurrencyConversionService
 {
@@ -32,12 +31,18 @@ class CurrencyConversionService
         }
 
         $rate = $this->rate($fromCode, $toCode);
+
         return $this->roundForCurrency($amount * $rate, $toCode);
     }
 
     public function convertUsdToXof(?float $amount): ?float
     {
         return $this->convertAmount($amount, 'USD', 'XOF');
+    }
+
+    public function convertUsdToAed(?float $amount): ?float
+    {
+        return $this->convertAmount($amount, 'USD', 'AED');
     }
 
     public function normalize(string $code): string
@@ -144,23 +149,30 @@ class CurrencyConversionService
         $directKey = "{$from}_{$to}";
         $inverseKey = "{$to}_{$from}";
 
-        if (isset($rates[$directKey]) && is_numeric($rates[$directKey])) {
-            $rate = (float) $rates[$directKey];
-            if ($rate <= 0) {
-                throw new RuntimeException("FX rate {$directKey} must be greater than zero.");
-            }
-            return $rate;
+        if (array_key_exists($directKey, $rates)) {
+            return $this->validatedRate($rates[$directKey], $directKey);
         }
 
-        if (isset($rates[$inverseKey]) && is_numeric($rates[$inverseKey])) {
-            $rate = (float) $rates[$inverseKey];
-            if ($rate <= 0) {
-                throw new RuntimeException("FX rate {$inverseKey} must be greater than zero.");
-            }
-            return 1 / $rate;
+        if (array_key_exists($inverseKey, $rates)) {
+            return 1 / $this->validatedRate($rates[$inverseKey], $inverseKey);
         }
 
-        throw new RuntimeException("FX rate for {$from} -> {$to} is not configured.");
+        throw new CurrencyRateException("FX rate for {$from} -> {$to} is not configured.");
+    }
+
+    private function validatedRate(mixed $value, string $key): float
+    {
+        if (! is_numeric($value)) {
+            throw new CurrencyRateException("FX rate {$key} must be numeric and greater than zero.");
+        }
+
+        $rate = (float) $value;
+
+        if (! is_finite($rate) || $rate <= 0) {
+            throw new CurrencyRateException("FX rate {$key} must be greater than zero.");
+        }
+
+        return $rate;
     }
 
     private function normalizeCurrency(string $code): string
@@ -178,6 +190,7 @@ class CurrencyConversionService
     {
         $decimals = config('currency.decimals', []);
         $precision = isset($decimals[$currency]) ? (int) $decimals[$currency] : 2;
+
         return round($amount, $precision);
     }
 
@@ -192,11 +205,12 @@ class CurrencyConversionService
         }
 
         $number = (float) $value;
+
         return is_finite($number) ? $number : null;
     }
 
     /**
-     * @param array<string, mixed>|null $meta
+     * @param  array<string, mixed>|null  $meta
      * @return array<string, mixed>|null
      */
     private function convertPricingMeta(?array $meta, string $fromCurrency, string $toCurrency): ?array

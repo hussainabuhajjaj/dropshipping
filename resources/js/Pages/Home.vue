@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 import { useSeasonalHomepage } from '@/composables/useSeasonalHomepage.js'
 import { useRecentlyViewed } from '@/composables/useRecentlyViewed.js'
@@ -42,6 +42,7 @@ const props = defineProps({
 })
 
 const { t } = useTranslations()
+const page = usePage()
 const { activeSeason } = useSeasonalHomepage()
 const { recentlyViewed, clearRecentlyViewed } = useRecentlyViewed()
 
@@ -155,7 +156,7 @@ const heroSlides = computed(() => {
       key: slide.id || `slide-${index}`,
       badge: slide.badge || activeSeason.value.badge,
       title: slide.title || activeSeason.value.title,
-      subtitle: slide.subtitle || activeSeason.value.subtitle,
+      subtitle: marketAwareSubtitle(slide.subtitle || activeSeason.value.subtitle),
       image: slide.image || heroImage.value,
       primary: slide.primary || { label: activeSeason.value.primaryLabel, href: activeSeason.value.href },
       secondary: slide.secondary || null,
@@ -166,11 +167,18 @@ const heroSlides = computed(() => {
     key: 'seasonal-hero',
     badge: activeSeason.value.badge,
     title: activeSeason.value.title,
-    subtitle: activeSeason.value.subtitle,
+    subtitle: marketAwareSubtitle(activeSeason.value.subtitle),
     image: heroImage.value,
     primary: { label: activeSeason.value.primaryLabel, href: activeSeason.value.href },
   }]
 })
+
+function marketAwareSubtitle(subtitle) {
+  const market = page.props.market?.id
+  if (market === 'uae') return t('Delivery details for the UAE are shown before checkout.')
+  if (!market) return t('Choose your market to see local prices and delivery details.')
+  return subtitle
+}
 
 const scrollCategories = computed(() => {
   const source = (props.featuredCategories?.length ? props.featuredCategories : props.categories).slice(0, 14)

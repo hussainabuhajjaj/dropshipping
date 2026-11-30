@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
+use App\Services\Storefront\MarketPricedListService;
 use App\Services\Storefront\ProductMetaExtractor;
+use App\Services\Pricing\MarketPriceContext;
 
 class StorefrontCollection extends Model
 {
@@ -240,34 +242,22 @@ class StorefrontCollection extends Model
         $page = max(1, $page ?? LengthAwarePaginator::resolveCurrentPage());
         $mode = $this->selection_mode ?: 'rules';
         $rules = $this->rules ?? [];
+        if (app(MarketPriceContext::class)->isUae() && $mode !== 'manual') {
+            $filters = $this->mergeRuntimeRulePriceBounds($filters, $rules);
+        }
         $limit = $this->normalizeLimit($this->product_limit ?? Arr::get($rules, 'limit'));
         $manualIds = $this->manualProductIds();
 
         if ($this->shouldFallbackToManualProducts($mode, $rules, $manualIds)) {
-            return $this->paginateQueryResults(
-                $this->buildManualQuery($manualIds, $filters, true, $locale),
-                $perPage,
-                $page,
-                $limit
-            );
+            return $this->paginateFilteredQuery($this->buildManualQuery($manualIds, $filters, true, $locale), $filters, $perPage, $page, $limit);
         }
 
         if ($mode === 'manual') {
-            return $this->paginateQueryResults(
-                $this->buildManualQuery($manualIds, $filters, true, $locale),
-                $perPage,
-                $page,
-                $limit
-            );
+            return $this->paginateFilteredQuery($this->buildManualQuery($manualIds, $filters, true, $locale), $filters, $perPage, $page, $limit);
         }
 
         if ($mode === 'rules') {
-            return $this->paginateQueryResults(
-                $this->buildRuleQuery($rules, $manualIds, $locale, $filters),
-                $perPage,
-                $page,
-                $limit
-            );
+            return $this->paginateFilteredQuery($this->buildRuleQuery($rules, $manualIds, $locale, $filters), $filters, $perPage, $page, $limit);
         }
 
         if ($mode === 'hybrid' && $manualIds !== []) {
@@ -277,7 +267,7 @@ class StorefrontCollection extends Model
         $query = $this->buildRuleQuery($rules, [], $locale, $filters);
 
         if ($query) {
-            return $this->paginateQueryResults($query, $perPage, $page, $limit);
+            return $this->paginateFilteredQuery($query, $filters, $perPage, $page, $limit);
         }
 
         $resolved = $this->applyFiltersToResolvedProducts($this->resolveProducts($locale), $filters);
@@ -292,6 +282,47 @@ class StorefrontCollection extends Model
         return $this->paginateCollection($items, $perPage, $page, $total);
     }
 
+    private function paginateFilteredQuery(?Builder $query, array $filters, int $perPage, int $page, ?int $limit): LengthAwarePaginator
+    {
+        if (! $query) {
+            return $this->paginateQueryResults(null, $perPage, $page, $limit);
+        }
+
+        $min = Arr::get($filters, 'min_price');
+        $min = $min !== null && is_numeric($min) ? (float) $min : null;
+        $max = Arr::get($filters, 'max_price');
+        $max = $max !== null && is_numeric($max) ? (float) $max : null;
+        $sort = Arr::get($filters, 'sort');
+
+        $priceFilterActive = $min !== null || $max !== null;
+        $priceSortActive = in_array($sort, ['price_asc', 'price_desc'], true);
+
+        if (app(MarketPriceContext::class)->isUae() && ($priceFilterActive || $priceSortActive)) {
+            $paginator = app(MarketPricedListService::class)->paginate(
+                $query,
+                $min,
+                $max,
+                (string) ($sort ?? 'newest'),
+                $perPage,
+                $page,
+            );
+
+            if ($limit !== null && $paginator->total() > $limit) {
+                return new LengthAwarePaginator(
+                    $paginator->getCollection()->take($limit)->values(),
+                    $limit,
+                    $perPage,
+                    $page,
+                    $paginator->getOptions(),
+                );
+            }
+
+            return $paginator;
+        }
+
+        return $this->paginateQueryResults($query, $perPage, $page, $limit);
+    }
+
     public function availableFilters(?string $locale = null): array
     {
         $query = $this->filteredQuery([], $locale, false);
@@ -301,14 +332,9 @@ class StorefrontCollection extends Model
                 ->setEagerLoads([])
                 ->reorder();
 
-            $aggregate = (clone $metaQuery)
-                ->selectRaw('MIN(selling_price) as min_price, MAX(selling_price) as max_price')
-                ->first();
-
-            $priceRange = [
-                'min' => is_numeric($aggregate?->min_price) ? round((float) $aggregate->min_price, 2) : null,
-                'max' => is_numeric($aggregate?->max_price) ? round((float) $aggregate->max_price, 2) : null,
-            ];
+            $priceRange = app(MarketPriceContext::class)->isUae()
+                ? app(MarketPricedListService::class)->priceRange($metaQuery)
+                : $this->storedPriceRange($metaQuery);
 
             $total = (clone $metaQuery)->count();
 
@@ -334,14 +360,9 @@ class StorefrontCollection extends Model
                 ->setEagerLoads([])
                 ->reorder();
 
-            $aggregate = (clone $metaQuery)
-                ->selectRaw('MIN(selling_price) as min_price, MAX(selling_price) as max_price')
-                ->first();
-
-            $priceRange = [
-                'min' => is_numeric($aggregate?->min_price) ? round((float) $aggregate->min_price, 2) : null,
-                'max' => is_numeric($aggregate?->max_price) ? round((float) $aggregate->max_price, 2) : null,
-            ];
+            $priceRange = app(MarketPriceContext::class)->isUae()
+                ? app(MarketPricedListService::class)->priceRange($metaQuery)
+                : $this->storedPriceRange($metaQuery);
 
             $total = (clone $metaQuery)->count();
 
@@ -364,6 +385,40 @@ class StorefrontCollection extends Model
             'attributeDefs' => [],
             'brands' => null,
         ];
+    }
+
+    private function storedPriceRange(Builder $query): array
+    {
+        $aggregate = (clone $query)
+            ->selectRaw('MIN(selling_price) as min_price, MAX(selling_price) as max_price')
+            ->first();
+
+        return [
+            'min' => is_numeric($aggregate?->min_price) ? round((float) $aggregate->min_price, 2) : null,
+            'max' => is_numeric($aggregate?->max_price) ? round((float) $aggregate->max_price, 2) : null,
+        ];
+    }
+
+    private function mergeRuntimeRulePriceBounds(array $filters, array $rules): array
+    {
+        foreach (['min_price' => 'max', 'max_price' => 'min'] as $filter => $bound) {
+            $ruleValue = Arr::get($rules, $filter);
+            if (! is_numeric($ruleValue)) {
+                continue;
+            }
+
+            $current = Arr::get($filters, $filter);
+            if (! is_numeric($current)) {
+                $filters[$filter] = (float) $ruleValue;
+                continue;
+            }
+
+            $filters[$filter] = $bound === 'max'
+                ? max((float) $current, (float) $ruleValue)
+                : min((float) $current, (float) $ruleValue);
+        }
+
+        return $filters;
     }
 
     private function loadRuleProducts(array $rules, array $excludeIds, ?int $limit, ?string $locale)
@@ -462,14 +517,16 @@ class StorefrontCollection extends Model
             }
         }
 
-        $minPrice = Arr::get($rules, 'min_price');
-        if ($minPrice !== null && is_numeric($minPrice)) {
-            $query->where('selling_price', '>=', (float) $minPrice);
-        }
+        if (! app(MarketPriceContext::class)->isUae()) {
+            $minPrice = Arr::get($rules, 'min_price');
+            if ($minPrice !== null && is_numeric($minPrice)) {
+                $query->where('selling_price', '>=', (float) $minPrice);
+            }
 
-        $maxPrice = Arr::get($rules, 'max_price');
-        if ($maxPrice !== null && is_numeric($maxPrice)) {
-            $query->where('selling_price', '<=', (float) $maxPrice);
+            $maxPrice = Arr::get($rules, 'max_price');
+            if ($maxPrice !== null && is_numeric($maxPrice)) {
+                $query->where('selling_price', '<=', (float) $maxPrice);
+            }
         }
 
         $inStock = Arr::get($rules, 'in_stock');
@@ -648,14 +705,16 @@ class StorefrontCollection extends Model
 
     private function applyRuntimeFilters(Builder $query, array $filters): Builder
     {
-        $minPrice = Arr::get($filters, 'min_price');
-        if ($minPrice !== null && is_numeric($minPrice)) {
-            $query->where('selling_price', '>=', (float) $minPrice);
-        }
+        if (! app(MarketPriceContext::class)->isUae()) {
+            $minPrice = Arr::get($filters, 'min_price');
+            if ($minPrice !== null && is_numeric($minPrice)) {
+                $query->where('selling_price', '>=', (float) $minPrice);
+            }
 
-        $maxPrice = Arr::get($filters, 'max_price');
-        if ($maxPrice !== null && is_numeric($maxPrice)) {
-            $query->where('selling_price', '<=', (float) $maxPrice);
+            $maxPrice = Arr::get($filters, 'max_price');
+            if ($maxPrice !== null && is_numeric($maxPrice)) {
+                $query->where('selling_price', '<=', (float) $maxPrice);
+            }
         }
 
         $inStock = Arr::get($filters, 'in_stock');
@@ -727,10 +786,20 @@ class StorefrontCollection extends Model
 
         if ($sort && isset($sortable[$sort])) {
             [$field, $direction] = $sortable[$sort];
+
+            if (app(MarketPriceContext::class)->isUae() && in_array($sort, ['price_asc', 'price_desc'], true)) {
+                // UAE price sort is delegated to MarketPricedListService on the
+                // query path; keep a stable non-price SQL order for chunking.
+                $query->orderBy('created_at', 'desc');
+
+                return;
+            }
+
             $query->orderBy($field, $direction);
             if ($sort === 'featured') {
                 $query->orderBy('created_at', 'desc');
             }
+
             return;
         }
 
@@ -739,16 +808,20 @@ class StorefrontCollection extends Model
 
     private function applyFiltersToResolvedProducts(SupportCollection $products, array $filters): SupportCollection
     {
-        $filtered = $products->filter(function ($product) use ($filters): bool {
-            $price = (float) ($product->selling_price ?? 0);
-            $minPrice = Arr::get($filters, 'min_price');
-            if ($minPrice !== null && is_numeric($minPrice) && $price < (float) $minPrice) {
-                return false;
-            }
+        $uaeMarket = app(MarketPriceContext::class)->isUae();
 
-            $maxPrice = Arr::get($filters, 'max_price');
-            if ($maxPrice !== null && is_numeric($maxPrice) && $price > (float) $maxPrice) {
-                return false;
+        $filtered = $products->filter(function ($product) use ($filters, $uaeMarket): bool {
+            if (! $uaeMarket) {
+                $price = (float) ($product->selling_price ?? 0);
+                $minPrice = Arr::get($filters, 'min_price');
+                if ($minPrice !== null && is_numeric($minPrice) && $price < (float) $minPrice) {
+                    return false;
+                }
+
+                $maxPrice = Arr::get($filters, 'max_price');
+                if ($maxPrice !== null && is_numeric($maxPrice) && $price > (float) $maxPrice) {
+                    return false;
+                }
             }
 
             $inStock = Arr::get($filters, 'in_stock');
@@ -801,6 +874,13 @@ class StorefrontCollection extends Model
     private function sortResolvedProducts(SupportCollection $products, ?string $sort): SupportCollection
     {
         $sort = is_string($sort) ? trim($sort) : null;
+
+        if (app(MarketPriceContext::class)->isUae() && in_array($sort, ['price_asc', 'price_desc'], true)) {
+            // UAE runtime price sort happens on the query path via
+            // MarketPricedListService; this in-memory fallback keeps created_at
+            // order instead of mis-sorting by stored CI price.
+            $sort = null;
+        }
 
         return match ($sort) {
             'price_asc' => $products->sortBy(fn ($product) => (float) ($product->selling_price ?? 0))->values(),
@@ -976,6 +1056,10 @@ class StorefrontCollection extends Model
         int $page,
         ?int $limit
     ): LengthAwarePaginator {
+        if (app(MarketPriceContext::class)->isUae() && $this->priceFilterOrSortActive($filters)) {
+            return $this->paginateHybridUaePriced($rules, $manualIds, $locale, $filters, $perPage, $page, $limit);
+        }
+
         $manualCountQuery = $this->buildHybridManualQuery($manualIds, $filters, false, $locale);
         $ruleCountQuery = $this->buildRuleQuery($rules, $manualIds, $locale, $filters, false);
 
@@ -1008,6 +1092,77 @@ class StorefrontCollection extends Model
             ->values();
 
         return $this->paginateCollection($items, $perPage, $page, $total);
+    }
+
+    private function priceFilterOrSortActive(array $filters): bool
+    {
+        $min = Arr::get($filters, 'min_price');
+        $max = Arr::get($filters, 'max_price');
+        $sort = Arr::get($filters, 'sort');
+
+        return ($min !== null && is_numeric($min))
+            || ($max !== null && is_numeric($max))
+            || in_array($sort, ['price_asc', 'price_desc'], true);
+    }
+
+    private function paginateHybridUaePriced(
+        array $rules,
+        array $manualIds,
+        ?string $locale,
+        array $filters,
+        int $perPage,
+        int $page,
+        ?int $limit
+    ): LengthAwarePaginator {
+        $sort = Arr::get($filters, 'sort');
+        $min = Arr::get($filters, 'min_price');
+        $min = $min !== null && is_numeric($min) ? (float) $min : null;
+        $max = Arr::get($filters, 'max_price');
+        $max = $max !== null && is_numeric($max) ? (float) $max : null;
+
+        // Fetch the FULL hybrid set (manual + rule). The UAE guards in
+        // applyRuntimeFilters/applySort already skip the stored-price filter and
+        // sort, so the runtime pass below is authoritative.
+        $products = collect();
+
+        $manualQuery = $this->buildHybridManualQuery($manualIds, $filters, true, $locale);
+        if ($manualQuery) {
+            $products = $products->concat($manualQuery->get());
+        }
+
+        $ruleQuery = $this->buildRuleQuery($rules, $manualIds, $locale, $filters, true);
+        if ($ruleQuery) {
+            $products = $products->concat($ruleQuery->get());
+        }
+
+        $products = $products->values();
+
+        // Non-price sorts are applied in memory over the merged set; price sorts
+        // are handled by the shared runtime service.
+        if (! in_array($sort, ['price_asc', 'price_desc'], true)) {
+            $products = $this->sortResolvedProducts($products, $sort);
+        }
+
+        $paginator = app(MarketPricedListService::class)->paginateCollection(
+            $products,
+            $min,
+            $max,
+            (string) ($sort ?? 'newest'),
+            $perPage,
+            $page,
+        );
+
+        if ($limit !== null && $paginator->total() > $limit) {
+            return new LengthAwarePaginator(
+                $paginator->getCollection()->take($limit)->values(),
+                $limit,
+                $perPage,
+                $page,
+                $paginator->getOptions(),
+            );
+        }
+
+        return $paginator;
     }
 
     private function paginateHybridProducts(
