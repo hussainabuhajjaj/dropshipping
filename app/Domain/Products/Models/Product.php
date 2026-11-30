@@ -72,6 +72,9 @@ class Product extends Model
         'translation_status',
         'translated_locales',
         'last_translation_at',
+        'import_quality_status',
+        'import_quality_issues',
+        'import_quality_checked_at',
         'searchable_text',
     ];
 
@@ -98,6 +101,8 @@ class Product extends Model
         'marketing_metadata' => 'array',
         'translated_locales' => 'array',
         'last_translation_at' => 'datetime',
+        'import_quality_issues' => 'array',
+        'import_quality_checked_at' => 'datetime',
         'supplier_currency' => 'string',
         'supplier_type' => 'string',
     ];

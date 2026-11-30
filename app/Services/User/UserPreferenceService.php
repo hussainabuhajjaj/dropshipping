@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\User;
 
 use App\Contracts\User\PreferenceContract;
+use App\Events\User\CurrencyPreferenceChanged;
+use App\Events\User\LanguagePreferenceChanged;
 use App\Models\Customer;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Session;
 class UserPreferenceService implements PreferenceContract
 {
     private const CACHE_PREFIX = 'user_preferences';
+
     private const CACHE_TTL = 1800; // 30 minutes
 
     /**
@@ -44,7 +47,7 @@ class UserPreferenceService implements PreferenceContract
         // Clear cache
         $this->clearCache();
 
-        $currencyPreferenceChangedEvent = \App\Events\User\CurrencyPreferenceChanged::class;
+        $currencyPreferenceChangedEvent = CurrencyPreferenceChanged::class;
         if (class_exists($currencyPreferenceChangedEvent)) {
             try {
                 event(new $currencyPreferenceChangedEvent($currency));
@@ -75,7 +78,7 @@ class UserPreferenceService implements PreferenceContract
         // Clear cache
         $this->clearCache();
 
-        $languagePreferenceChangedEvent = \App\Events\User\LanguagePreferenceChanged::class;
+        $languagePreferenceChangedEvent = LanguagePreferenceChanged::class;
         if (class_exists($languagePreferenceChangedEvent)) {
             try {
                 event(new $languagePreferenceChangedEvent($language));
@@ -120,23 +123,27 @@ class UserPreferenceService implements PreferenceContract
             $allRates[$baseCurrency] = 1.0;
 
             foreach ($rates as $rateKey => $rateValue) {
-                if (str_contains($rateKey, '_')) {
-                    [$from, $to] = explode('_', $rateKey);
+                if (! str_contains($rateKey, '_') || ! is_numeric($rateValue)) {
+                    continue;
+                }
 
-                    // Convert string rates to float
-                    $rate = is_numeric($rateValue) ? (float) $rateValue : 1.0;
+                $rate = (float) $rateValue;
+                if (! is_finite($rate) || $rate <= 0) {
+                    continue;
+                }
 
-                    // Set up conversion rates for frontend
-                    // The frontend expects rates in format: "USD_XOF" => rate
-                    $allRates[$rateKey] = $rate;
+                [$from, $to] = explode('_', $rateKey);
 
-                    // Also add individual currency rates for reference
-                    if (!isset($allRates[$from])) {
-                        $allRates[$from] = $from === $baseCurrency ? 1.0 : $rate;
-                    }
-                    if (!isset($allRates[$to])) {
-                        $allRates[$to] = $to === $baseCurrency ? 1.0 : (1.0 / $rate);
-                    }
+                // Set up conversion rates for frontend
+                // The frontend expects rates in format: "USD_XOF" => rate
+                $allRates[$rateKey] = $rate;
+
+                // Also add individual currency rates for reference
+                if (! isset($allRates[$from])) {
+                    $allRates[$from] = $from === $baseCurrency ? 1.0 : $rate;
+                }
+                if (! isset($allRates[$to])) {
+                    $allRates[$to] = $to === $baseCurrency ? 1.0 : (1.0 / $rate);
                 }
             }
 
@@ -153,7 +160,7 @@ class UserPreferenceService implements PreferenceContract
             'USD' => 2,
             'EUR' => 2,
             'XOF' => 0,
-            'XAF' => 0
+            'XAF' => 0,
         ]);
     }
 
@@ -206,14 +213,14 @@ class UserPreferenceService implements PreferenceContract
 
     private function validateCurrency(string $currency): void
     {
-        if (!in_array($currency, $this->getAvailableCurrencies())) {
+        if (! in_array($currency, $this->getAvailableCurrencies())) {
             throw new \InvalidArgumentException("Currency {$currency} is not supported");
         }
     }
 
     private function validateLanguage(string $language): void
     {
-        if (!array_key_exists($language, $this->getAvailableLanguages())) {
+        if (! array_key_exists($language, $this->getAvailableLanguages())) {
             throw new \InvalidArgumentException("Language {$language} is not supported");
         }
     }
@@ -222,10 +229,10 @@ class UserPreferenceService implements PreferenceContract
     {
         $customer = $this->resolveCustomer();
         if ($customer) {
-            return self::CACHE_PREFIX . '.user.' . $customer->getKey();
+            return self::CACHE_PREFIX.'.user.'.$customer->getKey();
         }
 
-        return self::CACHE_PREFIX . '.session.' . Session::getId();
+        return self::CACHE_PREFIX.'.session.'.Session::getId();
     }
 
     private function resolveCustomer(): ?Customer

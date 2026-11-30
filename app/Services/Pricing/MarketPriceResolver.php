@@ -59,7 +59,13 @@ class MarketPriceResolver
         $country = strtoupper(trim($country ?? '')) !== ''
             ? strtoupper(trim($country))
             : StorefrontMarket::resolveCountry(request());
+        if ($country === null) {
+            throw new \InvalidArgumentException('A browsing market must be selected before resolving a market price.');
+        }
         $market = StorefrontMarket::marketForCountry($country);
+        if ($market === null) {
+            throw new \InvalidArgumentException("Unsupported browsing country: {$country}.");
+        }
 
         if ($market === StorefrontMarket::CI) {
             // Existing behavior, byte-for-byte: variant price first, then stored selling price.

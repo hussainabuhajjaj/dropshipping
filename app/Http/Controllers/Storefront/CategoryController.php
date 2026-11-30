@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Storefront\Concerns\TransformsProducts;
 use App\Domain\Products\Models\Category;
 use App\Models\Product;
+use App\Services\Storefront\MarketPricedListService;
 use App\Services\Storefront\ProductMetaExtractor;
 use App\Services\Promotions\PromotionHomepageService;
+use App\Services\Pricing\MarketPriceContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -63,10 +65,25 @@ class CategoryController extends Controller
         // IMPORTANT: pass $categoryIds (descendants), not just $category->id
         $productQuery = $this->buildProductQuery($filters, $attributeDefs, $categoryIds, $locale, $variantAttributeKeys);
 
-        $products = $productQuery
-            ->paginate($perPage)
-            ->appends($filters)
-            ->through(fn (Product $product) => $this->transformProduct($product));
+        $priceFilterActive = ($filters['min_price'] !== null && is_numeric($filters['min_price'])) || ($filters['max_price'] !== null && is_numeric($filters['max_price']));
+        $priceSortActive = in_array($filters['sort'] ?? null, ['price_asc', 'price_desc'], true);
+
+        if (app(MarketPriceContext::class)->isUae() && ($priceFilterActive || $priceSortActive)) {
+            $products = app(MarketPricedListService::class)
+                ->paginate(
+                    $productQuery,
+                    $filters['min_price'] !== null && is_numeric($filters['min_price']) ? (float) $filters['min_price'] : null,
+                    $filters['max_price'] !== null && is_numeric($filters['max_price']) ? (float) $filters['max_price'] : null,
+                    $filters['sort'] ?? 'newest',
+                    $perPage,
+                )
+                ->through(fn (Product $product) => $this->transformProduct($product));
+        } else {
+            $products = $productQuery
+                ->paginate($perPage)
+                ->appends($filters)
+                ->through(fn (Product $product) => $this->transformProduct($product));
+        }
 
         $productIds = $products->getCollection()->pluck('id')->all();
         $categoryIds = $products->getCollection()->pluck('category_id')->filter()->unique()->values()->all();
@@ -120,7 +137,9 @@ class CategoryController extends Controller
                 ->values()
                 ->all(),
             'products' => $products,
-            'currency' => 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState(request())['market'] !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket(app(\App\Services\Pricing\MarketPriceContext::class)->market())
+                : null,
             'promotions' => $promotions,
             'filters' => $filters,
             'attributes' => $attributeDefs,
@@ -221,11 +240,13 @@ class CategoryController extends Controller
             });
         }
 
-        if ($filters['min_price'] !== null && is_numeric($filters['min_price'])) {
+        $uaeMarket = app(MarketPriceContext::class)->isUae();
+
+        if (! $uaeMarket && $filters['min_price'] !== null && is_numeric($filters['min_price'])) {
             $productQuery->where('selling_price', '>=', (float) $filters['min_price']);
         }
 
-        if ($filters['max_price'] !== null && is_numeric($filters['max_price'])) {
+        if (! $uaeMarket && $filters['max_price'] !== null && is_numeric($filters['max_price'])) {
             $productQuery->where('selling_price', '<=', (float) $filters['max_price']);
         }
 
@@ -280,7 +301,7 @@ class CategoryController extends Controller
             'featured' => ['is_featured', 'desc'],
         ];
 
-        if ($sort && isset($sortable[$sort])) {
+        if ($sort && isset($sortable[$sort]) && ! ($uaeMarket && in_array($sort, ['price_asc', 'price_desc'], true))) {
             [$field, $direction] = $sortable[$sort];
             $productQuery->orderBy($field, $direction);
 

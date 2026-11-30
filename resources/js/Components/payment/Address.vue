@@ -264,14 +264,16 @@
 
                     <div>
                         <label class="block text-xs text-slate-600 mb-1">{{ t('Country') }} *</label>
-                        <input
+                        <select
                             v-model="form.country"
                             required
-                            :placeholder="t('Country')"
-                            class="input-base w-full bg-slate-100"
-                            disabled
-                            readonly
-                        />
+                            class="input-base w-full"
+                        >
+                            <option value="" disabled>{{ t('Select country') }}</option>
+                            <option v-for="country in countryOptions" :key="country.code" :value="country.code">
+                                {{ country.label }} ({{ country.code }})
+                            </option>
+                        </select>
                     </div>
                 </div>
 
@@ -364,12 +366,24 @@ const props = defineProps({
     user: {type: Object, default: null},
     defaultAddress: {type: Object, default: null},
     userAddresses: {type: Array, default: () => []},
+    marketOptions: {type: Array, default: () => []},
+    initialCountry: {type: String, default: undefined},
 })
 
 
 const selectedAddressId = ref(props.defaultAddress?.id || '')
 const showNewAddressForm = ref(false)
 const selectedAddress = ref(props.defaultAddress ?? null)
+const countryOptions = computed(() => {
+    const options = props.marketOptions
+        .filter((option) => ['CI', 'AE'].includes(String(option.country || '').toUpperCase()))
+        .map((option) => ({
+            code: String(option.country).toUpperCase(),
+            label: option.label || String(option.country),
+        }))
+
+    return options.length ? options : [{ code: 'CI', label: 'Côte d’Ivoire' }]
+})
 
 
 const form = ref({
@@ -396,6 +410,8 @@ const isAddressValid = computed(() => {
 })
 
 const formatAddressOption = (address) => {
+    const countryCode = String(address.country || '').toUpperCase()
+    const countryLabel = countryOptions.value.find((country) => country.code === countryCode)?.label || countryCode
     const parts = [
         address.name,
         address.line1,
@@ -404,7 +420,7 @@ const formatAddressOption = (address) => {
         address.postal_code
     ].filter(Boolean)
 
-    return parts.join(', ')
+    return `${parts.join(', ')} — ${countryLabel} (${countryCode})`
 }
 
 
@@ -439,7 +455,7 @@ const openNewAddressForm = () => {
         city: '',
         state: '',
         postal_code: '',
-        country: props.country || "CI",
+        country: props.initialCountry === undefined ? 'CI' : (props.initialCountry || ''),
         delivery_notes: form.value.delivery_notes // Keep delivery notes
     }
 }
@@ -516,7 +532,7 @@ onMounted(() => {
         city: props.defaultAddress?.city || '',
         state: props.defaultAddress?.state || '',
         postal_code: props.defaultAddress?.postal_code || '',
-        country: props.defaultAddress?.country || 'CI',
+        country: props.defaultAddress?.country || (props.initialCountry === undefined ? 'CI' : (props.initialCountry || '')),
         delivery_notes: '',
     };
 

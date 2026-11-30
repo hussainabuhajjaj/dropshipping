@@ -24,7 +24,7 @@
           <div class="mt-3 text-sm text-slate-700">
             <span class="font-medium">{{ t('Value') }}:</span>
             <span v-if="promo.value_type === 'percentage'">{{ promo.value }}%</span>
-            <span v-else-if="promo.value_type === 'fixed'">{{ displayPrice(promo.value) }}</span>
+            <span v-else-if="promo.value_type === 'fixed'">{{ displayPrice(promo.value, promo.value_currency) }}</span>
             <span v-else>{{ t('Special') }}</span>
           </div>
           <p v-if="promo.apply_hint" class="text-xs text-slate-500 mt-2">{{ promo.apply_hint }}</p>
@@ -54,8 +54,6 @@ const props = defineProps({
 const { t } = useTranslations()
 const now = usePromoNow()
 const promoCountdown = (promo) => formatCountdown(promo?.end_at, now.value)
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
-const displayPrice = (amount) =>
-  formatCurrency(convertCurrency(Number(amount ?? 0), 'USD', displayCurrency.value), displayCurrency.value)
+const { formatCurrency } = useUserPreferences()
+const displayPrice = (amount, currency) => formatCurrency(Number(amount ?? 0), currency || props.currency)
 </script>

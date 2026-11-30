@@ -5,29 +5,44 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\Common\Models\Address;
-use App\Domain\Payments\PaymentService;
+use App\Domain\Orders\Services\OrderCostBreakdownService;
 use App\Infrastructure\Payments\Paystack\PaystackService;
+use App\Infrastructure\Payments\Stripe\StripeCheckoutService;
+use App\Models\Cart;
+use App\Models\Customer;
 use App\Models\GiftCard;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderShipping;
 use App\Models\Payment;
+use App\Services\AbandonedCartService;
+use App\Services\Checkout\CheckoutDestinationResolver;
+use App\Services\Checkout\CheckoutQuote;
+use App\Services\Checkout\CheckoutQuoteException;
+use App\Services\Checkout\CheckoutQuoteService;
+use App\Services\Checkout\OrderMoneySnapshot;
 use App\Services\Currency\CurrencyConversionService;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class PaystackController extends Controller
 {
     public function __construct(
         private readonly PaystackService $paystackService,
-        private readonly PaymentService $paymentService,
         private readonly CurrencyConversionService $currencyConversionService,
+        private readonly CheckoutQuoteService $checkoutQuoteService,
+        private readonly CheckoutDestinationResolver $destinationResolver,
+        private readonly OrderMoneySnapshot $orderMoneySnapshot,
     ) {}
 
     /**
-     * STEP 1: Initialize payment
+     * STEP 1: Initialize payment from the server-authoritative checkout quote.
      */
     public function initialize(Request $request): JsonResponse
     {
@@ -38,7 +53,6 @@ class PaystackController extends Controller
             array_merge([
                 'payment_method' => ['required', 'string', 'in:card,mobile_money'],
                 'email' => ['required', 'email'],
-                'grand_total' => ['required', 'numeric', 'min:1'],
                 'phone' => [filled(request('address_id')) ? 'nullable' : 'required', 'string', 'max:30'],
                 'mobile_provider' => ['nullable', 'string', 'max:50'],
             ], $this->addressValidationRules($customer?->id)),
@@ -60,113 +74,188 @@ class PaystackController extends Controller
         }
 
         try {
-            // Debug: Log all incoming data
-            Log::info('Paystack initialize request data', [
-                'all_request_data' => $request->all(),
-                'frontend_grand_total' => $request->grand_total,
-                'payment_method' => $request->payment_method,
-            ]);
+            $destination = $this->destinationResolver->resolve($request, $customer);
+            $market = StorefrontMarket::marketForCountryOrFail($destination['country']);
 
-            // Validate and normalize the frontend amount
-            // Frontend should send summary.raw.total (could be in any currency)
-            $frontendAmount = (float) $request->grand_total;
-            $frontendCurrency = $request->input('currency', 'XOF'); // Get currency from request or default to XOF
-
-            // Security: Ensure amount is reasonable and positive
-            if ($frontendAmount <= 0 || $frontendAmount > 1000000) {
-                Log::warning('Invalid amount from frontend', [
-                    'frontend_amount' => $frontendAmount,
-                    'frontend_currency' => $frontendCurrency,
-                    'email' => $request->email,
-                ]);
+            if (! StorefrontMarket::checkoutEnabledForMarket($market)) {
                 return response()->json([
                     'status' => false,
-                    'message' => 'Invalid amount provided',
+                    'message' => 'Checkout is not available for this destination yet.',
                 ], 422);
             }
 
-            // Convert to XOF if needed using CurrencyConversionService
-            $finalAmount = $frontendAmount;
-            if ($frontendCurrency !== 'XOF') {
-                $finalAmount = $this->currencyConversionService->convertAmount($frontendAmount, $frontendCurrency, 'XOF');
-                Log::info('Currency conversion applied for Paystack', [
-                    'from_currency' => $frontendCurrency,
-                    'to_currency' => 'XOF',
-                    'original_amount' => $frontendAmount,
-                    'converted_amount' => $finalAmount,
-                ]);
+            $cart = $this->resolveCart($customer?->id);
+
+            if (! $cart || $cart->items()->count() === 0) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Your cart is empty.',
+                ], 422);
             }
 
-            // Backend enforces the final XOF amount
-            $amount = (int) round($finalAmount);
+            $quote = $this->checkoutQuoteService->quote($cart, $destination, $customer);
 
-            // Debug: Log final amount computation
-            $normalizedForPaystack = $this->paystackService->normalizeAmount($amount);
-            Log::info('Paystack amount validation', [
-                'frontend_grand_total' => $frontendAmount,
-                'frontend_currency' => $frontendCurrency,
-                'final_xof_amount' => $amount,
-                'currency' => 'XOF',
-                'normalized_for_paystack' => $normalizedForPaystack,
-                'paystack_will_see' => $normalizedForPaystack / 100, // What Paystack will display
-            ]);
+            $isUae = $market === StorefrontMarket::UAE;
+            $expectedCurrency = $isUae ? 'AED' : PaystackService::SUPPORTED_CURRENCY;
+
+            if ($quote->currency !== $expectedCurrency) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'The payment provider does not support this market currency.',
+                ], 422);
+            }
+
+            if ($isUae && $request->input('payment_method') !== 'card') {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'UAE checkout currently supports card payments only.',
+                ], 422);
+            }
 
             $address = $this->resolveShippingAddress($request, $customer?->id);
 
-            // Handle gift card deduction
-            $giftCardAmount = 0;
-            $appliedGiftCard = session('cart_gift_card');
-            if ($appliedGiftCard && $customer) {
-                $giftCard = GiftCard::find($appliedGiftCard['id']);
-                if ($giftCard && $giftCard->status === 'active' && (float) $giftCard->balance > 0) {
-                    $giftCardAmount = min((float) $appliedGiftCard['amount'], (float) $giftCard->balance, $amount);
-                    if ($giftCardAmount > 0) {
-                        $giftCard->decrement('balance', $giftCardAmount);
-                        if ((float) $giftCard->balance <= 0) {
-                            $giftCard->update(['status' => 'redeemed']);
-                        }
+            [$order, $payment, $orderAmount, $giftCardDeduction, $result] = DB::transaction(function () use ($request, $customer, $quote, $address, $isUae): array {
+                [$giftCard, $giftCardDeduction, $giftCardDeductionInGiftCurrency] = $this->giftCardDeduction($customer, $quote);
+
+                $orderMoney = $this->orderMoneySnapshot->fromQuote($quote, $giftCardDeduction);
+                $orderAmount = (float) $orderMoney['grand_total'];
+
+                if ($orderAmount < 1) {
+                    throw new CheckoutQuoteException('The gift card covers the full order; no card payment is required.');
+                }
+
+                if ($giftCard !== null && $giftCardDeductionInGiftCurrency > 0) {
+                    $giftCard->decrement('balance', $giftCardDeductionInGiftCurrency);
+
+                    if ((float) $giftCard->balance <= 0) {
+                        $giftCard->update(['status' => 'redeemed']);
                     }
                 }
-                session()->forget('cart_gift_card');
-            }
 
-            $orderAmount = max(0, $amount - $giftCardAmount);
+                $order = Order::createWithGeneratedNumber([
+                    'customer_id' => $customer?->id,
+                    'guest_name' => $customer ? null : trim(implode(' ', array_filter([
+                        (string) $request->input('first_name', ''),
+                        (string) $request->input('last_name', ''),
+                    ]))),
+                    'guest_phone' => $customer ? null : (string) $request->input('phone', ''),
+                    'is_guest' => ! $customer,
+                    'email' => (string) $request->email,
+                    'locale' => app()->getLocale(),
+                    'status' => 'pending',
+                    'payment_status' => 'pending',
+                    ...$orderMoney,
+                    'subtotal' => $quote->subtotal,
+                    'shipping_total' => $quote->shippingTotal,
+                    'shipping_total_estimated' => $quote->shippingTotal,
+                    'tax_total' => $quote->taxTotal,
+                    'discount_total' => $quote->discountTotal,
+                    'gift_card_amount' => $giftCardDeduction > 0 ? $giftCardDeduction : null,
+                    'discount_snapshot' => $quote->discountSnapshot,
+                    'discount_source' => $quote->discountSource,
+                    'shipping_address_id' => $address->id,
+                    'billing_address_id' => $address->id,
+                    'shipping_method' => 'standard',
+                    'delivery_notes' => $request->input('delivery_notes'),
+                    'coupon_code' => $quote->couponCode,
+                    'placed_at' => now(),
+                ]);
 
-            // Create order with backend-validated amount
-            $order = Order::create([
-                'number' => 'ORD-' . uniqid(),
-                'customer_id' => $customer?->id,
-                'email' => $request->email,
-                'status' => 'pending',
-                'payment_status' => 'pending',
-                'currency' => 'XOF',
-                'grand_total' => $amount,
-                'gift_card_amount' => $giftCardAmount > 0 ? $giftCardAmount : null,
-                'shipping_address_id' => $address->id,
-                'billing_address_id' => $address->id,
-            ]);
+                foreach ($quote->lines as $line) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_variant_id' => $line->variantId,
+                        'fulfillment_provider_id' => $line->fulfillmentProviderId,
+                        'supplier_product_id' => $line->supplierProductId,
+                        'fulfillment_status' => 'pending',
+                        'quantity' => $line->quantity,
+                        'unit_price' => $line->unitPrice,
+                        'total' => $line->total,
+                        'source_sku' => $line->sourceSku,
+                        'snapshot' => $line->snapshot,
+                        'meta' => array_merge($line->meta, [
+                            'coupon_code' => $quote->couponCode,
+                            'cart_item_id' => $line->cartItemId,
+                        ]),
+                    ]);
+                }
 
-            if ($giftCardAmount > 0 && isset($giftCard)) {
-                $order->giftCards()->attach($giftCard->id, ['amount_applied' => $giftCardAmount]);
-            }
+                foreach ($quote->shippingLines as $shippingLine) {
+                    OrderShipping::create([
+                        'order_id' => $order->id,
+                        'name' => $shippingLine['name'] ?? null,
+                        'price' => $shippingLine['price'] ?? 0,
+                        'total_postage_fee' => $shippingLine['total_postage_fee'] ?? 0,
+                        'aging' => $shippingLine['aging'] ?? null,
+                        'fulfillment_provider_id' => $shippingLine['fulfillment_provider_id'] ?? null,
+                    ]);
+                }
 
-            // Create payment with backend-validated amount (after gift card)
-            $payment = Payment::create([
+                app(OrderCostBreakdownService::class)->recalculate($order);
+
+                if ($giftCard !== null && $giftCardDeduction > 0) {
+                    $order->giftCards()->attach($giftCard->id, ['amount_applied' => $giftCardDeduction]);
+                }
+
+                $payment = Payment::create([
+                    'order_id' => $order->id,
+                    'provider' => $isUae ? 'stripe' : 'paystack',
+                    'status' => 'pending',
+                    'provider_reference' => $isUae ? null : 'pstk_'.Str::random(24),
+                    'amount' => $order->grand_total,
+                    'currency' => $order->currency,
+                    'meta' => [
+                        'storefront' => true,
+                        'payment_method' => $request->input('payment_method'),
+                        'mobile_provider' => $request->input('mobile_provider'),
+                        'gift_card_amount' => $giftCardDeduction,
+                        'quote' => $quote->toArray(),
+                    ],
+                ]);
+
+                if ($isUae) {
+                    $result = app(StripeCheckoutService::class)->createCheckoutSession(
+                        $order,
+                        $payment,
+                        (string) $request->email,
+                        route('stripe.checkout.success').'?session_id={CHECKOUT_SESSION_ID}',
+                        route('orders.confirmation', ['number' => $order->number]),
+                    );
+
+                    $payment->forceFill([
+                        'provider_reference' => $result['id'],
+                        'meta' => array_merge(is_array($payment->meta) ? $payment->meta : [], [
+                            'stripe_checkout' => $result,
+                        ]),
+                    ])->save();
+                    $result = [
+                        'authorization_url' => $result['url'],
+                        'reference' => $result['id'],
+                    ];
+                } else {
+                    $result = $this->paystackService->initializeTransaction(
+                        $order,
+                        $payment,
+                        (string) $request->email,
+                        (string) ($request->input('first_name') ?: $request->email)
+                    );
+                }
+
+                return [$order, $payment, $orderAmount, $giftCardDeduction, $result];
+            });
+
+            session()->forget('cart_gift_card');
+
+            Log::info('Storefront checkout initialized from authoritative quote', [
                 'order_id' => $order->id,
-                'provider' => 'paystack',
-                'status' => 'pending',
-                'provider_reference' => 'pstk_' . uniqid(),
-                'amount' => $orderAmount,
-                'currency' => 'XOF',
-                'meta' => $giftCardAmount > 0 ? ['gift_card_amount' => $giftCardAmount] : null,
+                'order_number' => $order->number,
+                'market' => $quote->market,
+                'currency' => $quote->currency,
+                'provider' => $payment->provider,
+                'grand_total' => $quote->grandTotal,
+                'gift_card_amount' => $giftCardDeduction,
+                'payment_amount' => $orderAmount,
             ]);
-
-            $result = $this->paystackService->initializeTransaction(
-                $order,
-                $payment,
-                $request->email,
-                $request->email ?? 'Customer'
-            );
 
             return response()->json([
                 'status' => true,
@@ -175,18 +264,89 @@ class PaystackController extends Controller
                     'reference' => $result['reference'],
                 ],
             ]);
-
+        } catch (CheckoutQuoteException|\InvalidArgumentException $e) {
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         } catch (\Throwable $e) {
-            Log::error('Paystack init failed', [
+            Log::error('Storefront payment initialization failed', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
 
             return response()->json([
                 'status' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Payment could not be initialized. Please try again.',
             ], 500);
         }
+    }
+
+    private function resolveCart(?int $customerId): ?Cart
+    {
+        return Cart::query()
+            ->when(
+                $customerId !== null,
+                fn ($query) => $query->where('user_id', $customerId),
+                fn ($query) => $query->where('session_id', session()->id())
+            )
+            ->latest('id')
+            ->first();
+    }
+
+    /**
+     * @return array{0:?GiftCard,1:float,2:float}
+     */
+    private function giftCardDeduction(?Customer $customer, CheckoutQuote $quote): array
+    {
+        $appliedGiftCard = session('cart_gift_card');
+
+        if (! $appliedGiftCard || ! $customer) {
+            return [null, 0.0, 0.0];
+        }
+
+        $giftCard = GiftCard::query()
+            ->where('customer_id', $customer->id)
+            ->lockForUpdate()
+            ->find($appliedGiftCard['id'] ?? null);
+
+        if (! $giftCard || $giftCard->status !== 'active' || (float) $giftCard->balance <= 0) {
+            session()->forget('cart_gift_card');
+
+            return [null, 0.0, 0.0];
+        }
+
+        $giftCurrency = strtoupper((string) ($giftCard->currency ?: 'USD'));
+
+        $requestedInGiftCurrency = min(
+            (float) ($appliedGiftCard['amount'] ?? 0),
+            (float) $giftCard->balance
+        );
+
+        $requestedInQuoteCurrency = $this->convertMoney($requestedInGiftCurrency, $giftCurrency, $quote->currency);
+        $availableInQuoteCurrency = $this->convertMoney((float) $giftCard->balance, $giftCurrency, $quote->currency);
+
+        $deductionInQuoteCurrency = min($requestedInQuoteCurrency, $availableInQuoteCurrency, $quote->grandTotal);
+        $deductionInGiftCurrency = min(
+            $this->convertMoney($deductionInQuoteCurrency, $quote->currency, $giftCurrency),
+            (float) $giftCard->balance
+        );
+
+        $deductionInQuoteCurrency = min(
+            $this->convertMoney($deductionInGiftCurrency, $giftCurrency, $quote->currency),
+            $quote->grandTotal
+        );
+
+        return [$giftCard, $deductionInQuoteCurrency, $deductionInGiftCurrency];
+    }
+
+    private function convertMoney(float $amount, string $from, string $to): float
+    {
+        if ($amount <= 0) {
+            return 0.0;
+        }
+
+        return (float) ($this->currencyConversionService->convertAmount($amount, $from, $to) ?? 0.0);
     }
 
     private function addressValidationRules(?int $customerId): array
@@ -223,12 +383,12 @@ class PaystackController extends Controller
             $address = Address::query()
                 ->where('customer_id', $customerId)
                 ->findOrFail($addressId);
-            
+
             // If phone is provided in request, update the existing address
             if ($request->filled('phone') && $request->input('phone') !== $address->phone) {
                 $address->update(['phone' => $request->input('phone')]);
             }
-            
+
             return $address;
         }
 
@@ -249,8 +409,6 @@ class PaystackController extends Controller
         ]);
     }
 
-
-    
     private function clearCustomerCart(Payment $payment): void
     {
         $order = $payment->order;
@@ -260,7 +418,7 @@ class PaystackController extends Controller
             return;
         }
 
-        $cart = \App\Models\Cart::query()->where('user_id', $customerId)->first();
+        $cart = Cart::query()->where('user_id', $customerId)->first();
         if (! $cart) {
             return;
         }
@@ -274,6 +432,6 @@ class PaystackController extends Controller
         ]);
 
         $cart->emptyCart();
-        app(\App\Services\AbandonedCartService::class)->markRecovered();
+        app(AbandonedCartService::class)->markRecovered();
     }
 }

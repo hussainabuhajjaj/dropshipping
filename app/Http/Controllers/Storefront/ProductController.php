@@ -16,6 +16,7 @@ use App\Models\StorefrontCampaign;
 use App\Models\StorefrontCollection;
 use App\Services\ProductRecommendationService;
 use App\Services\Promotions\PromotionHomepageService;
+use App\Services\Storefront\MarketPricedListService;
 use App\Services\Storefront\ProductMetaExtractor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Services\Pricing\MarketPriceContext;
+use App\Services\Currency\MarketMoneyService;
 
 class ProductController extends Controller
 {
@@ -86,11 +89,12 @@ class ProductController extends Controller
             }
         }
 
-        if ($minPrice !== null && is_numeric($minPrice)) {
+        $uaeMarket = app(MarketPriceContext::class)->isUae();
+        if (! $uaeMarket && $minPrice !== null && is_numeric($minPrice)) {
             $productQuery->where('selling_price', '>=', (float) $minPrice);
         }
 
-        if ($maxPrice !== null && is_numeric($maxPrice)) {
+        if (! $uaeMarket && $maxPrice !== null && is_numeric($maxPrice)) {
             $productQuery->where('selling_price', '<=', (float) $maxPrice);
         }
 
@@ -183,7 +187,7 @@ class ProductController extends Controller
             'featured' => ['is_featured', 'desc'],
         ];
 
-        if ($sort && isset($sortable[$sort])) {
+        if ($sort && isset($sortable[$sort]) && ! ($uaeMarket && in_array($sort, ['price_asc', 'price_desc'], true))) {
             [$field, $direction] = $sortable[$sort];
             $productQuery->orderBy($field, $direction);
 
@@ -195,9 +199,24 @@ class ProductController extends Controller
         }
 
         $perPage = 18;
-        $products = $productQuery
-            ->paginate($perPage)
-            ->through(fn (Product $product) => $this->transformProduct($product));
+        $priceFilterActive = ($minPrice !== null && is_numeric($minPrice)) || ($maxPrice !== null && is_numeric($maxPrice));
+        $priceSortActive = in_array($sort, ['price_asc', 'price_desc'], true);
+
+        if ($uaeMarket && ($priceFilterActive || $priceSortActive)) {
+            $products = app(MarketPricedListService::class)
+                ->paginate(
+                    $productQuery,
+                    $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null,
+                    $maxPrice !== null && is_numeric($maxPrice) ? (float) $maxPrice : null,
+                    $sort,
+                    $perPage,
+                )
+                ->through(fn (Product $product) => $this->transformProduct($product));
+        } else {
+            $products = $productQuery
+                ->paginate($perPage)
+                ->through(fn (Product $product) => $this->transformProduct($product));
+        }
 
         $categories = $this->rootCategoriesTree(['children', 'children.children']);
 
@@ -230,7 +249,9 @@ class ProductController extends Controller
 
         return Inertia::render('Products/Index', [
             'products' => $products,
-            'currency' => 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] !== null
+                ? app(MarketMoneyService::class)->currencyForMarket(app(MarketPriceContext::class)->market())
+                : null,
             'categories' => $categories,
             'promotions' => $promotions,
             'filterContext' => $filterContext,
@@ -374,7 +395,9 @@ class ProductController extends Controller
 
         return Inertia::render('Products/Show', [
             'product' => $this->transformProduct($product, true),
-            'currency' => $product->currency ?? 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState(request())['market'] !== null
+                ? app(MarketMoneyService::class)->currencyForMarket(app(MarketPriceContext::class)->market())
+                : null,
             'promotions' => $promotions,
             'errorMessages'=>session('error'),
             'reviews' => $reviews->map(fn (ProductReview $review) => [

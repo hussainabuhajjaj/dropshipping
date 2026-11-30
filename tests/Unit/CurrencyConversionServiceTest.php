@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
-use App\Domain\Products\Models\Product;
-use App\Domain\Products\Models\ProductVariant;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Services\Currency\CurrencyConversionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +17,7 @@ class CurrencyConversionServiceTest extends TestCase
         config()->set('currency.rates.USD_XOF', 600);
         config()->set('currency.decimals.XOF', 0);
 
-        $service = new CurrencyConversionService();
+        $service = new CurrencyConversionService;
 
         $this->assertSame(600.0, $service->convertUsdToXof(1.0));
         $this->assertSame(6150.0, $service->convertUsdToXof(10.25));
@@ -42,7 +42,7 @@ class CurrencyConversionServiceTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        $service = new CurrencyConversionService();
+        $service = new CurrencyConversionService;
         $service->convertProductPricesToXof($product);
 
         $product->refresh();

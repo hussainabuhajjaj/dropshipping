@@ -86,19 +86,18 @@ class CampaignController extends Controller
             ->take(8)
             ->get()
             ->map(function (Product $product) {
-                $price = $product->variants->min('price') ?? $product->selling_price;
-                $compareAt = $product->variants->max('compare_at_price') ?? $product->compare_at_price;
+                $display = $this->transformProduct($product);
 
                 return [
-                    'id' => $product->id,
-                    'slug' => $product->slug,
-                    'name' => $product->name,
-                    'image' => $product->images->first()?->url,
-                    'price' => (float) $price,
-                    'compare_at_price' => $compareAt ? (float) $compareAt : null,
-                    'rating' => (float) ($product->reviews_avg_rating ?? 0),
-                    'reviews_count' => (int) ($product->reviews_count ?? 0),
-                    'currency' => $product->currency ?? 'XOF',
+                    'id' => $display['id'],
+                    'slug' => $display['slug'],
+                    'name' => $display['name'],
+                    'image' => $display['image'],
+                    'price' => $display['price'] !== null ? (float) $display['price'] : null,
+                    'compare_at_price' => $display['compare_at_price'] !== null ? (float) $display['compare_at_price'] : null,
+                    'rating' => (float) $display['rating'],
+                    'reviews_count' => (int) $display['rating_count'],
+                    'currency' => $display['currency'],
                 ];
             })
             ->values()
@@ -107,12 +106,21 @@ class CampaignController extends Controller
 
     private function transformCoupon(Coupon $coupon, ?string $locale): array
     {
+        $market = app(\App\Services\Pricing\MarketPriceContext::class)->market();
+        $money = app(\App\Services\Currency\MarketMoneyService::class);
+
         return [
             'id' => $coupon->id,
             'code' => $coupon->code,
             'type' => $coupon->type,
-            'amount' => $coupon->amount,
-            'min_order_total' => $coupon->min_order_total,
+            'amount' => $coupon->type === 'fixed'
+                ? ($market !== null ? $money->convertFromUsd((float) $coupon->amount, $market) : null)
+                : $coupon->amount,
+            'amount_currency' => $coupon->type === 'fixed' && $market !== null ? $money->currencyForMarket($market) : null,
+            'min_order_total' => $coupon->min_order_total !== null
+                ? ($market !== null ? $money->convertFromUsd((float) $coupon->min_order_total, $market) : null)
+                : null,
+            'min_order_currency' => $coupon->min_order_total !== null && $market !== null ? $money->currencyForMarket($market) : null,
             'description' => $coupon->localizedValue('description', $locale) ?? $coupon->description,
             'starts_at' => $coupon->starts_at,
             'ends_at' => $coupon->ends_at,

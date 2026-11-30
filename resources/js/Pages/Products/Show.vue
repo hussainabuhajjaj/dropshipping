@@ -69,7 +69,7 @@
 
             <ProductAddToCart
               :product="product"
-              :disabled="isOutOfStock || form.processing"
+              :disabled="isOutOfStock || form.processing || !product?.id"
               :label="ctaLabel"
               :whats-app-busy="creatingIntent"
               :whats-app-label="creatingIntent ? t('Preparing...') : t('Order via WhatsApp')"
@@ -204,7 +204,7 @@ import { useRecentlyViewed } from '@/composables/useRecentlyViewed.js'
 
 const page = usePage()
 const { t } = useTranslations()
-const { formatCurrency, convertCurrency, currentCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 const { trackViewItem } = useStorefrontAnalytics()
 
 const props = defineProps({
@@ -219,7 +219,7 @@ const props = defineProps({
   breadcrumbs: { type: Array, default: () => [] },
 })
 
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const displayCurrency = computed(() => props.product.currency || props.currency)
 
 const { addProduct } = useRecentlyViewed()
 addProduct(props.product)
@@ -231,6 +231,12 @@ const selectedImage = ref(null)
 const productRef = computed(() => props.product)
 
 // ---- Cart ----
+// When the backend signals product-level display pricing (default_variant_id
+// null) while variants exist, a variant is still required for cart — force
+// explicit selection so a null variant_id is never submitted.
+const requireExplicitVariantSelection =
+  props.product.default_variant_id === null && Boolean(props.product.variants?.length)
+
 const {
   decrementQty,
   form,
@@ -243,7 +249,7 @@ const {
   stockBadge,
   submit,
   successMessage,
-} = useProductCartForm({ product: props.product, t })
+} = useProductCartForm({ product: computed(() => props.product), t, requireExplicitVariantSelection })
 
 // ---- WhatsApp ----
 const { creatingIntent, startWhatsAppCheckout } = useWhatsAppCheckout({ t })
@@ -259,9 +265,11 @@ const {
   resolveVariantState,
 } = useProductVariantSelection(productRef, selectedVariantId)
 
-// Auto-resolve initial variant selection when options are ready
+// Auto-resolve initial variant selection when options are ready, unless the
+// backend signals product-level display pricing (default_variant_id === null),
+// in which case we must not auto-select a variant merely because variants exist.
 watch(optionGroups, (groups) => {
-  if (groups.length > 0) {
+  if (groups.length > 0 && props.product.default_variant_id !== null) {
     const resolved = resolveVariantState()
     selectedOptions.value = resolved.selection
     if (resolved.variant?.id) {
@@ -284,7 +292,7 @@ const {
   compareAtFormatted,
   displayPriceFormatted,
   displayPromotionValue,
-} = useProductPromotion(productRef, selectedVariant, displayCurrency, formatCurrency, convertCurrency)
+} = useProductPromotion(productRef, selectedVariant, displayCurrency, formatCurrency)
 
 // ---- Reviews ----
 const {
@@ -654,13 +662,13 @@ useMultipleJsonLd([productSchema, breadcrumbSchema])
 
 onMounted(() => {
   const price = Number(selectedVariant.value?.price ?? props.product.price ?? props.product.selling_price ?? 0)
-  const convertedPrice = convertCurrency(price, props.currency || 'USD', displayCurrency.value)
+  const marketCurrency = props.product.currency || displayCurrency.value
 
   trackViewItem(props.product, {
     variant: selectedVariant.value,
-    currency: displayCurrency.value,
-    price: convertedPrice,
-    value: convertedPrice,
+    currency: marketCurrency,
+    price,
+    value: price,
   })
 })
 </script>

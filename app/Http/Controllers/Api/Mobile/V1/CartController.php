@@ -27,6 +27,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use App\Services\Currency\MarketMoneyService;
+use App\Services\Pricing\MarketPriceContext;
 
 class CartController extends ApiController
 {
@@ -162,6 +164,10 @@ class CartController extends ApiController
 
         $cart = $this->resolveCart($request);
         $cartItems = $cart->items()->with(['product', 'variant'])->get();
+        $unavailableLine = $cartItems->first(fn (CartItem $item): bool => $item->marketPriceResult()['price'] === null);
+        if ($unavailableLine !== null) {
+            return $this->error('A cart item has no price in the selected market. Remove or replace it before applying a coupon.', 422);
+        }
         $subtotal = $cart->subTotal();
         $customer = $request->user();
 
@@ -222,20 +228,86 @@ class CartController extends ApiController
         $cartItems = $cart->items;
         $summary = $cart->getSummery();
         $customer = $request->user();
+        $marketState = \App\Support\StorefrontMarket::resolveStorefrontState($request);
+        $market = $marketState['market'];
+        $money = app(MarketMoneyService::class);
+        $currency = $market !== null ? $money->currencyForMarket($market) : null;
+        $marketMoneyAvailable = $market !== null && $money->tryConvertFromUsd(1.0, $market) !== null;
+        $minimumRequirement = $summary['minimum_cart_requirement'] ?? null;
+        if (is_array($minimumRequirement) && $marketMoneyAvailable) {
+            foreach (['threshold', 'effective_total'] as $field) {
+                if (isset($minimumRequirement[$field]) && $market !== null) {
+                    $minimumRequirement[$field] = $money->convertFromUsd((float) $minimumRequirement[$field], $market);
+                }
+            }
+            if ($market === \App\Support\StorefrontMarket::UAE) {
+                $minimumRequirement['message'] = null;
+            }
+        }
+        if ($market === null) {
+            $minimumRequirement = null;
+        }
+        $appliedPromotions = collect($summary['appliedPromotions'] ?? [])->map(function (array $promotion) use ($money, $market, $currency, $marketMoneyAvailable): array {
+            if (($promotion['value_type'] ?? null) === 'fixed' && $market !== null) {
+                $promotion['value'] = $marketMoneyAvailable
+                    ? $money->tryConvertFromUsd((float) ($promotion['value'] ?? 0), $market)
+                    : null;
+                $promotion['value_currency'] = $marketMoneyAvailable ? $currency : null;
+            } elseif (($promotion['value_type'] ?? null) === 'fixed') {
+                $promotion['value'] = null;
+                $promotion['value_currency'] = null;
+            }
+            return $promotion;
+        })->values();
+        $coupon = $summary['coupon'] ?? null;
+        if (is_array($coupon)) {
+            if (($coupon['type'] ?? null) === 'fixed') {
+                $coupon['amount'] = $marketMoneyAvailable
+                    ? $money->tryConvertFromUsd((float) ($coupon['amount'] ?? 0), $market)
+                    : null;
+            }
+            if (isset($coupon['min_order_total'])) {
+                $coupon['min_order_total'] = $marketMoneyAvailable
+                    ? $money->tryConvertFromUsd((float) $coupon['min_order_total'], $market)
+                    : null;
+            }
+            $coupon['currency'] = $marketMoneyAvailable ? $currency : null;
+        }
+        $lines = collect($cartItems)->map(function (CartItem $item) use ($money, $market, $currency, $request) {
+            $line = (new \App\Http\Resources\User\CartResource($item))->toArray($request);
+            $priceResult = $item->marketPriceResult();
+            $line['price'] = $market !== null && $priceResult['price'] !== null
+                ? $money->convertFromUsd((float) $priceResult['price'], $market)
+                : null;
+            $line['price_unavailable'] = $priceResult['price'] === null;
+            $line['price_unavailable_reason'] = $priceResult['reason'];
+            if ($market !== null && $priceResult['price'] !== null && $item->variant?->compare_at_price !== null) {
+                $line['compare_at_price'] = $money->tryConvertFromUsd((float) $item->variant->compare_at_price, $market);
+            } else {
+                $line['compare_at_price'] = null;
+            }
+            $line['currency'] = $currency;
+            return $line;
+        })->values();
 
         return [
-            'lines' => $cartItems,
+            'lines' => $lines,
             'guest_token' => $this->cartIdentityService->guestTokenForRequest($request, $cart),
-            'currency' => 'XOF',
-            'subtotal' => (float)($summary['subtotal'] ?? 0),
-            'shipping' => (float)($summary['shipping'] ?? 0),
-            'discount' => (float)($summary['discount'] ?? 0),
-            'tax' => (float)($summary['tax_total'] ?? 0),
-            'total' => (float)($summary['total'] ?? 0),
-            'coupon' => $summary['coupon'] ?? null,
+            'market' => $market,
+            'currency' => $currency,
+            'price_unavailable' => (bool) ($summary['price_unavailable'] ?? false),
+            'price_unavailable_reason' => $summary['price_unavailable_reason'] ?? null,
+            'shipping_unavailable' => (bool) ($summary['shipping_unavailable'] ?? false),
+            'shipping_unavailable_reason' => $summary['shipping_unavailable_reason'] ?? null,
+            'subtotal' => $market !== null && is_numeric($summary['subtotal'] ?? null) ? $money->convertFromUsd((float) $summary['subtotal'], $market) : null,
+            'shipping' => $market !== null && is_numeric($summary['shipping'] ?? null) ? $money->convertFromUsd((float) $summary['shipping'], $market) : null,
+            'discount' => $market !== null && is_numeric($summary['discount'] ?? null) ? $money->convertFromUsd((float) $summary['discount'], $market) : null,
+            'tax' => $market !== null && is_numeric($summary['tax_total'] ?? null) ? $money->convertFromUsd((float) $summary['tax_total'], $market) : null,
+            'total' => $market !== null && is_numeric($summary['total'] ?? null) ? $money->convertFromUsd((float) $summary['total'], $market) : null,
+            'coupon' => $coupon,
             'discount_label' => $summary['discount_label'] ?? null,
-            'applied_promotions' => $summary['appliedPromotions'] ?? [],
-            'minimum_cart_requirement' => $summary['minimum_cart_requirement'] ?? null,
+            'applied_promotions' => $appliedPromotions,
+            'minimum_cart_requirement' => $minimumRequirement,
             'customer' => [
                 'id' => $customer?->id,
                 'name' => $customer?->name,

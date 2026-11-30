@@ -19,7 +19,7 @@ class AffiliateTrackingTest extends TestCase
     {
         $affiliate = Affiliate::factory()->create(['status' => 'approved']);
 
-        $response = $this->get('/?ref=' . $affiliate->referral_code);
+        $response = $this->get('/?ref=' . $affiliate->referral_code . '&country=CI');
 
         $response->assertCookie('affiliate_referral');
         $this->assertEquals($affiliate->referral_code, session('affiliate_referral_code'));

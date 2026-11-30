@@ -116,10 +116,10 @@
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 import { useTranslations } from '@/i18n'
 
-const { formatCurrency, convertCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 const { t } = useTranslations()
 function displayCardBalance(card) {
-  return formatCurrency(convertCurrency(Number(card.balance ?? 0), card.currency, 'XOF'), 'XOF')
+  return formatCurrency(Number(card.balance ?? 0), card.currency || 'USD')
 }
 import { Link, router, useForm } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
@@ -169,7 +169,8 @@ const formatCoupon = (coupon) => {
     return ''
   }
   if (coupon.type === 'fixed') {
-    return `Save ${coupon.amount}`
+    if (coupon.display_amount == null || coupon.display_currency == null) return t('Choose market to view offer')
+    return t('Save :amount', { amount: formatCurrency(Number(coupon.display_amount), coupon.display_currency) })
   }
   return `Save ${Number(coupon.amount).toFixed(0)}%`
 }

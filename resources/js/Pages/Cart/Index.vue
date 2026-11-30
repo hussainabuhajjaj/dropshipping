@@ -22,7 +22,7 @@
             </div>
 
             <!-- Free Shipping Progress Bar -->
-            <div v-if="lines.length" class="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
+            <div v-if="lines.length && subtotal != null && freeShippingThreshold != null" class="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-medium text-slate-700">
                   <template v-if="freeShippingRemaining > 0">
@@ -87,6 +87,12 @@
                 </section>
 
                 <aside class="sticky top-28 space-y-4 rounded-[1.8rem] border border-[#eadfce] bg-[#fffaf4] p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
+                    <p v-if="price_unavailable" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                        {{ t('One or more item prices are unavailable for this market. Totals and checkout are unavailable.') }}
+                    </p>
+                    <p v-else-if="shipping_unavailable" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                        {{ t('A shipping quote is unavailable for this cart. Checkout is unavailable until shipping can be quoted.') }}
+                    </p>
                     <div class="space-y-3">
                         <form class="flex flex-col gap-3 sm:flex-row sm:items-center" @submit.prevent="applyCoupon">
                             <input v-model="couponCode" type="text" :placeholder="t('Coupon code')"
@@ -170,7 +176,7 @@
                     </div>
                     <div class="flex items-center justify-between text-sm text-slate-600">
                         <span>{{ t('Shipping') }}</span>
-                        <span>{{ displayPrice(shipping) }}</span>
+                        <span>{{ shipping_unavailable ? t('Shipping quote unavailable') : displayPrice(shipping) }}</span>
                         <!--            <span>{{ t('Shown at checkout') }}</span>-->
                     </div>
                     <div class="flex items-center justify-between text-sm text-slate-600">
@@ -179,7 +185,7 @@
                     </div>
                     <div class="flex items-center justify-between border-t border-slate-200 pt-4 text-base">
                         <span class="font-semibold text-slate-900">{{ t('Estimated total') }}</span>
-                        <span class="text-lg font-bold text-slate-900">{{ displayPrice(estimatedTotal) }}</span>
+                        <span class="text-lg font-bold text-slate-900">{{ estimatedTotal == null ? t('Unavailable') : displayPrice(estimatedTotal) }}</span>
                     </div>
                     <p v-if="minimumMessage && !canCheckout" class="text-sm text-rose-600">
                         {{ minimumMessage }}
@@ -207,15 +213,15 @@
                         </div>
                     </div>
                     <button
-                        :disabled="creatingIntent || !lines.length"
+                        :disabled="creatingIntent || !lines.length || !checkout_available"
                         class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#25D366]/30 bg-[#25D366]/10 px-5 text-sm font-bold text-[#128C49] transition hover:bg-[#25D366]/15"
-                        :class="{ 'cursor-not-allowed opacity-60': creatingIntent || !lines.length }"
+                        :class="{ 'cursor-not-allowed opacity-60': creatingIntent || !lines.length || !checkout_available }"
                         @click="sendCartViaWhatsApp"
                     >
                         {{ creatingIntent ? t('Preparing...') : t('Send cart via WhatsApp') }}
                     </button>
                     <p class="text-xs text-slate-500">
-                        {{ t("Delivery to Cote d'Ivoire includes clear customs notes and tracking updates after fulfillment.") }}
+                        {{ deliveryCopy }}
                     </p>
                     <div class="space-y-4 border-t border-slate-200 pt-4">
                         <PaymentBadges :label="t('Accepted payments')" />
@@ -232,7 +238,7 @@
                     <div class="min-w-0">
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Cart') }}</p>
                         <p class="text-sm font-semibold text-slate-900">{{ t(':count items', { count: itemCount }) }}</p>
-                        <p class="text-lg font-bold text-slate-900">{{ displayPrice(estimatedTotal) }}</p>
+                        <p class="text-lg font-bold text-slate-900">{{ estimatedTotal == null ? t('Unavailable') : displayPrice(estimatedTotal) }}</p>
                     </div>
                     <button
                         :disabled="!canCheckout"
@@ -251,10 +257,11 @@
 <script setup>
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
-// Helper to display price in selected currency
-const { formatCurrency, convertCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 function displayPrice(amount) {
-    return formatCurrency(convertCurrency(amount, 'USD', displayCurrency.value), displayCurrency.value)
+    if (amount == null) return t('Unavailable')
+    if (displayCurrency.value == null) return t('Choose your shopping market')
+    return formatCurrency(Number(amount ?? 0), displayCurrency.value)
 }
 
 import { Link, router, usePage } from '@inertiajs/vue3'
@@ -288,6 +295,12 @@ const props = defineProps({
     cartPromotions: {type: Array, default: () => []},
     user: {type: Object, default: null},
     minimum_cart_requirement: {type: Object, default: null},
+    free_shipping_threshold: { type: Number, default: 50 },
+    price_unavailable: { type: Boolean, default: false },
+    price_unavailable_reason: { type: String, default: null },
+    shipping_unavailable: { type: Boolean, default: false },
+    shipping_unavailable_reason: { type: String, default: null },
+    checkout_available: { type: Boolean, default: false },
 })
 
 const {t} = useTranslations()
@@ -300,10 +313,11 @@ const promoCountdown = (promo) => formatCountdown(promo?.end_at, now.value)
 const displayPromotions = computed(() =>
     props.appliedPromotions?.length ? props.appliedPromotions : props.cartPromotions
 )
-const estimatedTotal = computed(() => props.estimated_total || Math.max(0, props.subtotal - props.discount + props.shipping))
+const estimatedTotal = computed(() => props.currency == null ? null : props.estimated_total)
 const itemCount = computed(() => props.item_count || props.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0))
 const savingsTotal = computed(() => props.savings_total || 0)
 const qualifiesForGiveaway = computed(() => {
+  if (props.subtotal == null) return null
   const campaign = page.props.luckyDraw || null
   if (!campaign || !campaign.accepting_entries) return null
   const thresholdRaw = campaign.min_order_amount_usd ?? campaign.min_order_amount
@@ -312,6 +326,7 @@ const qualifiesForGiveaway = computed(() => {
   return campaign
 })
 const luckyDrawProgress = computed(() => {
+  if (props.subtotal == null) return null
   const campaign = page.props.luckyDraw || null
   if (!campaign || !campaign.accepting_entries) return null
   const thresholdRaw = campaign.min_order_amount_usd ?? campaign.min_order_amount
@@ -324,8 +339,7 @@ const luckyDrawProgress = computed(() => {
     percent: Math.min(100, Math.round((subtotal / threshold) * 100)),
   }
 })
-const { currentCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const displayCurrency = computed(() => page.props.market?.id ? props.currency : null)
 
 const couponCode = ref('')
 
@@ -364,6 +378,8 @@ const updateQty = (id, quantity) => {
 }
 
 const sendCartViaWhatsApp = async () => {
+    if (!props.checkout_available) return
+
     await startWhatsAppCheckout({
         mode: 'cart',
         channel: 'web',
@@ -402,11 +418,16 @@ const minimumMessage = computed(() => {
     }
     return null
 })
-const canCheckout = computed(() => (!minimumRequirement.value || minimumRequirement.value.passes) && props.lines.length > 0)
+const canCheckout = computed(() => props.checkout_available && (!minimumRequirement.value || minimumRequirement.value.passes) && props.lines.length > 0)
 
-const freeShippingThreshold = 50
-const freeShippingRemaining = computed(() => Math.max(0, freeShippingThreshold - props.subtotal))
-const freeShippingPercent = computed(() => Math.min(100, (props.subtotal / freeShippingThreshold) * 100))
+const freeShippingThreshold = computed(() => props.free_shipping_threshold)
+const deliveryCopy = computed(() => page.props.market?.id === 'uae'
+    ? t('Delivery details for the UAE are shown before checkout.')
+    : page.props.market?.id === 'ci'
+        ? t("Delivery to Cote d'Ivoire includes clear customs notes and tracking updates after fulfillment.")
+        : t('Choose your market to see local delivery details.'))
+const freeShippingRemaining = computed(() => props.subtotal == null || freeShippingThreshold.value == null ? 0 : Math.max(0, freeShippingThreshold.value - props.subtotal))
+const freeShippingPercent = computed(() => props.subtotal == null || !freeShippingThreshold.value ? 0 : Math.min(100, (props.subtotal / freeShippingThreshold.value) * 100))
 
 const { recentlyViewed } = useRecentlyViewed()
 

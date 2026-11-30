@@ -17,12 +17,15 @@ class CartResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $marketContext = app(\App\Services\Pricing\MarketPriceContext::class);
+        $market = $marketContext->market();
         $product = $this->product;
         $variant = $this->variant;
         $attributes = is_array($product?->attributes ?? null) ? $product->attributes : [];
         $variantTitle = $variant
             ? $this->resolveVariantDisplayTitle($variant, $variant->title, $product?->name)
             : null;
+        $marketPrice = $this->resource->marketPriceResult();
 
         return [
             'id' => $this['id'],
@@ -35,9 +38,14 @@ class CartResource extends JsonResource
             'slug' => $product?->slug,
             'name' => $product?->name,
             'variant' => $variantTitle ?: $variant?->sku,
-            'price' => $this->getSinglePrice(),
+            'price' => $marketPrice['price'],
+            'price_unavailable' => $marketPrice['price'] === null,
+            'price_unavailable_reason' => $marketPrice['reason'],
             'compare_at_price' => $variant?->compare_at_price !== null ? (float) $variant->compare_at_price : null,
-            'currency' => $variant?->currency ?? $product?->currency ?? 'USD',
+            'currency' => $market !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+                : null,
+            'market' => $market,
             'media' => $product?->images?->sortBy('position')->pluck('url')->values()->all() ?? [],
             'sku' => $variant?->sku,
             'cj_pid' => $attributes['cj_pid'] ?? null,

@@ -103,7 +103,9 @@ class PromotionController extends Controller
         return Inertia::render('Promotions/PromotedProducts', [
             'products' => $products,
             'promotions' => $displayPromotions,
-            'currency' => 'USD',
+            'currency' => ($market = app(\App\Services\Pricing\MarketPriceContext::class)->market()) !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
+                : null,
         ]);
     }
 

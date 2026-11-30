@@ -63,7 +63,7 @@ class ProductTest extends TestCase
             'stock_on_hand' => 3,
         ]);
 
-        $response = $this->getJson('/api/mobile/v1/products');
+        $response = $this->getJson('/api/mobile/v1/products?country=CI');
 
         $response->assertOk()
             ->assertJsonPath('data.0.primary_image', null)
@@ -75,7 +75,7 @@ class ProductTest extends TestCase
             ->assertJsonPath('data.0.is_low_stock', true)
             ->assertJsonPath('data.0.has_discount', true)
             ->assertJsonPath('data.0.discount_percent', 20)
-            ->assertJsonPath('data.0.savings_amount', 20)
+            ->assertJsonPath('data.0.savings_amount', 12000)
             ->assertJsonPath('data.0.delivery.lead_time_days', 6)
             ->assertJsonPath('data.0.delivery.label', 'Ships in 6 days');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\CartItemPriceUnavailable;
 use App\Domain\Products\Models\ProductVariant;
 use App\Domain\Products\Services\PricingService;
 use Illuminate\Database\Eloquent\Model;
@@ -32,10 +33,25 @@ class CartItem extends Model
         // For the UAE market it computes a price WITHOUT the CI external
         // shipping component and NEVER silently falls back to the CI price.
         $marketContext = app(\App\Services\Pricing\MarketPriceContext::class);
-        if ($marketContext->isUae() && $this->product !== null) {
-            return $this->variant !== null
-                ? $marketContext->priceForVariant($this->variant, $this->product)
-                : $marketContext->priceForProduct($this->product);
+        $market = $marketContext->market();
+        if ($market === null) {
+            throw new CartItemPriceUnavailable('A shopping market must be selected before pricing this cart item.');
+        }
+        if ($marketContext->isUae()) {
+            if ($this->product === null) {
+                throw new CartItemPriceUnavailable('The product for this cart item is unavailable.');
+            }
+
+            try {
+                return $this->variant !== null
+                    ? $marketContext->priceForVariant($this->variant, $this->product)
+                    : $marketContext->priceForProduct($this->product);
+            } catch (\Throwable $exception) {
+                throw new CartItemPriceUnavailable(
+                    'The UAE price for this cart item is unavailable: '.$exception->getMessage(),
+                    $exception
+                );
+            }
         }
 
         // Try variant price first
@@ -59,12 +75,10 @@ class CartItem extends Model
             }
         }
         
-        // Final fallback to prevent $0 pricing
+        // Never substitute a made-up amount when stored and cost-based prices
+        // are absent. Callers that build totals must fail closed.
         if ($price <= 0) {
-            $price = 9.99; // Default minimum price
-            
-            // Log this issue for debugging
-            \Log::warning('Cart item with $0 price - using fallback', [
+            \Log::warning('Cart item price is unavailable', [
                 'cart_item_id' => $this->id,
                 'product_id' => $this->product_id,
                 'variant_id' => $this->variant_id,
@@ -72,11 +86,66 @@ class CartItem extends Model
                 'product_selling_price' => $this?->product?->selling_price,
                 'variant_cost_price' => $this?->variant?->cost_price,
                 'product_cost_price' => $this?->product?->cost_price,
-                'fallback_price' => $price,
             ]);
+
+            throw new CartItemPriceUnavailable('No valid CI price is available for this cart item.');
         }
         
         return $price;
+    }
+
+    public function getDisplayPrice(): float
+    {
+        $market = app(\App\Services\Pricing\MarketPriceContext::class)->market();
+
+        if ($market === null) {
+            throw new CartItemPriceUnavailable('A shopping market must be selected before displaying this cart item price.');
+        }
+
+        $converted = app(\App\Services\Currency\MarketMoneyService::class)
+            ->tryConvertFromUsd($this->getSinglePrice(), $market);
+
+        if ($converted === null) {
+            throw new CartItemPriceUnavailable('The market currency conversion for this cart item is unavailable.');
+        }
+
+        return $converted;
+    }
+
+    /** @return array{price:?float,reason:?string} */
+    public function marketPriceResult(): array
+    {
+        $context = app(\App\Services\Pricing\MarketPriceContext::class);
+        $market = $context->market();
+
+        if ($market === null) {
+            return ['price' => null, 'reason' => 'market_required'];
+        }
+
+        if ($context->isUae()) {
+            if ($this->product === null) {
+                return ['price' => null, 'reason' => 'product_unavailable'];
+            }
+
+            $price = $this->variant !== null
+                ? $context->tryPriceForVariant($this->variant, $this->product)
+                : $context->tryPriceForProduct($this->product);
+
+            if ($price !== null && app(\App\Services\Currency\MarketMoneyService::class)
+                ->tryConvertFromUsd($price, $market) === null) {
+                return ['price' => null, 'reason' => 'market_fx_unconfigured'];
+            }
+
+            return $price === null
+                ? ['price' => null, 'reason' => 'market_price_unavailable']
+                : ['price' => $price, 'reason' => null];
+        }
+
+        try {
+            return ['price' => $this->getSinglePrice(), 'reason' => null];
+        } catch (CartItemPriceUnavailable) {
+            return ['price' => null, 'reason' => 'market_price_unavailable'];
+        }
     }
 
 

@@ -293,6 +293,53 @@ return [
             'timeout' => 300,
             'nice' => 0,
         ],
+        // Campaign / broadcast / manual notifications. Stale ones are skipped
+        // by App\Support\Queue\ExpiresWhenStale (config/queue_hygiene.php).
+        'supervisor-notifications' => [
+            'connection' => 'redis',
+            'queue' => ['notifications'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => (int) env('HORIZON_NOTIFICATIONS_MAX_PROCESSES', 2),
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 192,
+            'tries' => 3,
+            'timeout' => 600,
+            'nice' => 0,
+        ],
+        // Product SEO generation calls the DeepSeek API once per product, so it
+        // runs slowly and at low priority to cap API spend and CPU.
+        'supervisor-seo' => [
+            'connection' => 'redis',
+            'queue' => ['seo'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => (int) env('HORIZON_SEO_MAX_PROCESSES', 1),
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 192,
+            'tries' => 1,
+            'timeout' => 300,
+            'nice' => 10,
+        ],
+        // CJ catalog maintenance: media + variant re-syncs and the daily
+        // trending import. These queues previously had no worker at all.
+        'supervisor-catalog-sync' => [
+            'connection' => 'redis',
+            'queue' => ['variants', 'media', 'cj-daily'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => (int) env('HORIZON_CATALOG_SYNC_MAX_PROCESSES', 2),
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 3,
+            // Must stay below queue.connections.redis.retry_after (1200s) or a
+            // slow job is handed to a second worker while still running.
+            'timeout' => 1140,
+            'nice' => 5,
+        ],
     ],
 
     'environments' => [

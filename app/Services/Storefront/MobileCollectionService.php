@@ -7,6 +7,8 @@ namespace App\Services\Storefront;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StorefrontCollection;
+use App\Services\Pricing\MarketPriceContext;
+use App\Services\Storefront\MarketPricedListService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -65,6 +67,16 @@ class MobileCollectionService
 
         $this->applyFilters($query, $filters);
         $this->applySort($query, Arr::get($filters, 'sort'));
+
+        $min = $this->normalizeNumeric(Arr::get($filters, 'min_price'));
+        $max = $this->normalizeNumeric(Arr::get($filters, 'max_price'));
+        $sort = Arr::get($filters, 'sort');
+        $priceFilterActive = $min !== null || $max !== null;
+        $priceSortActive = in_array($sort, ['price_asc', 'price_desc'], true);
+
+        if (app(MarketPriceContext::class)->isUae() && ($priceFilterActive || $priceSortActive)) {
+            return app(MarketPricedListService::class)->paginate($query, $min, $max, (string) ($sort ?? 'newest'), $perPage, $page);
+        }
 
         return $this->paginateQuery($query, $perPage, $page);
     }
@@ -317,10 +329,12 @@ class MobileCollectionService
 
     private function applyFilters(Builder $query, array $filters): void
     {
-        $query->priceRange(
-            $this->normalizeNumeric(Arr::get($filters, 'min_price')),
-            $this->normalizeNumeric(Arr::get($filters, 'max_price'))
-        );
+        if (! app(MarketPriceContext::class)->isUae()) {
+            $query->priceRange(
+                $this->normalizeNumeric(Arr::get($filters, 'min_price')),
+                $this->normalizeNumeric(Arr::get($filters, 'max_price'))
+            );
+        }
 
         $inStock = Arr::get($filters, 'in_stock');
         if ($inStock === true || $inStock === 1 || $inStock === '1' || $inStock === 'true') {
@@ -366,6 +380,13 @@ class MobileCollectionService
         $sort = is_string($sort) ? trim($sort) : null;
 
         $query->reorder();
+
+        if (app(MarketPriceContext::class)->isUae() && in_array($sort, ['price_asc', 'price_desc'], true)) {
+            // UAE price sort delegated to MarketPricedListService.
+            $query->latest();
+
+            return;
+        }
 
         match ($sort) {
             'price_asc' => $query

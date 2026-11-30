@@ -73,8 +73,12 @@ class UserPreferenceController extends Controller
      */
     public function updateLanguage(Request $request): JsonResponse|RedirectResponse|Response
     {
+        $availableLanguages = $this->preferenceService->getAvailableLanguages();
+        if ((\App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] ?? null) === \App\Support\StorefrontMarket::UAE) {
+            $availableLanguages = ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : []);
+        }
         $validated = $request->validate([
-            'language' => ['required', 'string', 'in:' . implode(',', array_keys($this->preferenceService->getAvailableLanguages()))]
+            'language' => ['required', 'string', 'in:' . implode(',', array_keys($availableLanguages))]
         ]);
 
         try {
@@ -99,9 +103,13 @@ class UserPreferenceController extends Controller
      */
     public function update(Request $request): JsonResponse|RedirectResponse|Response
     {
+        $availableLanguages = $this->preferenceService->getAvailableLanguages();
+        if ((\App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] ?? null) === \App\Support\StorefrontMarket::UAE) {
+            $availableLanguages = ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : []);
+        }
         $validated = $request->validate([
             'currency' => ['sometimes', 'string', 'in:' . implode(',', $this->preferenceService->getAvailableCurrencies())],
-            'language' => ['sometimes', 'string', 'in:' . implode(',', array_keys($this->preferenceService->getAvailableLanguages()))]
+            'language' => ['sometimes', 'string', 'in:' . implode(',', array_keys($availableLanguages))]
         ]);
 
         try {

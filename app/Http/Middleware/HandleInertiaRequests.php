@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Resources\User\CartResource;
 use App\Models\Cart;
 use App\Services\User\UserPreferenceService;
+use App\Support\MarketAuthDebug;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use App\Http\Controllers\Storefront\Concerns\FormatsCategories;
@@ -59,9 +60,56 @@ class HandleInertiaRequests extends Middleware
 //            ->first();
 
         $cart_items = isset($cart) ? $cart->items : collect([]);
+        $cartModelsById = $cart_items->keyBy('id');
         $cart_quantities = isset($cart) ? $cart->items->sum('quantity') : 0;
         $cart_items = (CartResource::collection($cart_items))->jsonSerialize();
-        $cartSubtotal = isset($cart) ? $cart->subTotal() : 0;
+        $marketState = \App\Support\StorefrontMarket::resolveStorefrontState($request);
+        $unavailableCartLine = $cart?->items?->first(
+            fn (\App\Models\CartItem $item): bool => $item->marketPriceResult()['price'] === null
+        );
+        $cartSubtotal = ! isset($cart)
+            ? 0
+            : ($unavailableCartLine === null ? $cart->subTotal() : null);
+        MarketAuthDebug::log('inertia_page', $request, [
+            'path' => '/'.ltrim($request->path(), '/'),
+            'authenticated' => $authUser !== null,
+            'user_id' => $authUser?->getAuthIdentifier(),
+            'market' => $marketState['market'],
+            'currency' => $marketState['currency'],
+            'selection_required' => $marketState['selection_required'],
+            'host' => $request->getHost(),
+            'scheme' => $request->getScheme(),
+        ]);
+        $storefrontMarket = $marketState['market'];
+        $marketMoney = app(\App\Services\Currency\MarketMoneyService::class);
+        $cartCurrency = $storefrontMarket !== null ? $marketMoney->currencyForMarket($storefrontMarket) : null;
+        $cart_items = collect($cart_items)->map(function (array $line) use ($marketMoney, $storefrontMarket, $cartCurrency, $cartModelsById): array {
+            if ($storefrontMarket === null) {
+                $line['price'] = null;
+                $line['compare_at_price'] = null;
+                $line['currency'] = null;
+                return $line;
+            }
+            $cartItem = $cartModelsById->get($line['id'] ?? null);
+            $priceResult = $cartItem?->marketPriceResult();
+            $line['price'] = $priceResult !== null
+                ? ($priceResult['price'] !== null ? $marketMoney->tryConvertFromUsd($priceResult['price'], $storefrontMarket) : null)
+                : $marketMoney->tryConvertFromUsd((float) ($line['price'] ?? 0), $storefrontMarket);
+            $line['price_unavailable'] = $line['price'] === null;
+            $line['price_unavailable_reason'] = $line['price'] === null
+                ? ($priceResult['reason'] ?? 'market_fx_unconfigured')
+                : null;
+            if (isset($line['compare_at_price'])) {
+                $line['compare_at_price'] = $line['price'] !== null
+                    ? $marketMoney->tryConvertFromUsd((float) $line['compare_at_price'], $storefrontMarket)
+                    : null;
+            }
+            $line['currency'] = $cartCurrency;
+            return $line;
+        })->all();
+        $cartSubtotal = $storefrontMarket !== null && $cartSubtotal !== null
+            ? $marketMoney->tryConvertFromUsd((float) $cartSubtotal, $storefrontMarket)
+            : null;
         // Legacy session-cart logic kept for reference only.
         // The canonical cart source is the Cart model + CartResource above.
         // If you reintroduce session carts, update both totals + line serialization.
@@ -76,6 +124,15 @@ class HandleInertiaRequests extends Middleware
             ? SiteSetting::query()->first()
             : null;
         $userPreferences = $this->preferenceService->getPreferences();
+        $userPreferences['currency'] = $marketState['currency'];
+        $uaeLocales = is_file(resource_path('lang/ar.json')) ? ['en', 'ar'] : ['en'];
+        if (($marketState['market'] ?? null) === 'uae'
+            && ! in_array(($customer?->preferred_language ?? $customer?->locale ?? $request->session()->get('locale')), $uaeLocales, true)) {
+            $userPreferences['language'] = 'en';
+        }
+        if (($marketState['market'] ?? null) === 'uae') {
+            $userPreferences['available_languages'] = $uaeLocales;
+        }
         $locale = (string) ($userPreferences['language'] ?? app()->getLocale());
         App::setLocale($locale);
         
@@ -133,6 +190,7 @@ class HandleInertiaRequests extends Middleware
                 'lines' => $cart_items,
                 'count' => $cart_quantities,
                 'subtotal' => $cartSubtotal,
+                'currency' => $cartCurrency,
             ],
             'wishlist' => [
                 'count' => count($request->session()->get('wishlist', [])),
@@ -148,20 +206,32 @@ class HandleInertiaRequests extends Middleware
             // Market-aware pricing (Phase 1 — UAE): current storefront market
             // for display purposes only. Checkout always re-derives the market
             // from the authoritative shipping destination country.
-            'market' => [
-                'country' => \App\Support\StorefrontMarket::resolveCountry($request),
-                'id' => \App\Support\StorefrontMarket::currentMarket($request),
-                'label' => (string) config('markets.markets.'.\App\Support\StorefrontMarket::currentMarket($request).'.label'),
-                'options' => collect((array) config('markets.markets', []))
+            'market' => function () use ($request): array {
+                $state = \App\Support\StorefrontMarket::resolveStorefrontState($request);
+
+                return [
+                'country' => $state['country'],
+                'id' => $state['market'],
+                'currency' => $state['currency'],
+                'source' => $state['source'],
+                'selection_required' => $state['selection_required'],
+                'label' => $state['market'] !== null
+                    ? (string) config('markets.markets.'.$state['market'].'.label')
+                    : null,
+                'options' => collect(\App\Support\StorefrontMarket::availableMarketDefinitions())
                     ->map(fn (array $m, string $key) => [
                         'id' => $key,
                         'label' => $m['label'] ?? $key,
                         'country' => $m['countries'][0] ?? strtoupper($key),
+                        'currency' => $m['currency'] ?? null,
                     ])
                     ->values()
                     ->all(),
-            ],
-            'availableLocales' => $this->preferenceService->getAvailableLanguages(),
+                ];
+            },
+            'availableLocales' => ($marketState['market'] ?? null) === 'uae'
+                ? ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : [])
+                : $this->preferenceService->getAvailableLanguages(),
             'user_preferences' => $userPreferences,
             'translations' => $translations,
             'supportChatRealtime' => $supportChatRealtime,

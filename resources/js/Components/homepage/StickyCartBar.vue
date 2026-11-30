@@ -35,16 +35,17 @@
 import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
-import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
 const { t } = useTranslations()
 const page = usePage()
-const { currentCurrency, convertCurrency, formatCurrency } = useUserPreferences()
+const formatAmount = (amount, currency) => new Intl.NumberFormat(currency === 'XOF' ? 'fr-FR' : 'en-AE', {
+  style: 'currency', currency, maximumFractionDigits: currency === 'XOF' ? 0 : 2,
+}).format(Number(amount ?? 0))
 
 const cartSummary = computed(() => page.props.cart ?? { lines: [], count: 0, subtotal: 0 })
 const cartCount = computed(() => Number(cartSummary.value.count ?? 0))
 const cartSubtotal = computed(() => Number(cartSummary.value.subtotal ?? 0))
-const formattedSubtotal = computed(() =>
-  formatCurrency(convertCurrency(cartSubtotal.value, 'USD', currentCurrency.value || 'USD'), currentCurrency.value || 'USD')
-)
+const formattedSubtotal = computed(() => cartSummary.value.currency
+  ? formatAmount(cartSubtotal.value, cartSummary.value.currency)
+  : t('Choose your shopping market'))
 </script>

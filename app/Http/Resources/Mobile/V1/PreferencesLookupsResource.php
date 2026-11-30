@@ -18,6 +18,7 @@ class PreferencesLookupsResource extends \App\Http\Resources\Storefront\JsonReso
         return [
             'countries' => $data['countries'] ?? [],
             'currencies' => $data['currencies'] ?? [],
+            'markets' => $data['markets'] ?? [],
             'sizes' => $data['sizes'] ?? [],
             'languages' => $data['languages'] ?? [],
             'currency_rates' => $data['currency_rates'] ?? [],

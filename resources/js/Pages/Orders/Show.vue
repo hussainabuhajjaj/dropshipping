@@ -187,7 +187,7 @@ const props = defineProps({
 
 const page = usePage()
 const { t, locale } = useTranslations()
-const { formatCurrency, convertCurrency } = useUserPreferences()
+const { formatCurrency } = useUserPreferences()
 const reviewNotice = ref(page.props.flash?.review_notice ?? '')
 const reviewNoticeItemId = ref(null)
 const returnNotice = ref(page.props.flash?.return_notice ?? '')
@@ -259,7 +259,7 @@ const formatDate = (value) => {
 
 const formatMoney = (value, currency = 'XOF') => {
   const number = Number(value ?? 0)
-  return formatCurrency(convertCurrency(number, currency, 'XOF'), 'XOF')
+  return formatCurrency(number, currency)
 }
 
 const getItemStatusClass = (status) => {

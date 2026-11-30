@@ -228,7 +228,7 @@ class WooCommerceSyncServiceTest extends TestCase
         ]);
     }
 
-    public function test_import_product_preserves_woocommerce_currency_and_does_not_treat_sale_price_as_cost(): void
+    public function test_import_product_normalizes_1688_price_to_usd_and_quarantines_it_for_review(): void
     {
         Http::fake([
             'test-store.com/wp-json/wc/v3/products/321' => Http::response([
@@ -241,6 +241,7 @@ class WooCommerceSyncServiceTest extends TestCase
                 'price' => '12000',
                 'regular_price' => '15000',
                 'sale_price' => '12000',
+                'currency' => 'JPY',
                 'manage_stock' => true,
                 'stock_quantity' => 7,
                 'images' => [],
@@ -258,20 +259,23 @@ class WooCommerceSyncServiceTest extends TestCase
 
         $this->assertDatabaseHas('products', [
             'code' => 'BAG-321',
-            'selling_price' => 12000,
+            'selling_price' => 1785.60,
             'cost_price' => null,
-            'currency' => 'CNY',
+            'currency' => 'USD',
             'supplier_currency' => 'CNY',
+            'supplier_type' => 'woocommerce',
+            'is_active' => false,
+            'import_quality_status' => 'needs_review',
             'source_url' => 'https://detail.1688.com/offer/952095514123.html',
             'supplier_product_url' => 'https://detail.1688.com/offer/952095514123.html',
         ]);
 
         $this->assertDatabaseHas('product_variants', [
             'sku' => 'BAG-321',
-            'price' => 12000,
-            'compare_at_price' => 15000,
+            'price' => 1785.60,
+            'compare_at_price' => 2232.00,
             'cost_price' => null,
-            'currency' => 'CNY',
+            'currency' => 'USD',
             'supplier_currency' => 'CNY',
         ]);
     }
@@ -310,7 +314,9 @@ class WooCommerceSyncServiceTest extends TestCase
         $this->assertDatabaseHas('products', [
             'code' => 'BAG-4892',
             'name' => 'Portable Insulated Lunch Bag for Students and Office',
-            'currency' => 'CNY',
+            'currency' => 'USD',
+            'supplier_currency' => 'CNY',
+            'import_quality_status' => 'needs_review',
         ]);
 
         $product = \App\Domain\Products\Models\Product::query()->where('code', 'BAG-4892')->firstOrFail();

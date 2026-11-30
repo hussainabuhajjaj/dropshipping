@@ -37,7 +37,7 @@
                     <span v-if="promoCountdown" class="ml-1">· {{ t('Ends in') }} {{ promoCountdown }}</span>
                 </p>
                 <p class="text-[0.72rem] text-slate-500">
-                    {{ t('Unit price: :amount', {amount: displayUnitPrice}) }}
+                    {{ line.price_unavailable ? t('Price unavailable in this market') : t('Unit price: :amount', {amount: displayUnitPrice}) }}
                 </p>
             </div>
         </div>
@@ -72,7 +72,7 @@
                     {{ displayCompareAtLine }}
                 </div>
                 <div class="text-base font-black tracking-[-0.02em] text-slate-900">
-                    {{ displayTotalPrice }}
+                    {{ line.price_unavailable ? t('Unavailable') : displayTotalPrice }}
                 </div>
                 </div>
             </div>
@@ -94,34 +94,37 @@ const props = defineProps({
 
 defineEmits(['remove', 'update'])
 
-const { currentCurrency, formatCurrency, convertCurrency } = useUserPreferences()
-const displayCurrency = computed(() => currentCurrency.value || props.currency)
+const { formatCurrency } = useUserPreferences()
+const displayCurrency = computed(() => props.currency)
 
 const displayUnitPrice = computed(() =>
-    formatCurrency(
-        convertCurrency(Number(props.line.price ?? 0), 'USD', displayCurrency.value),
+    props.line.price_unavailable ? t('Unavailable') : displayCurrency.value == null ? t('Choose your shopping market') : formatCurrency(
+        Number(props.line.price ?? 0),
         displayCurrency.value
     )
 )
 const displayPrice = (amount) =>
-    formatCurrency(
-        convertCurrency(Number(amount ?? 0), 'USD', displayCurrency.value),
+    displayCurrency.value == null ? t('Choose your shopping market') : formatCurrency(
+        Number(amount ?? 0),
         displayCurrency.value
     )
 
 const displayTotalPrice = computed(() => {
+    if (props.line.price_unavailable) return t('Unavailable')
+    if (displayCurrency.value == null) return t('Choose your shopping market')
     return formatCurrency(
-        convertCurrency(Number((props.line.price ?? 0) * (props.line.quantity ?? 1)), 'USD', displayCurrency.value),
+        Number((props.line.price ?? 0) * (props.line.quantity ?? 1)),
         displayCurrency.value
     )
 })
-const displayCompareAtLine = computed(() =>
+const displayCompareAtLine = computed(() => displayCurrency.value == null ? '' :
     formatCurrency(
-        convertCurrency(Number((props.line.compare_at_price ?? 0) * (props.line.quantity ?? 1)), 'USD', displayCurrency.value),
+        Number((props.line.compare_at_price ?? 0) * (props.line.quantity ?? 1)),
         displayCurrency.value
     )
 )
 const lineSavings = computed(() => {
+    if (props.line.price_unavailable) return 0
     const compareAt = Number(props.line.compare_at_price ?? 0)
     const price = Number(props.line.price ?? 0)
     const quantity = Number(props.line.quantity ?? 1)

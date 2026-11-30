@@ -33,7 +33,7 @@ class ApiSetLocale
 
         $response = $next($request);
 
-        $customer = $request->user('customer');
+        $customer = $request->hasSession() ? $request->user('customer') : null;
         if ($customer && (! $customer->locale || $customer->locale !== $locale)) {
             $customer->forceFill(['locale' => $locale])->save();
         }

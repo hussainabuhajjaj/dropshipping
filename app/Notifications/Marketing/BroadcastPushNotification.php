@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications\Marketing;
 
+use App\Support\Queue\ExpiresWhenStale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +13,7 @@ use YieldStudio\LaravelExpoNotifier\ExpoNotificationsChannel;
 
 class BroadcastPushNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use ExpiresWhenStale, Queueable;
 
     public function __construct(
         private readonly string $title,
@@ -22,6 +23,7 @@ class BroadcastPushNotification extends Notification implements ShouldQueue
         private readonly string $channelId = 'default'
     ) {
         $this->onQueue('notifications');
+        $this->stampQueuedAt();
     }
 
     public function via(object $notifiable): array

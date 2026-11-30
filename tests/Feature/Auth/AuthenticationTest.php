@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\Customer;
+use App\Http\Middleware\TrackStorefrontVisit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -34,6 +35,47 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated('customer');
         $response->assertRedirect(route('account.index', absolute: false));
+    }
+
+    public function test_guest_checkout_sets_checkout_as_the_intended_login_destination(): void
+    {
+        $this->withoutMiddleware(TrackStorefrontVisit::class);
+
+        $this->get('/checkout')->assertRedirect(route('login'));
+
+        $this->assertSame(route('checkout.index'), session('url.intended'));
+    }
+
+    public function test_successful_login_returns_guest_to_checkout(): void
+    {
+        $this->withoutMiddleware(TrackStorefrontVisit::class);
+
+        $customer = Customer::create([
+            'first_name' => 'Checkout',
+            'email' => 'checkout-return@example.com',
+            'password' => Hash::make('password'),
+            'address_line1' => '',
+        ]);
+
+        $this->get('/checkout');
+        $response = $this->post('/login', [
+            'email' => $customer->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated('customer');
+        $response->assertRedirect(route('checkout.index'));
+    }
+
+    public function test_authenticated_checkout_redirects_to_the_payment_page(): void
+    {
+        $this->withoutMiddleware(TrackStorefrontVisit::class);
+
+        $customer = Customer::factory()->create();
+
+        $this->actingAs($customer, 'customer')
+            ->get('/checkout')
+            ->assertRedirect(route('pay.index', ['type' => 'cart']));
     }
 
     public function test_customers_can_not_authenticate_with_invalid_password(): void

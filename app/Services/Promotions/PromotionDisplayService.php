@@ -103,6 +103,12 @@ class PromotionDisplayService
         $intent = $promo->promotion_intent ?? 'other';
         $badge = $this->badgeText($intent, $promo);
         $applyHint = $this->applyHint($intent, $hasConditions, $isSitewide);
+        $market = app(\App\Services\Pricing\MarketPriceContext::class)->market();
+        $money = app(\App\Services\Currency\MarketMoneyService::class);
+        $promotionCurrency = $market !== null ? $money->currencyForMarket($market) : null;
+        $promotionValue = $promo->value_type === 'fixed'
+            ? ($market !== null ? $money->convertFromUsd((float) $promo->value, $market) : null)
+            : $promo->value;
 
         return [
             'id' => $promo->id,
@@ -110,7 +116,8 @@ class PromotionDisplayService
             'description' => $promo->localizedValue('description', $locale),
             'type' => $promo->type,
             'value_type' => $promo->value_type,
-            'value' => $promo->value,
+            'value' => $promotionValue,
+            'value_currency' => $promo->value_type === 'fixed' ? $promotionCurrency : null,
             'start_at' => $promo->start_at,
             'end_at' => $promo->end_at,
             'priority' => $promo->priority,

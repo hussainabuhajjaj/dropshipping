@@ -97,15 +97,14 @@ class MarketPricingUaeTest extends TestCase
         $this->assertNotSame((float) $product->selling_price, $uae);
     }
 
-    public function test_unknown_country_keeps_existing_single_market_behavior(): void
+    public function test_unknown_country_cannot_resolve_a_market_price(): void
     {
         $product = $this->product();
 
-        $resolved = $this->resolver()->resolve($product, null, 'FR');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported browsing country: FR.');
 
-        // Unknown countries keep the legacy stored-price behavior byte-for-byte.
-        $this->assertSame('ci', $resolved['market']);
-        $this->assertSame(26.10, $resolved['price']);
+        $this->resolver()->resolve($product, null, 'FR');
     }
 
     public function test_uae_price_fails_explicitly_when_cost_missing(): void
@@ -274,7 +273,7 @@ class MarketPricingUaeTest extends TestCase
     {
         $this->assertSame('uae', StorefrontMarket::marketForCountry('AE'));
         $this->assertSame('ci', StorefrontMarket::marketForCountry('CI'));
-        $this->assertSame('ci', StorefrontMarket::marketForCountry(null));
+        $this->assertNull(StorefrontMarket::marketForCountry(null));
         $this->assertTrue(StorefrontMarket::isUaeCountry('ae'));
         $this->assertFalse(StorefrontMarket::isUaeCountry('CI'));
 

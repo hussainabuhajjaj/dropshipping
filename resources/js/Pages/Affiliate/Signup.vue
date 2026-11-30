@@ -95,7 +95,7 @@
 
           <p class="mt-6 text-center text-sm text-gray-500">
             Already have an account?
-            <a :href="route('filament.affiliate.auth.login')" class="font-medium text-blue-600 hover:underline">Sign in</a>
+            <a :href="affiliateLoginUrl" class="font-medium text-blue-600 hover:underline">Sign in</a>
           </p>
         </div>
       </div>
@@ -115,6 +115,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue'
 const props = defineProps({
   minWithdrawal: { type: Number, default: 50 },
   defaultCommissionRate: { type: Number, default: 10 },
+  affiliateLoginUrl: { type: String, required: true },
 })
 
 const form = useForm({

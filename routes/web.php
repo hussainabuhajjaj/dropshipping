@@ -13,7 +13,6 @@ use App\Http\Controllers\Storefront\ProductController;
 use App\Http\Controllers\Storefront\CategoryController;
 use App\Http\Controllers\Storefront\CartController;
 use App\Http\Controllers\Storefront\CheckoutController;
-use App\Http\Controllers\Storefront\ExpressCheckoutController;
 use App\Http\Controllers\Storefront\TrackingPageController;
 use App\Http\Controllers\Storefront\OrderController;
 use App\Http\Controllers\Storefront\AccountController;
@@ -161,11 +160,18 @@ Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('ca
 Route::post('/cart/abandon', [CartController::class, 'abandon'])->name('cart.abandon');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout', fn () => response()->json([
+    'status' => false,
+    'message' => 'Use the authoritative checkout payment flow to place your order.',
+], 410))->name('checkout.store');
 Route::post('/checkout/apply-gift-card', [CheckoutController::class, 'applyGiftCard'])->name('checkout.apply-gift-card');
 Route::post('/checkout/remove-gift-card', [CheckoutController::class, 'removeGiftCard'])->name('checkout.remove-gift-card');
-Route::post('/express-checkout/payment-intent', [ExpressCheckoutController::class, 'createPaymentIntent'])->name('express-checkout.payment-intent');
-Route::post('/express-checkout/complete', [ExpressCheckoutController::class, 'complete'])->name('express-checkout.complete');
+Route::post('/express-checkout/payment-intent', fn () => response()->json([
+    'error' => 'Express checkout is unavailable; use the authoritative checkout payment flow.',
+], 410))->name('express-checkout.payment-intent');
+Route::post('/express-checkout/complete', fn () => response()->json([
+    'error' => 'Express checkout is unavailable; use the authoritative checkout payment flow.',
+], 410))->name('express-checkout.complete');
 Route::get('/payments/paystack/callback', PaystackCallbackController::class)->name('payments.paystack.callback');
 Route::get('/orders/confirmation/{number}', [CheckoutController::class, 'confirmation'])->name('orders.confirmation');
 Route::get('/orders/track', TrackingPageController::class)->name('orders.track');
@@ -358,10 +364,17 @@ Route::post('/aliexpress/oauth/refresh', [AliExpressOAuthController::class, 'ref
 
 Route::prefix('pay/{type}')->name('pay.')->group(function () {
     Route::get('/', [PaymentController::class, 'index'])->name('index');
-    Route::post('/checkout', [PaymentController::class, 'checkout'])->name('checkout');
+    Route::post('/checkout', fn () => response()->json([
+        'status' => false,
+        'message' => 'Use the authoritative checkout payment flow to place your order.',
+    ], 410))->name('checkout');
+    Route::post('/quote', [PaymentController::class, 'quote'])->middleware('throttle:30,1')->name('quote');
     Route::get('/redirect', [PaymentController::class, 'redirect'])->name('redirect');
     Route::get('/{id}', [PaymentController::class, 'index'])->whereNumber('id')->name('index.with-id');
-    Route::post('/{id}/checkout', [PaymentController::class, 'checkout'])->whereNumber('id')->name('checkout.with-id');
+    Route::post('/{id}/checkout', fn () => response()->json([
+        'status' => false,
+        'message' => 'Use the authoritative checkout payment flow to place your order.',
+    ], 410))->whereNumber('id')->name('checkout.with-id');
     Route::get('/{id}/redirect', [PaymentController::class, 'redirect'])->whereNumber('id')->name('redirect.with-id');
 });
 
@@ -375,6 +388,12 @@ Route::middleware(['throttle:30,1'])->prefix('paystack')->name('paystack.')->gro
 // Paystack callback route (GET only - for user redirect after payment)
 Route::get('/paystack/callback', [App\Http\Controllers\Payments\PaystackCallbackController::class, '__invoke'])
     ->name('paystack.callback');
+
+Route::get('/stripe/checkout/success', [App\Http\Controllers\Payments\StripeCheckoutController::class, 'success'])
+    ->name('stripe.checkout.success');
+Route::post('/stripe/webhook', [App\Http\Controllers\Payments\StripeCheckoutController::class, 'webhook'])
+    ->middleware('throttle:30,1')
+    ->name('stripe.webhook');
 
 // Paystack webhook route (POST only - for Paystack server notifications)
 Route::post('/paystack/webhook', [App\Http\Controllers\Webhooks\PaystackWebhookController::class, '__invoke'])
@@ -394,6 +413,8 @@ Route::post('/currency', [UserPreferenceController::class, 'updateCurrency'])->n
 Route::post('/language', [UserPreferenceController::class, 'updateLanguage'])->name('language.set');
 // Storefront market selector (Phase 1 — UAE). Display preference only; the
 // checkout shipping country always overrides it for order correctness.
+Route::get('/market/select', [App\Http\Controllers\Storefront\MarketController::class, 'selection'])
+    ->name('market.selection');
 Route::post('/market/{country}', [App\Http\Controllers\Storefront\MarketController::class, 'update'])
     ->where('country', '[A-Za-z]{2}')
     ->name('market.set');
@@ -414,7 +435,9 @@ Route::get('/download/apk', [App\Http\Controllers\Storefront\DownloadController:
 Route::get('/api/app/latest', [App\Http\Controllers\Storefront\DownloadController::class, 'latestApkInfo'])->name('api.app.latest');
 
 // Affiliate routes
-Route::middleware('guest')->group(function () {
+Route::get('/affiliate-program', [AffiliateController::class, 'program'])->name('affiliate.program');
+
+Route::middleware('guest:web')->group(function () {
     Route::get('/affiliate/signup', [AffiliateController::class, 'signupForm'])->name('affiliate.signup');
     Route::post('/affiliate/signup', [AffiliateController::class, 'signup'])->name('affiliate.signup.store');
 });

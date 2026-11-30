@@ -133,7 +133,9 @@ class QuickShopController extends Controller
             'lane' => $lane,
             'lanes' => array_values($lanes),
             'products' => $products,
-            'currency' => 'USD',
+            'currency' => \App\Support\StorefrontMarket::resolveStorefrontState(request())['market'] !== null
+                ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket(app(\App\Services\Pricing\MarketPriceContext::class)->market())
+                : null,
             'promotions' => $promotions,
             'breadcrumbs' => [
                 ['label' => 'Home', 'href' => '/'],
