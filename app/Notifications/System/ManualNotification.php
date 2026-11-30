@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications\System;
 
 use App\Notifications\Channels\WhatsAppChannel;
+use App\Support\Queue\ExpiresWhenStale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -14,7 +15,7 @@ use YieldStudio\LaravelExpoNotifier\ExpoNotificationsChannel;
 
 class ManualNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use ExpiresWhenStale, Queueable;
 
     /**
      * @param array<int, string|class-string> $channels
@@ -28,6 +29,7 @@ class ManualNotification extends Notification implements ShouldQueue
         public array $channels = ['database', 'broadcast'],
     ) {
         $this->onQueue('notifications');
+        $this->stampQueuedAt();
     }
 
     public function via(object $notifiable): array

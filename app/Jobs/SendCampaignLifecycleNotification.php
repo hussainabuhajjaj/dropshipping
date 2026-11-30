@@ -7,6 +7,7 @@ use App\Models\CustomerSegment;
 use App\Models\StorefrontCampaign;
 use App\Notifications\Marketing\CampaignLifecycleNotification;
 use App\Services\SegmentEngine;
+use App\Support\Queue\ExpiresWhenStale;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 
 class SendCampaignLifecycleNotification implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, ExpiresWhenStale, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 600;
 
@@ -25,10 +26,18 @@ class SendCampaignLifecycleNotification implements ShouldQueue
         private readonly string $event,
     ) {
         $this->onQueue('notifications');
+        $this->stampQueuedAt();
     }
 
     public function handle(): void
     {
+        // A campaign announcement fans out to every opted-in customer; never replay an old one.
+        if ($this->isStale()) {
+            $this->recordStaleSkip();
+
+            return;
+        }
+
         $config = $this->campaign->notificationConfig();
         $eventConfig = $config[$this->event] ?? [];
 
