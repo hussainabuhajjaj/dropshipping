@@ -29,6 +29,7 @@ class WooCommerceWebhookHandlerService
         string $event = '',
     ): array {
         $webhookId = $payload['id'] ?? $payload['webhook_id'] ?? null;
+        $webhookId = $webhookId === null ? null : (string) $webhookId; // WooCommerce sends numeric ids
 
         if (! $this->verifier->verify($rawPayload, $signature, $webhookId)) {
             Log::warning('WooCommerce webhook rejected: invalid signature', [

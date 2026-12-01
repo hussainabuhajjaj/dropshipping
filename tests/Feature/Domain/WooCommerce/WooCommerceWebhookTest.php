@@ -43,6 +43,15 @@ class WooCommerceWebhookTest extends TestCase
         $response->assertJson(['status' => 'queued']);
     }
 
+    public function test_handler_accepts_numeric_webhook_id(): void
+    {
+        // WooCommerce sends numeric ids; this used to throw a TypeError inside the queued job.
+        $result = app(\App\Domain\WooCommerce\Services\WooCommerceWebhookHandlerService::class)
+            ->handle('order.updated', ['id' => 1001], '{"id":1001}', 'not-a-valid-signature');
+
+        $this->assertSame('rejected', $result['status']);
+    }
+
     public function test_invalid_signature_returns_401(): void
     {
         $payload = ['id' => 1002];
