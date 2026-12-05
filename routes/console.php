@@ -144,9 +144,10 @@ Schedule::command('cj:sync-products-v2 --chunk=25')
     ->withoutOverlapping(300)
     ->runInBackground();
 
+// Continuous CJ stock sweep: queues the next stalest batch for the single paced cj-stock worker.
 Schedule::command('cj:sync-variants')
-    ->everyTwoHours()
-    ->withoutOverlapping(110);
+    ->everyTenMinutes()
+    ->withoutOverlapping(9);
 
 Schedule::command('cj:fix-product-details --limit=500 --with-variants --with-media --with-reviews')
     ->dailyAt('03:00')

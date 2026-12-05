@@ -324,6 +324,11 @@ class CJDropshippingClient
         return $this->products()->getStockByPid($pid);
     }
 
+    public function getInventoryByPid(string $pid): ApiResponse
+    {
+        return $this->products()->getInventoryByPid($pid);
+    }
+
     public function getPriceByVid(string $vid): ApiResponse
     {
         return $this->products()->getPriceByVid($vid);

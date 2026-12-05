@@ -91,6 +91,7 @@ class CJDropshippingClientTest extends TestCase
             ['getStockByVid', ['VID123'], 'GET', 'https://example.test/v1/product/stock/queryByVid', 'query', ['vid' => 'VID123']],
             ['getStockBySku', ['SKU123'], 'GET', 'https://example.test/v1/product/stock/queryBySku', 'query', ['sku' => 'SKU123']],
             ['getStockByPid', ['PID123'], 'GET', 'https://example.test/v1/product/stock/queryByPid', 'query', ['pid' => 'PID123']],
+            ['getInventoryByPid', ['PID123'], 'GET', 'https://example.test/v1/product/stock/getInventoryByPid', 'query', ['pid' => 'PID123']],
             ['getPriceByPid', ['PID123'], 'GET', 'https://example.test/v1/product/price/queryByPid', 'query', ['pid' => 'PID123']],
             ['getPriceBySku', ['SKU123'], 'GET', 'https://example.test/v1/product/price/queryBySku', 'query', ['sku' => 'SKU123']],
             ['getPriceByVid', ['VID123'], 'GET', 'https://example.test/v1/product/price/queryByVid', 'query', ['vid' => 'VID123']],

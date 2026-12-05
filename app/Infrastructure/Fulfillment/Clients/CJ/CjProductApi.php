@@ -242,6 +242,12 @@ class CjProductApi extends CjBaseApi
         return $this->client()->get('/v1/product/stock/queryByPid', ['pid' => $pid]);
     }
 
+    // Documented per-product inventory (all variants in one call). queryByPid above answers "Interface not found".
+    public function getInventoryByPid(string $pid): ApiResponse
+    {
+        return $this->client()->get('/v1/product/stock/getInventoryByPid', ['pid' => $pid]);
+    }
+
     public function getProductReviews(string $pid, int $pageNum = 1, int $pageSize = 20, ?int $score = null): ApiResponse
     {
         $params = array_filter([

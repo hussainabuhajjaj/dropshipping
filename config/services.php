@@ -101,6 +101,8 @@ return [
         // CJ frequently enforces very low QPS limits (sometimes 1 request/second). We throttle
         // some admin bulk actions (sourcing/product lookups) to avoid code 1600200.
         'qps_delay_ms' => (int) env('CJ_QPS_DELAY_MS', 1100),
+        // CJ stock sweep rate (calls/second). CJ allows 1/s per account on the base level; keep headroom for checkout.
+        'stock_sync_qps' => (float) env('CJ_STOCK_SYNC_QPS', 0.8),
         'webhook_secret' => env('CJ_WEBHOOK_SECRET'),
         'platform_token' => env('CJ_PLATFORM_TOKEN'),
         'alerts_email' => env('CJ_ALERTS_EMAIL'),

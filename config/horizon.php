@@ -325,6 +325,20 @@ return [
         ],
         // CJ catalog maintenance: media + variant re-syncs and the daily
         // trending import. These queues previously had no worker at all.
+        // Exactly one worker: CJ allows ~1 call/second per account, and SyncCjStockChunkJob paces itself.
+        'supervisor-cj-stock' => [
+            'connection' => 'redis',
+            'queue' => ['cj-stock'],
+            'balance' => false,
+            'minProcesses' => 1,
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 192,
+            'tries' => 1,
+            'timeout' => 900,
+            'nice' => 5,
+        ],
         'supervisor-catalog-sync' => [
             'connection' => 'redis',
             'queue' => ['variants', 'media', 'cj-daily'],

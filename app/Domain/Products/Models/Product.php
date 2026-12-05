@@ -30,6 +30,7 @@ class Product extends Model
         'cj_warehouse_id',
         'cj_warehouse_name',
         'cj_synced_at',
+        'cj_stock_synced_at',
         'cj_imported_at',
         'cj_import_batch_id',
         'cj_removed_from_shelves_at',

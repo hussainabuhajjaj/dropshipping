@@ -44,22 +44,21 @@ class SyncCjVariantsJobImproved implements ShouldQueue
 
     public function handle(CJDropshippingClient $client, CjPidClaimService $claimService): void
     {
-        if (PricingService::usesNewEngine()) {
-            Log::warning('Skipped legacy improved CJ variant sync job because pricing.use_new_engine is enabled.', [
-                'cj_pid' => $this->cjPid,
-            ]);
-
-            return;
-        }
-
         $claimToken = $this->claimToken ?? $this->acquireClaim($claimService);
-        
+
         try {
             $this->ensureRateLimit();
-            
+
             $product = $this->getProduct();
             if (!$product) {
                 Log::warning('Product not found for CJ sync', ['cj_pid' => $this->cjPid]);
+                return;
+            }
+
+            // The new pricing engine owns cost/price, so only refresh stock and detect products CJ removed.
+            if (PricingService::usesNewEngine()) {
+                app(\App\Services\Cj\CjStockSyncService::class)->sync($this->cjPid);
+
                 return;
             }
 
