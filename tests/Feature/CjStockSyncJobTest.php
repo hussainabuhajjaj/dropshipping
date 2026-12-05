@@ -31,9 +31,10 @@ class CjStockSyncJobTest extends TestCase
 
     private function inventory(string $pid, int $qty): ApiResponse
     {
-        return new ApiResponse(true, 200, '', ['variantInventories' => [
+        // Real CJ shape: the payload sits inside CJ's own envelope (verified against production).
+        return new ApiResponse(true, 200, '', ['success' => true, 'code' => 200, 'data' => ['variantInventories' => [
             ['vid' => $pid.'-V1', 'inventory' => [['countryCode' => 'CN', 'totalInventory' => $qty], ['countryCode' => 'US', 'totalInventory' => 30]]],
-        ]], null);
+        ]]], null);
     }
 
     private function fakeCj(callable $inventory): void
@@ -76,11 +77,25 @@ class CjStockSyncJobTest extends TestCase
     public function test_empty_answer_keeps_last_known_stock(): void
     {
         $product = $this->product();
-        $this->fakeCj(fn () => new ApiResponse(true, 200, '', [], null));
+        $this->fakeCj(fn () => new ApiResponse(true, 200, '', ['success' => true, 'data' => ['variantInventories' => []]], null));
 
         $this->assertSame(CjStockSyncService::EMPTY, app(CjStockSyncService::class)->sync('PID1'));
         $this->assertSame(5, (int) ProductVariant::where('cj_vid', 'PID1-V1')->value('stock_on_hand'));
         $this->assertNotNull($product->fresh()->cj_stock_synced_at); // checked, so the sweep moves on
+    }
+
+    public function test_unexpected_shape_does_not_mark_the_product_checked(): void
+    {
+        $product = $this->product();
+        $this->fakeCj(fn () => new ApiResponse(true, 200, '', ['success' => true, 'data' => ['somethingElse' => []]], null));
+
+        try {
+            app(CjStockSyncService::class)->sync('PID1');
+            $this->fail('Expected an ApiException');
+        } catch (ApiException) {
+        }
+
+        $this->assertNull($product->fresh()->cj_stock_synced_at);
     }
 
     public function test_chunk_retries_once_on_rate_limit_and_continues_after_errors(): void

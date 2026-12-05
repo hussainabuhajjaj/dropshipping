@@ -57,8 +57,17 @@ class CjStockSyncService
             return self::REMOVED;
         }
 
+        // CJ wraps this endpoint's payload in its own envelope: {success, code, data: {variantInventories: [...]}}.
+        if (is_array($data['data'] ?? null)) {
+            $data = $data['data'];
+        }
+        // An unexpected shape must not mark the product as checked.
+        if (! is_array($data) || ! array_key_exists('variantInventories', $data)) {
+            throw new ApiException('Unexpected CJ inventory response shape for pid '.$pid);
+        }
+
         $stockByVid = [];
-        foreach ((array) ($data['variantInventories'] ?? []) as $row) {
+        foreach ((array) $data['variantInventories'] as $row) {
             $vid = (string) ($row['vid'] ?? '');
             if ($vid !== '') {
                 $stockByVid[$vid] = array_sum(array_map(fn ($i) => (int) ($i['totalInventory'] ?? 0), (array) ($row['inventory'] ?? [])));
