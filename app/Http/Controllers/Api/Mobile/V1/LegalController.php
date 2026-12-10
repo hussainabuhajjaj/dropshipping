@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Models\SiteSetting;
+use App\Services\Markets\MarketSettingsService;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,12 +24,12 @@ class LegalController extends ApiController
         $content = match ($slug) {
             'privacy' => [
                 'title' => __('Privacy Policy'),
-                'content' => $settings->localizedValue('privacy_policy', $locale) ?? '',
+                'content' => $this->legalText($settings, 'privacy_policy', $locale) ?? '',
                 'slug' => 'privacy',
             ],
             'terms' => [
                 'title' => __('Terms of Service'),
-                'content' => $settings->localizedValue('terms_of_service', $locale) ?? '',
+                'content' => $this->legalText($settings, 'terms_of_service', $locale) ?? '',
                 'slug' => 'terms',
             ],
             'about' => [
@@ -37,17 +39,17 @@ class LegalController extends ApiController
             ],
             'shipping' => [
                 'title' => __('Shipping Policy'),
-                'content' => $settings->localizedValue('shipping_policy', $locale) ?? '',
+                'content' => $this->legalText($settings, 'shipping_policy', $locale) ?? '',
                 'slug' => 'shipping',
             ],
             'refund' => [
                 'title' => __('Refund Policy'),
-                'content' => $settings->localizedValue('refund_policy', $locale) ?? '',
+                'content' => $this->legalText($settings, 'refund_policy', $locale) ?? '',
                 'slug' => 'refund',
             ],
             'customs' => [
                 'title' => __('Customs Disclaimer'),
-                'content' => $settings->localizedValue('customs_disclaimer', $locale) ?? '',
+                'content' => $this->legalText($settings, 'customs_disclaimer', $locale) ?? '',
                 'slug' => 'customs',
             ],
             default => null,
@@ -80,12 +82,12 @@ class LegalController extends ApiController
             [
                 'slug' => 'privacy',
                 'title' => __('Privacy Policy'),
-                'has_content' => !empty($settings->localizedValue('privacy_policy', $locale)),
+                'has_content' => !empty($this->legalText($settings, 'privacy_policy', $locale)),
             ],
             [
                 'slug' => 'terms',
                 'title' => __('Terms of Service'),
-                'has_content' => !empty($settings->localizedValue('terms_of_service', $locale)),
+                'has_content' => !empty($this->legalText($settings, 'terms_of_service', $locale)),
             ],
             [
                 'slug' => 'about',
@@ -95,22 +97,31 @@ class LegalController extends ApiController
             [
                 'slug' => 'shipping',
                 'title' => __('Shipping Policy'),
-                'has_content' => !empty($settings->localizedValue('shipping_policy', $locale)),
+                'has_content' => !empty($this->legalText($settings, 'shipping_policy', $locale)),
             ],
             [
                 'slug' => 'refund',
                 'title' => __('Refund Policy'),
-                'has_content' => !empty($settings->localizedValue('refund_policy', $locale)),
+                'has_content' => !empty($this->legalText($settings, 'refund_policy', $locale)),
             ],
             [
                 'slug' => 'customs',
                 'title' => __('Customs Disclaimer'),
-                'has_content' => !empty($settings->localizedValue('customs_disclaimer', $locale)),
+                'has_content' => !empty($this->legalText($settings, 'customs_disclaimer', $locale)),
             ],
         ];
 
         return $this->success([
             'pages' => $pages,
         ]);
+    }
+
+    /** The shopper's market text from Market Settings first, then the site-wide text. */
+    private function legalText(SiteSetting $settings, string $field, string $locale): ?string
+    {
+        $market = StorefrontMarket::resolveStorefrontState(request())['market'] ?? null;
+
+        return app(MarketSettingsService::class)->legalPage($market, $field, $locale)
+            ?? $settings->localizedValue($field, $locale);
     }
 }

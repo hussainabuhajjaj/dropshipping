@@ -84,6 +84,20 @@ class MarketSettingResource extends BaseResource
                     Forms\Components\Textarea::make('seo.fr.description')->label('Description (French)')->rows(2),
                     Forms\Components\TextInput::make('seo.og_image')->label('Open Graph image URL')->url()->columnSpanFull(),
                 ])->columns(2),
+                Tabs\Tab::make('Legal pages')->schema(
+                    collect(\App\Models\MarketSetting::LEGAL_PAGES)->map(
+                        fn (string $label, string $page) => \Filament\Schemas\Components\Section::make($label)
+                            ->collapsed()
+                            ->schema([
+                                Forms\Components\RichEditor::make("legal_pages.{$page}.en")->label('English'),
+                                Forms\Components\RichEditor::make("legal_pages.{$page}.ar")->label('Arabic')->extraInputAttributes(['dir' => 'rtl']),
+                            ])
+                    )->prepend(
+                        Forms\Components\Placeholder::make('legal_help')
+                            ->hiddenLabel()
+                            ->content('Shown on the website and app legal pages for this market. Leave a page empty to use the site-wide text from Site Settings. If the Arabic text is empty, English is shown.')
+                    )->values()->all()
+                ),
                 Tabs\Tab::make('Storefront content')->schema([
                     Forms\Components\Placeholder::make('content_help')
                         ->hiddenLabel()

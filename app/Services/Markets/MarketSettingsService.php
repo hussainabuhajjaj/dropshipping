@@ -43,6 +43,20 @@ final class MarketSettingsService
         return $rows[$market] ?? null;
     }
 
+    /**
+     * Market-specific legal page HTML for a locale (falling back to English),
+     * or null so the caller keeps the site-wide SiteSetting text.
+     */
+    public function legalPage(?string $market, string $page, ?string $locale): ?string
+    {
+        $pages = $this->row($market)?->legal_pages ?? [];
+        $locale = strtolower(substr((string) $locale, 0, 2));
+        $html = $pages[$page][$locale] ?? null;
+        $html = is_string($html) && trim(strip_tags($html)) !== '' ? $html : ($pages[$page]['en'] ?? null);
+
+        return is_string($html) && trim(strip_tags($html)) !== '' ? $html : null;
+    }
+
     /** @return list<string> */
     public function supportedLocales(string $market): array
     {

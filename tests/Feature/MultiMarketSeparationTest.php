@@ -132,6 +132,24 @@ class MultiMarketSeparationTest extends TestCase
         $this->assertSame(['Simple lamp', 'Stale price lamp'], collect($props['products']['data'])->pluck('name')->all());
     }
 
+    public function test_uae_gets_its_own_legal_pages_and_ci_keeps_the_site_wide_text(): void
+    {
+        SiteSetting::query()->create(['refund_policy' => '<p>CI refund text</p>']);
+
+        $uae = $this->get('/legal/refund-policy?country=AE')->assertOk()->viewData('page')['props'];
+        $this->assertStringContainsString('القانون الاتحادي رقم 15 لسنة 2020', $uae['content']);
+
+        $this->getJson('/api/mobile/v1/legal/refund?country=AE', ['X-Locale' => 'en'])
+            ->assertOk()
+            ->assertJsonPath('data.content', fn (string $html): bool => str_contains($html, 'Federal Law No. 15 of 2020'));
+
+        $ci = $this->get('/legal/refund-policy?country=CI')->assertOk()->viewData('page')['props'];
+        $this->assertSame('<p>CI refund text</p>', $ci['content']);
+
+        $this->get('/legal/cookie-policy?country=AE')->assertOk();
+        $this->get('/legal/user-data-deletion?country=AE')->assertOk();
+    }
+
     public function test_direct_product_url_is_blocked_outside_its_markets(): void
     {
         ['ciOnly' => $ciOnly, 'uaeOnly' => $uaeOnly] = $this->catalog();

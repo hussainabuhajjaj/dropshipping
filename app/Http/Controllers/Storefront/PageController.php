@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Mail\ContactMessageMail;
 use App\Models\SiteSetting;
+use App\Services\Markets\MarketSettingsService;
 use App\Support\StorefrontMarket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,19 @@ class PageController extends Controller
      * chosen market (UAE) gets the built-in, market-aware copy instead, driven by
      * config('markets.markets.<id>.delivery').
      */
+    /** Renders the market's own legal text (Market Settings) when it has one. */
+    private function marketLegalPage(string $page, string $title, string $description = ''): ?Response
+    {
+        $market = StorefrontMarket::resolveStorefrontState(request())['market'] ?? null;
+        $html = app(MarketSettingsService::class)->legalPage($market, $page, app()->getLocale());
+
+        return $html === null ? null : Inertia::render('Legal/Policy', [
+            'content' => $html,
+            'pageTitle' => __($title),
+            'pageDescription' => $description !== '' ? __($description) : '',
+        ]);
+    }
+
     private function usesMarketCopy(): bool
     {
         $market = StorefrontMarket::resolveStorefrontState(request())['market'] ?? null;
@@ -98,6 +112,10 @@ class PageController extends Controller
 
     public function shippingPolicy(): Response
     {
+        if ($page = $this->marketLegalPage('shipping_policy', 'Shipping Policy', 'Learn about our shipping process, delivery times, and costs.')) {
+            return $page;
+        }
+
         if ($this->usesMarketCopy()) {
             return Inertia::render('Legal/ShippingPolicy', [
                 'pageTitle' => __('Shipping Policy'),
@@ -116,6 +134,10 @@ class PageController extends Controller
 
     public function refundPolicy(): Response
     {
+        if ($page = $this->marketLegalPage('refund_policy', 'Refund Policy', 'Understand our return and refund procedures.')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         
@@ -128,6 +150,10 @@ class PageController extends Controller
 
     public function privacyPolicy(): Response
     {
+        if ($page = $this->marketLegalPage('privacy_policy', 'Privacy Policy', 'Learn how we collect, use, and protect your personal information.')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         
@@ -140,6 +166,10 @@ class PageController extends Controller
 
     public function cookiePolicy(): Response
     {
+        if ($page = $this->marketLegalPage('cookie_policy', 'Cookie Policy', 'Understand which cookies we use and how consent choices affect your storefront experience.')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         $content = $settings?->localizedValue('cookie_policy', $locale)
@@ -155,6 +185,10 @@ class PageController extends Controller
 
     public function termsOfService(): Response
     {
+        if ($page = $this->marketLegalPage('terms_of_service', 'Terms of Service', 'Read our terms and conditions for using our services.')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         
@@ -167,6 +201,10 @@ class PageController extends Controller
 
     public function userDataDeletion(): Response
     {
+        if ($page = $this->marketLegalPage('user_data_deletion', 'User Data Deletion', 'How to delete your Simbazu account and request erasure of your personal data.')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
         $supportEmail = $settings?->support_email ?: config('mail.from.address') ?: 'support@simbazu.net';
@@ -232,6 +270,10 @@ HTML;
 
     public function customsDisclaimer(): Response
     {
+        if ($page = $this->marketLegalPage('customs_disclaimer', 'Customs Disclaimer')) {
+            return $page;
+        }
+
         $locale = app()->getLocale();
         $settings = SiteSetting::first();
 

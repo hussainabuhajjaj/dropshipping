@@ -12,6 +12,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MarketSetting extends Model
 {
+    /** Legal pages a market can override, keyed as in legal_pages[page][locale]. */
+    public const LEGAL_PAGES = [
+        'shipping_policy' => 'Shipping Policy',
+        'refund_policy' => 'Refund & Returns Policy',
+        'terms_of_service' => 'Terms of Service',
+        'privacy_policy' => 'Privacy Policy',
+        'cookie_policy' => 'Cookie Policy',
+        'customs_disclaimer' => 'Customs, Duties & Taxes',
+        'user_data_deletion' => 'User Data Deletion',
+    ];
+
     protected $fillable = [
         'market',
         'default_locale',
@@ -25,6 +36,7 @@ class MarketSetting extends Model
         'working_hours',
         'social_links',
         'seo',
+        'legal_pages',
         'updated_by',
     ];
 
@@ -33,6 +45,7 @@ class MarketSetting extends Model
         'working_hours' => 'array',
         'social_links' => 'array',
         'seo' => 'array',
+        'legal_pages' => 'array',
     ];
 
     protected static function booted(): void
