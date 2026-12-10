@@ -26,7 +26,7 @@ class CollectionController extends ApiController
     {
         $locale = app()->getLocale();
 
-        $collections = Cache::remember("mobile:collections:index:{$locale}", now()->addMinutes(5), function () use ($locale) {
+        $collections = Cache::remember("mobile:collections:index:{$locale}:".\App\Support\StorefrontMarket::contextMarket(), now()->addMinutes(5), function () use ($locale) {
             return StorefrontCollection::query()
                 ->orderBy('display_order')
                 ->get()

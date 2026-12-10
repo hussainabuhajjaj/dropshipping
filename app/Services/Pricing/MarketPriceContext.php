@@ -153,7 +153,8 @@ final class MarketPriceContext
                 'variant' => $variant,
                 'price' => $this->variantUsdPrice($variant, $product),
             ])
-            ->filter(fn (array $entry) => $entry['price'] !== null)
+            // A zero price is an unpriced import, never a real offer.
+            ->filter(fn (array $entry) => $entry['price'] !== null && $entry['price'] > 0)
             ->sortBy('price')
             ->values();
 
@@ -162,13 +163,15 @@ final class MarketPriceContext
 
         $productPrice = $isUae
             ? $this->tryPriceForProduct($product)
-            : ($isCi && $product->selling_price !== null ? (float) $product->selling_price : null);
+            : ($isCi && (float) $product->selling_price > 0 ? (float) $product->selling_price : null);
 
         $price = null;
         $currency = $product->currency ?? 'USD';
         $variantForDisplay = null;
 
-        if ($productPrice !== null && ($variantPrice === null || $productPrice < $variantPrice)) {
+        // A product with buyable options shows its cheapest option: the product-level price
+        // is often stale and would advertise a price no variant can be bought at.
+        if ($productPrice !== null && $variantPrice === null) {
             $price = $productPrice;
             $currency = $product->currency ?? 'USD';
             $variantForDisplay = null;

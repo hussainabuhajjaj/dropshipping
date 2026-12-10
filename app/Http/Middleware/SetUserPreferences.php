@@ -49,8 +49,19 @@ class SetUserPreferences
             }
         }
 
+        // Markets with their own locales (UAE: ar/en) override the legacy
+        // CI resolution without touching the CI session/customer language.
+        $marketLocale = app(\App\Services\Markets\MarketSettingsService::class)->resolveLocale(
+            \App\Support\StorefrontMarket::currentMarket($request),
+            $request
+        );
+        if ($marketLocale !== null) {
+            $language = $marketLocale;
+        }
+
         // Set application locale
         App::setLocale($language);
+        view()->share('text_direction', \App\Services\Markets\MarketSettingsService::isRtl($language) ? 'rtl' : 'ltr');
 
         // Share language with all views
         view()->share('current_language', $language);

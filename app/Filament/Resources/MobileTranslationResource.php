@@ -38,6 +38,7 @@ class MobileTranslationResource extends BaseResource
                         ->options([
                             'en' => 'English',
                             'fr' => 'French',
+                            'ar' => 'Arabic',
                         ])
                         ->native(false),
                     Forms\Components\TextInput::make('key')

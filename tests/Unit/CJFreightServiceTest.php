@@ -44,6 +44,24 @@ class CJFreightServiceTest extends TestCase
         $this->assertSame('7-12', $options[0]['estimatedDays']['label']);
     }
 
+    public function test_identical_quotes_reuse_the_cached_cj_answer(): void
+    {
+        $client = $this->createMock(CJDropshippingClient::class);
+        $client->expects($this->once())
+            ->method('freightCalculate')
+            ->willReturn(ApiResponse::success([[
+                'logisticName' => 'CJPacket Eub',
+                'logisticPrice' => 6.02,
+                'logisticAging' => '7-12',
+            ]]));
+        $service = new CJFreightService($client);
+
+        $first = $service->quote(['country' => 'CI'], [['vid' => 'cache-variant', 'quantity' => 2]]);
+        $second = $service->quote(['country' => 'CI'], [['vid' => 'cache-variant', 'quantity' => 2]]);
+
+        $this->assertSame($first, $second);
+    }
+
     public function test_total_postage_fee_is_used_when_usd_logistic_price_is_missing(): void
     {
         $client = $this->clientReturning([[

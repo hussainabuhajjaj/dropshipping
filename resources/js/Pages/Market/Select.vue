@@ -28,7 +28,7 @@
                     type="button"
                     role="radio"
                     :aria-checked="selectedCountry === market.country"
-                    class="flex min-h-28 items-center gap-4 rounded-lg border bg-white p-5 text-left shadow-sm transition hover:border-amber-400 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
+                    class="flex min-h-28 items-center gap-4 rounded-lg border bg-white p-5 text-start shadow-sm transition hover:border-amber-400 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
                     :class="selectedCountry === market.country ? 'border-amber-500 ring-2 ring-amber-400/30' : 'border-slate-200'"
                     @click="selectedCountry = market.country"
                 >

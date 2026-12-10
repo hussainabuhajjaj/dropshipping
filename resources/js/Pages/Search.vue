@@ -63,7 +63,7 @@
                 :disabled="(resultsPager.current_page ?? 1) <= 1"
                 @click="goToPage((resultsPager.current_page ?? 1) - 1)"
               >
-                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg viewBox="0 0 24 24" class="rtl:-scale-x-100 h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                 </svg>
               </button>
@@ -89,7 +89,7 @@
                 :disabled="(resultsPager.current_page ?? 1) >= (resultsPager.last_page ?? 1)"
                 @click="goToPage((resultsPager.current_page ?? 1) + 1)"
               >
-                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg viewBox="0 0 24 24" class="rtl:-scale-x-100 h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
                 </svg>
               </button>

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 
 class HomePageSetting extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     protected $fillable = [
         'locale',
         'top_strip',

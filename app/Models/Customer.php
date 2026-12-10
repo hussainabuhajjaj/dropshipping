@@ -25,6 +25,8 @@ class Customer extends Authenticatable implements MustVerifyEmail, HasLocalePref
     use Notifiable;
 
     protected $fillable = [
+        'preferred_market',
+        'market_preferences',
         'first_name',
         'last_name',
         'email',
@@ -52,6 +54,7 @@ class Customer extends Authenticatable implements MustVerifyEmail, HasLocalePref
     ];
 
     protected $casts = [
+        'market_preferences' => 'array',
         'metadata' => 'array',
         'email_verified_at' => 'datetime',
         'email_verification_expires_at' => 'datetime',

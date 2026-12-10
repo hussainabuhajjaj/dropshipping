@@ -23,18 +23,14 @@ class ApiController extends BaseApiController
         $state = StorefrontMarket::resolveStorefrontState(request());
         $marketCheckoutEnabled = $state['market'] !== null
             && StorefrontMarket::checkoutEnabledForMarket($state['market']);
-        $mobileCheckoutEnabled = $marketCheckoutEnabled
-            && $state['market'] === StorefrontMarket::CI;
         $meta['market'] = [
             'id' => $state['market'],
             'country' => $state['country'],
             'currency' => $state['currency'],
             'selection_required' => $state['selection_required'],
-            'checkout_enabled' => $mobileCheckoutEnabled,
+            'checkout_enabled' => $marketCheckoutEnabled,
             'market_checkout_enabled' => $marketCheckoutEnabled,
-            'checkout_disabled_reason' => $state['market'] === StorefrontMarket::UAE
-                ? 'mobile_payment_provider_not_supported'
-                : ($marketCheckoutEnabled ? null : 'market_checkout_disabled'),
+            'checkout_disabled_reason' => $marketCheckoutEnabled ? null : 'market_checkout_disabled',
         ];
 
         if ($state['market'] !== null) {

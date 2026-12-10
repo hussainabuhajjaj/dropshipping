@@ -136,6 +136,12 @@ class ProductResource extends BaseResource
                     Toggle::make('is_active')->label('Active')->default(true),
                     Toggle::make('is_featured')->label('Featured'),
                 ])->columns(2),
+            Section::make('Market Availability')
+                ->description('A product is only listed and purchasable in markets enabled here. UAE prices are resolved at runtime, never stored in selling_price.')
+                ->schema([
+                    Toggle::make('available_ci')->label("Côte d'Ivoire (XOF)")->default(true),
+                    Toggle::make('available_uae')->label('United Arab Emirates (AED)')->default(false),
+                ])->columns(2),
             Section::make('SEO')
                 ->schema([
                     TextInput::make('meta_title')
@@ -588,11 +594,40 @@ class ProductResource extends BaseResource
                         ->icon(fn (bool $state): string => $state ? 'heroicon-o-lock-closed' : 'heroicon-o-lock-open')
                         ->color(fn (bool $state): string => $state ? 'warning' : 'gray')
                         ->toggleable(isToggledHiddenByDefault: true),
+                    Tables\Columns\TextColumn::make('markets')
+                        ->label('Markets')
+                        ->badge()
+                        ->state(fn (Product $record): array => $record->availableMarkets() ?: ['none'])
+                        ->formatStateUsing(fn (string $state): string => strtoupper($state))
+                        ->color(fn (string $state): string => match ($state) {
+                            'ci' => 'warning',
+                            'uae' => 'success',
+                            default => 'gray',
+                        }),
                     Tables\Columns\TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
                 ])
                 ->paginated()
             ->filters([
                 Tables\Filters\TernaryFilter::make('is_active'),
+                Tables\Filters\SelectFilter::make('market_availability')
+                    ->label('Market availability')
+                    ->options([
+                        'ci' => "Available in Côte d'Ivoire",
+                        'uae' => 'Available in UAE',
+                        'ci_only' => "Côte d'Ivoire only",
+                        'uae_only' => 'UAE only',
+                        'both' => 'Both markets',
+                        'none' => 'No market',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'ci' => $query->where('available_ci', true),
+                        'uae' => $query->where('available_uae', true),
+                        'ci_only' => $query->where('available_ci', true)->where('available_uae', false),
+                        'uae_only' => $query->where('available_ci', false)->where('available_uae', true),
+                        'both' => $query->where('available_ci', true)->where('available_uae', true),
+                        'none' => $query->where('available_ci', false)->where('available_uae', false),
+                        default => $query,
+                    }),
                 Tables\Filters\SelectFilter::make('import_quality_status')
                     ->label('Import review')
                     ->options([
@@ -1389,6 +1424,40 @@ class ProductResource extends BaseResource
                         }
                     }),
                 ActionsBulkActionGroup::make([
+                    BulkAction::make('setMarketAvailability')
+                        ->label('Set market availability')
+                        ->icon('heroicon-o-globe-alt')
+                        ->schema([
+                            Select::make('market')
+                                ->options(['ci' => "Côte d'Ivoire", 'uae' => 'United Arab Emirates'])
+                                ->required(),
+                            Toggle::make('available')->label('Available in this market')->default(true),
+                        ])
+                        ->requiresConfirmation()
+                        ->modalDescription('Only the selected market changes; the other market is left untouched.')
+                        ->action(function (Collection $records, array $data): void {
+                            $column = \App\Support\StorefrontMarket::availabilityColumn((string) $data['market']);
+                            $available = (bool) ($data['available'] ?? false);
+                            $ids = $records->modelKeys();
+                            Product::query()->whereKey($ids)->update([$column => $available]);
+
+                            \App\Models\UserActivityLog::create([
+                                'user_id' => auth()->id(),
+                                'action' => 'products.market_availability.bulk_updated',
+                                'description' => sprintf('%s %d product(s) in %s', $available ? 'Enabled' : 'Disabled', count($ids), strtoupper((string) $data['market'])),
+                                'model_type' => Product::class,
+                                'properties' => ['market' => $data['market'], 'available' => $available, 'product_ids' => $ids],
+                                'ip_address' => request()->ip(),
+                                'user_agent' => request()->userAgent(),
+                                'url' => request()->fullUrl(),
+                            ]);
+
+                            Notification::make()
+                                ->title('Market availability updated')
+                                ->body(sprintf('%s %d product(s) in %s.', $available ? 'Enabled' : 'Disabled', count($ids), strtoupper((string) $data['market'])))
+                                ->success()
+                                ->send();
+                        }),
                     BulkAction::make('enableSync')
                         ->label('Enable Sync')
                         ->icon('heroicon-o-play')

@@ -59,8 +59,8 @@ class ProductRepository implements ProductCatalogContract
         $sort = $filters['sort'] ?? 'newest';
         $sortable = [
             'newest'     => ['created_at', 'desc'],
-            'price_asc'  => ['selling_price', 'asc'],
-            'price_desc' => ['selling_price', 'desc'],
+            'price_asc'  => [\App\Domain\Products\Models\Product::displayPriceSortColumn(), 'asc'],
+            'price_desc' => [\App\Domain\Products\Models\Product::displayPriceSortColumn(), 'desc'],
             'rating'     => ['reviews_avg_rating', 'desc'],
             'popularity' => ['reviews_count', 'desc'],
         ];

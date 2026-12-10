@@ -16,6 +16,13 @@ class TranslationsController extends ApiController
     {
         $supported = array_filter(array_map('trim', (array) config('services.translation_locales', ['en', 'fr'])));
         $supported = $supported ?: ['en', 'fr'];
+        $market = \App\Support\StorefrontMarket::currentMarket($request);
+        if ($market !== null) {
+            $supported = array_values(array_unique([
+                ...$supported,
+                ...app(\App\Services\Markets\MarketSettingsService::class)->supportedLocales($market),
+            ]));
+        }
         $requested = $request->query('locale');
         $requested = is_string($requested) ? strtolower(substr($requested, 0, 2)) : null;
 
@@ -69,21 +76,18 @@ class TranslationsController extends ApiController
 
     private function loadTranslations(string $locale): array
     {
+        $path = resource_path("lang/{$locale}.json");
+        $decoded = is_file($path) ? json_decode((string) file_get_contents($path), true) : [];
+        $fileTranslations = is_array($decoded) ? $decoded : [];
+
+        // Admin-edited rows win, but rows still holding their key (registered, never translated)
+        // must not hide the file translation for the same key.
         $dbTranslations = MobileTranslation::query()
             ->where('locale', $locale)
+            ->whereColumn('value', '!=', 'key')
             ->pluck('value', 'key')
             ->all();
 
-        if (! empty($dbTranslations)) {
-            return $dbTranslations;
-        }
-
-        $path = resource_path("lang/{$locale}.json");
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $decoded = json_decode(file_get_contents($path), true);
-        return is_array($decoded) ? $decoded : [];
+        return array_merge($fileTranslations, $dbTranslations);
     }
 }

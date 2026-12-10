@@ -50,7 +50,7 @@
               </div>
               <div class="mt-4 inline-flex items-center text-xs font-semibold text-slate-700">
                 {{ t('Explore collection') }}
-                <span class="ml-2">→</span>
+                <span class="ms-2">→</span>
               </div>
             </Link>
           </div>

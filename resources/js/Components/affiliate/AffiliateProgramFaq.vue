@@ -8,11 +8,11 @@
             </div>
             <div class="divide-y divide-slate-200 border-y border-slate-200">
                 <details v-for="item in questions" :key="item.question" class="group py-5">
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-start text-base font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
                         {{ t(item.question) }}
                         <span class="text-xl text-blue-700 transition group-open:rotate-45" aria-hidden="true">+</span>
                     </summary>
-                    <p class="mt-3 max-w-3xl pr-8 text-sm leading-6 text-slate-600">{{ t(item.answer) }}</p>
+                    <p class="mt-3 max-w-3xl pe-8 text-sm leading-6 text-slate-600">{{ t(item.answer) }}</p>
                 </details>
             </div>
         </div>

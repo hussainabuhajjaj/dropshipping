@@ -56,6 +56,7 @@ class EditHomePageSetting extends EditRecord
 
                     $payload = [
                         'locale' => 'fr',
+                        'market' => $this->record->market,
                         'top_strip' => $translated['top_strip'] ?? [],
                         'hero_slides' => $translated['hero_slides'] ?? [],
                         'rail_cards' => $translated['rail_cards'] ?? [],
@@ -66,6 +67,7 @@ class EditHomePageSetting extends EditRecord
 
                     $fr = HomePageSetting::query()
                         ->where('locale', 'fr')
+                        ->where('market', $this->record->market)
                         ->latest()
                         ->first();
 

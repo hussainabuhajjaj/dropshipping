@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Promotion extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     protected $fillable = [
         'name',
         'description',

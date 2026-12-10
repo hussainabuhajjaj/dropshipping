@@ -18,12 +18,12 @@
                         v-model="selectedMethod"
                         class="w-4 h-4 text-[#f59e0b]"
                     >
-                    <div class="ml-3 flex items-center gap-3 flex-1">
+                    <div class="ms-3 flex items-center gap-3 flex-1">
                         <component :is="method.icon" v-if="method.icon" class="h-6 w-6"/>
 
                         <span class="font-medium">{{ method.name }}</span>
 
-                        <span class="ml-auto text-xs text-slate-500">
+                        <span class="ms-auto text-xs text-slate-500">
                             {{ method.description }}
                         </span>
                     </div>
@@ -59,7 +59,7 @@
 
         <!-- Secure Payment Notice -->
         <p class="text-xs text-center text-slate-500 mt-4">
-            <svg class="inline-block h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="inline-block h-4 w-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M12 15v2m-6 4h12a3 3 0 003-3v-6a3 3 0 00-3-3H6a3 3 0 00-3 3v6a3 3 0 003 3zm10-10V7a4 4 0 00-8 0v4h8z"/>
             </svg>

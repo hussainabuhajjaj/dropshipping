@@ -39,7 +39,7 @@
           v-for="choice in getChoices(group.key)"
           :key="`${group.key}-${choice.value}`"
           type="button"
-          class="w-20 overflow-hidden rounded-xl border bg-white text-left transition"
+          class="w-20 overflow-hidden rounded-xl border bg-white text-start transition"
           :class="choiceImageClasses(choice)"
           :disabled="choice.disabled"
           @click="select(group.key, choice.value)"

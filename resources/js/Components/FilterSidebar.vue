@@ -31,8 +31,8 @@
         </button>
         <div v-if="openSections.search" class="mt-3">
           <div class="relative">
-            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/></svg>
-            <input :value="modelValue.q" type="search" :placeholder="t('Search...')" class="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none" @input="updateField('q', $event.target.value)" />
+            <svg class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/></svg>
+            <input :value="modelValue.q" type="search" :placeholder="t('Search...')" class="min-h-11 w-full rounded-lg border border-slate-300 bg-white py-2.5 ps-9 pe-3 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none" @input="updateField('q', $event.target.value)" />
           </div>
         </div>
       </div>
@@ -56,7 +56,7 @@
       <div v-for="attr in attributes" :key="attr.key">
         <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="toggleSection(attr.key)">
           <span class="flex items-center gap-2">
-            {{ attr.label }}
+            {{ t(attr.label) }}
             <span v-if="isVariantAttribute(attr)" class="rounded bg-slate-200 px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-normal text-slate-500">{{ t('Variant') }}</span>
           </span>
           <svg class="h-3.5 w-3.5 transition" :class="openSections[attr.key] ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>

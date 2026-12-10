@@ -54,6 +54,13 @@ return [
             // WITHOUT the CI external_shipping component. Checkout freight is a
             // separate CN -> AE CJ quote (see CJFreightService).
             'prices_from_store' => false,
+            // Defaults until an admin edits Market Settings. A locale is only
+            // offered once resources/lang/{locale}.json exists. CI has no entry
+            // here and keeps its legacy fr/en resolution untouched.
+            'locales' => [
+                'default' => 'ar',
+                'supported' => ['ar', 'en'],
+            ],
             // Leave the windows empty until a UAE supplier confirms them: the
             // storefront then says fees and dates are confirmed at checkout
             // instead of promising a time. Set customs to true only if UAE

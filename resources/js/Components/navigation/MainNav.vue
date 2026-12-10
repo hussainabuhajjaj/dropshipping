@@ -7,11 +7,11 @@
                 <button
                     v-show="canScrollLeft"
                     type="button"
-                    class="absolute left-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
+                    class="absolute start-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
                     :aria-label="t('Scroll left')"
                     @click="scrollCategories('left')"
                 >
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" class="rtl:-scale-x-100 h-5 w-5" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                     </svg>
                 </button>
@@ -29,7 +29,7 @@
                         @focus="categoryStore.openRootMenu()"
                     >
                         {{ t('Categories') }}
-                        <span class="absolute bottom-1 left-4 right-4 h-0.5 bg-[#f59e0b] transition" />
+                        <span class="absolute bottom-1 start-4 end-4 h-0.5 bg-[#f59e0b] transition" />
                     </button>
 
                     <Link
@@ -42,7 +42,7 @@
                     >
                         {{ category.name }}
                         <span
-                            class="absolute bottom-1 left-3 right-3 h-0.5 bg-[#f59e0b] transition-all"
+                            class="absolute bottom-1 start-3 end-3 h-0.5 bg-[#f59e0b] transition-all"
                             :class="activeCategory?.slug === category.slug && categoryStore.desktopOpen ? 'w-full' : 'w-0 group-hover:w-full'"
                         />
                     </Link>
@@ -51,11 +51,11 @@
                 <button
                     v-show="canScrollRight"
                     type="button"
-                    class="absolute right-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
+                    class="absolute end-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
                     :aria-label="t('Scroll right')"
                     @click="scrollCategories('right')"
                 >
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 24 24" class="rtl:-scale-x-100 h-5 w-5" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </button>

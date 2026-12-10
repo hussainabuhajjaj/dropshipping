@@ -45,13 +45,18 @@ class PageController extends Controller
 
     public function contact(): Response
     {
-        $settings = SiteSetting::first();
-        
+        $contact = app(\App\Services\Markets\MarketSettingsService::class)->contact(
+            \App\Support\StorefrontMarket::currentMarket(request()),
+            app()->getLocale()
+        );
+
         return Inertia::render('Contact/Index', [
-            'supportEmail' => $settings?->support_email,
-            'supportWhatsapp' => $settings?->support_whatsapp,
-            'supportPhone' => $settings?->support_phone,
-            'supportHours' => $settings?->support_hours,
+            'supportEmail' => $contact['email'],
+            'supportWhatsapp' => $contact['whatsapp'],
+            'supportPhone' => $contact['phone'],
+            'supportHours' => $contact['hours'],
+            'businessAddress' => $contact['address'],
+            'mapsUrl' => $contact['maps_url'],
             'pageTitle' => __('Contact Us'),
             'pageDescription' => __('Get in touch with our customer support team.'),
         ]);

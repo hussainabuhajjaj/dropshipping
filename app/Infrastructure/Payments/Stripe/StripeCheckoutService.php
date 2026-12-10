@@ -64,6 +64,27 @@ final class StripeCheckoutService
         return $response->json();
     }
 
+    /**
+     * Confirm a Stripe payment against its live Checkout Session.
+     * Returns true once the payment is paid, false while Stripe still reports it unpaid.
+     */
+    public function confirmPayment(Payment $payment, \App\Domain\Payments\PaymentService $payments): bool
+    {
+        if ($payment->status === 'paid') {
+            return true;
+        }
+
+        $session = $this->retrieveCheckoutSession((string) $payment->provider_reference);
+        if (($session['payment_status'] ?? null) !== 'paid') {
+            return false;
+        }
+
+        $this->assertPaidSession($payment, $session);
+        $payments->markAsPaid($payment);
+
+        return true;
+    }
+
     public function assertPaidSession(Payment $payment, array $session): void
     {
         $order = $payment->order;

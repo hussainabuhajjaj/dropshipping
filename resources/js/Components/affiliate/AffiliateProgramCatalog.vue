@@ -17,7 +17,7 @@
                     <h3 class="relative p-4 text-base font-bold text-white">{{ category.name }}</h3>
                 </Link>
             </div>
-            <p v-else class="mt-8 border-l-2 border-amber-400 pl-4 text-sm text-slate-600">{{ t("The SIMBAZU catalog spans multiple product categories. Browse the current catalog to see what's available.") }}</p>
+            <p v-else class="mt-8 border-s-2 border-amber-400 ps-4 text-sm text-slate-600">{{ t("The SIMBAZU catalog spans multiple product categories. Browse the current catalog to see what's available.") }}</p>
         </div>
     </section>
 </template>

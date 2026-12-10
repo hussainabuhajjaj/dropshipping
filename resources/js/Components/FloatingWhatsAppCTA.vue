@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed bottom-20 right-4 z-[130] flex flex-col items-end gap-2 lg:bottom-6">
+  <div v-if="whatsappPhone" class="fixed bottom-20 end-4 z-[130] flex flex-col items-end gap-2 lg:bottom-6">
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="opacity-0 translate-y-4"
@@ -45,8 +45,8 @@ const creatingIntent = ref(false)
 const showTooltip = ref(props.showTooltip)
 
 const whatsappPhone = computed(() => {
-  const phone = page.props.site?.support_whatsapp ?? '22500000000'
-  return phone.replace(/[^\d]/g, '')
+  // Market-specific number (shared by the server); no number = no button.
+  return String(page.props.site?.support_whatsapp ?? '').replace(/[^\d]/g, '')
 })
 
 const handleClick = async () => {

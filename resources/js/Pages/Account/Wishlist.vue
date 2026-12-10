@@ -21,7 +21,7 @@
       <div v-if="products.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="product in products" :key="product.id" class="relative">
           <ProductCard :product="product" :currency="currency" />
-          <div class="absolute right-3 top-3">
+          <div class="absolute end-3 top-3">
             <Link
               :href="route('account.wishlist.destroy', product.id)"
               method="delete"

@@ -10,6 +10,7 @@ use Carbon\Carbon;
 
 class StorefrontBanner extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     use HasFactory;
 
     protected $fillable = [

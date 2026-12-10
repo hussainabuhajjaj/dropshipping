@@ -613,9 +613,12 @@ class WhatsAppOrderIntentService
 
     private function supportWhatsAppNumber(): string
     {
-        $raw = (string) (SiteSetting::query()->value('support_whatsapp') ?? '22500000000');
+        // The active market's number (UAE never routes to the CI number). Empty
+        // when unconfigured: wa.me then lets the customer pick the chat.
+        $market = app(\App\Services\Pricing\MarketPriceContext::class)->market()
+            ?? \App\Support\StorefrontMarket::currentMarket(request());
 
-        return $this->sanitizePhone($raw) ?: '22500000000';
+        return (string) app(\App\Services\Markets\MarketSettingsService::class)->contact($market)['whatsapp_digits'];
     }
 
     private function sanitizePhone(string $phone): string

@@ -113,6 +113,59 @@ final class StorefrontMarket
         throw new \InvalidArgumentException("Unsupported shipping country: {$code}.");
     }
 
+    /** All market ids known to the platform, enabled or not. */
+    public static function all(): array
+    {
+        return [self::CI, self::UAE];
+    }
+
+    /** products.* boolean column that marks availability in a market. */
+    public static function availabilityColumn(string $market): string
+    {
+        $market = strtolower(trim($market));
+
+        if (! in_array($market, self::all(), true)) {
+            throw new \InvalidArgumentException("Unknown market: {$market}");
+        }
+
+        return 'available_'.$market;
+    }
+
+    /**
+     * Market whose catalog/content the current storefront request may see, or
+     * null outside a storefront request (admin, queue, console) so those see
+     * everything. An unresolved storefront market uses the default (CI)
+     * catalog, which is what unknown visitors saw before markets existed.
+     */
+    public static function contextMarket(): ?string
+    {
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return null;
+        }
+
+        $request = request();
+        $state = $request->attributes->get(\App\Http\Middleware\ResolveStorefrontMarket::REQUEST_ATTRIBUTE);
+        if (! is_array($state)) {
+            return null;
+        }
+
+        // Historical views and payment callbacks must still load products an
+        // order was placed with, whatever market the visitor browses now.
+        if ($request->is(
+            'orders', 'orders/*', '*/orders', '*/orders/*',
+            'account', 'account/*', '*/account/*',
+            'returns', 'returns/*', '*/returns', '*/returns/*',
+            'paystack/*', 'payments/*/callback', 'stripe/*', 'webhooks/*', '*/webhooks/*', 'korapay/*',
+        )) {
+            return null;
+        }
+
+        // App pinning (checkout pins to the shipping country) wins over browsing.
+        $pinned = app(\App\Services\Pricing\MarketPriceContext::class)->market();
+
+        return $pinned ?? $state['market'] ?? self::marketForCountry(self::defaultCountry()) ?? self::CI;
+    }
+
     public static function currentMarket(?Request $request = null): ?string
     {
         return self::resolveStorefrontState($request)['market'];

@@ -202,6 +202,7 @@ class AuthenticatedPaymentMarketTest extends TestCase
     {
         $category = Category::factory()->create();
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => $category->id,
             'is_active' => true,
             'cost_price' => 10,

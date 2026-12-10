@@ -627,7 +627,6 @@
     "Browse Collections": "Parcourir les collections",
     "Choose the payment option that suits you": "Choisissez le moyen de paiement qui vous convient",
     "Clear prices before you check out": "Des prix clairs avant le paiement",
-    "Collections": "Collections",
     "Customer favorites": "Coups de cœur clients",
     "Customer support": "Service client",
     "Faster checkout, real-time tracking, mobile-only deals": "Paiement plus rapide, suivi de commande et offres exclusives sur mobile",
@@ -679,5 +678,6 @@
     "When you need it": "Quand vous en avez besoin",
     "Why Simbazu": "Pourquoi Simbazu",
     "You May Also Like": "Vous aimerez aussi",
-    "Your email address": "Votre adresse e-mail"
+    "Your email address": "Votre adresse e-mail",
+    "Add at least :amount in products after discounts before checking out.": "Ajoutez au moins :amount de produits après remises avant de passer commande."
 }

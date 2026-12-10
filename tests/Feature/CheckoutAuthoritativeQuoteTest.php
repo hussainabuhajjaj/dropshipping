@@ -75,6 +75,7 @@ class CheckoutAuthoritativeQuoteTest extends TestCase
         }
 
         $product = Product::query()->create([
+            'available_uae' => true,
             'slug' => 'quote-test-'.Str::random(8),
             'name' => 'Quote Test Product',
             'status' => 'active',

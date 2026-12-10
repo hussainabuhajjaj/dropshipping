@@ -161,7 +161,7 @@ class HomeController extends ApiController
     {
         $locale = app()->getLocale();
 
-        return Cache::remember("home:categories:{$locale}", now()->addMinutes(10), function () use ($homeBuilder, $locale) {
+        return Cache::remember("home:categories:{$locale}:".\App\Support\StorefrontMarket::contextMarket(), now()->addMinutes(10), function () use ($homeBuilder, $locale) {
             $childIdsSubquery = Category::query()
                 ->select('id')
                 ->whereColumn('parent_id', 'categories.id');
@@ -274,7 +274,7 @@ class HomeController extends ApiController
             ->pluck('id')
             ->implode(',');
 
-        $cacheKey = "mobile:featured-categories:{$locale}:" . md5($idSignature);
+        $cacheKey = "mobile:featured-categories:{$locale}:".\App\Support\StorefrontMarket::contextMarket().":" . md5($idSignature);
 
         return Cache::remember($cacheKey, now()->addMinutes(20), function () use ($flagColumn, $locale) {
             $query = Category::query()

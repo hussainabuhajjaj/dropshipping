@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StorefrontCampaign extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     use HasFactory;
 
     protected $fillable = [

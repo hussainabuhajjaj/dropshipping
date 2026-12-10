@@ -12,7 +12,7 @@
 
       <div class="flex flex-wrap gap-2">
         <button v-for="tab in tabs" :key="tab.key" class="pill" :class="{ 'pill-active': currentTab === tab.key }" @click="currentTab = tab.key">
-          {{ tab.label }} <span class="ml-1 rounded-full bg-white/70 px-2 text-xs text-slate-700">{{ counts[tab.key] || 0 }}</span>
+          {{ tab.label }} <span class="ms-1 rounded-full bg-white/70 px-2 text-xs text-slate-700">{{ counts[tab.key] || 0 }}</span>
         </button>
       </div>
 

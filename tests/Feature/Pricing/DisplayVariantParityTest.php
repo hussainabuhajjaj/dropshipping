@@ -61,6 +61,27 @@ class DisplayVariantParityTest extends TestCase
         })->run($product);
     }
 
+    public function test_ci_zero_product_price_falls_back_to_priced_variant(): void
+    {
+        $product = Product::create([
+            'name' => 'Zero Price Import',
+            'selling_price' => 0,
+            'currency' => 'XOF',
+        ]);
+
+        $this->variant($product->id, ['title' => 'Unpriced', 'price' => 0, 'currency' => 'XOF']);
+        $this->variant($product->id, ['title' => 'Priced', 'price' => 40800, 'currency' => 'XOF']);
+
+        $product->load('variants');
+
+        $this->setMarket('CI', 'ci', 'XOF');
+
+        $display = app(MarketPriceContext::class)->displayVariantAndPrice($product);
+
+        $this->assertSame(40800.0, (float) $display['price']);
+        $this->assertSame('Priced', $display['variant']?->title);
+    }
+
     public function test_ci_display_variant_is_cheapest_priced(): void
     {
         $product = Product::create([
@@ -84,10 +105,10 @@ class DisplayVariantParityTest extends TestCase
         $this->assertFalse($display['price_unavailable']);
     }
 
-    public function test_product_level_price_wins_when_lower_than_cheapest_variant(): void
+    public function test_cheapest_option_wins_over_a_lower_product_level_price(): void
     {
         $product = Product::create([
-            'name' => 'Product wins',
+            'name' => 'Stale product price',
             'selling_price' => 10,
             'currency' => 'USD',
         ]);
@@ -101,7 +122,27 @@ class DisplayVariantParityTest extends TestCase
 
         $display = app(MarketPriceContext::class)->displayVariantAndPrice($product);
 
-        $this->assertNull($display['variant'], 'Product-level price wins, so no variant is selected.');
+        $this->assertSame('Variant B', $display['variant']?->title, 'Shoppers must be able to buy at the advertised price.');
+        $this->assertSame(30.0, $display['price']);
+    }
+
+    public function test_product_level_price_is_used_when_no_option_is_priced(): void
+    {
+        $product = Product::create([
+            'name' => 'Simple product',
+            'selling_price' => 10,
+            'currency' => 'USD',
+        ]);
+
+        $this->variant($product->id, ['title' => 'Unpriced', 'price' => 0]);
+
+        $product->load('variants');
+
+        $this->setMarket('CI', 'ci', 'XOF');
+
+        $display = app(MarketPriceContext::class)->displayVariantAndPrice($product);
+
+        $this->assertNull($display['variant']);
         $this->assertSame(10.0, $display['price']);
     }
 
@@ -181,15 +222,15 @@ class DisplayVariantParityTest extends TestCase
         $this->assertTrue($display['price_unavailable']);
     }
 
-    public function test_payload_exposes_null_default_variant_when_product_price_wins(): void
+    public function test_payloads_default_to_the_cheapest_option_even_when_product_price_is_lower(): void
     {
         $product = Product::create([
-            'name' => 'Null default',
+            'name' => 'Default option',
             'selling_price' => 20,
             'currency' => 'USD',
         ]);
 
-        $this->variant($product->id, ['title' => 'A', 'price' => 40]);
+        $cheapest = $this->variant($product->id, ['title' => 'A', 'price' => 40]);
         $this->variant($product->id, ['title' => 'B', 'price' => 50]);
 
         $product->load('variants');
@@ -199,9 +240,7 @@ class DisplayVariantParityTest extends TestCase
         $web = $this->transform($product);
         $mobile = (new ProductResource($product))->toArray(request());
 
-        $this->assertNull($web['default_variant_id'], 'Web payload must expose null default_variant_id when product price wins.');
-        $this->assertNull($mobile['default_variant_id'], 'Mobile payload must expose null default_variant_id when product price wins.');
-        $this->assertNull($web['primary_variant_title']);
-        $this->assertNull($mobile['primary_variant_title']);
+        $this->assertSame($cheapest->id, $web['default_variant_id']);
+        $this->assertSame($cheapest->id, $mobile['default_variant_id']);
     }
 }

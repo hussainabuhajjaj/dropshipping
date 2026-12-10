@@ -156,11 +156,11 @@
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
                 <tr>
-                  <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Order</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Amount</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Rate</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Date</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Order</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Amount</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Rate</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Date</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200">

@@ -56,6 +56,7 @@ class MarketApiParityTest extends TestCase
     {
         config(['markets.uae_enabled' => false, 'currency.rates.USD_XOF' => 600]);
         Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 80,
             'currency' => 'USD',
@@ -72,6 +73,7 @@ class MarketApiParityTest extends TestCase
     {
         config(['currency.rates.USD_XOF' => 600, 'currency.rates.USD_AED' => 4]);
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 80,
             'currency' => 'USD',
@@ -123,6 +125,7 @@ class MarketApiParityTest extends TestCase
     {
         config(['currency.rates.USD_AED' => null]);
         Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 80,
             'currency' => 'USD',
@@ -144,6 +147,7 @@ class MarketApiParityTest extends TestCase
     {
         config(['currency.rates.USD_AED' => 4]);
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 25,
             'currency' => 'USD',
@@ -207,6 +211,7 @@ class MarketApiParityTest extends TestCase
         $guestToken = 'gst_'.Str::lower(Str::random(24));
         $cart = Cart::query()->create(['visitor_id' => $guestToken]);
         $validProduct = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 40,
             'cost_price' => null,
@@ -218,6 +223,7 @@ class MarketApiParityTest extends TestCase
             'cost_price' => null,
         ]);
         $unpricedProduct = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => null,
             'cost_price' => null,
@@ -271,6 +277,7 @@ class MarketApiParityTest extends TestCase
 
         foreach ([2, 4] as $quantity) {
             $product = Product::factory()->create([
+                'available_uae' => true,
                 'category_id' => null,
                 'selling_price' => 25,
                 'cost_price' => null,
@@ -317,6 +324,7 @@ class MarketApiParityTest extends TestCase
         $guestToken = 'gst_'.Str::lower(Str::random(24));
         $cart = Cart::query()->create(['visitor_id' => $guestToken]);
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => 80,
             'currency' => 'USD',
@@ -382,6 +390,7 @@ class MarketApiParityTest extends TestCase
     {
         $this->ensureCjProvider();
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'default_fulfillment_provider_id' => 1,
             'selling_price' => 25,
@@ -417,6 +426,7 @@ class MarketApiParityTest extends TestCase
     public function test_checkout_quote_rejects_unpriced_ci_line_without_removing_it(): void
     {
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'selling_price' => null,
             'cost_price' => null,
@@ -454,6 +464,7 @@ class MarketApiParityTest extends TestCase
     {
         $this->ensureCjProvider();
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'default_fulfillment_provider_id' => 1,
             'selling_price' => 25,
@@ -506,6 +517,7 @@ class MarketApiParityTest extends TestCase
         config(['currency.rates.USD_AED' => 4]);
         $category = Category::factory()->create(['is_active' => true]);
         $lowerRuntimePrice = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => $category->id,
             'is_active' => true,
             'selling_price' => 100,
@@ -513,6 +525,7 @@ class MarketApiParityTest extends TestCase
             'pricing_meta' => ['weight_kg' => 1, 'margin_used' => 0.45],
         ]);
         $higherRuntimePrice = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => $category->id,
             'is_active' => true,
             'selling_price' => 1,
@@ -520,6 +533,7 @@ class MarketApiParityTest extends TestCase
             'pricing_meta' => ['weight_kg' => 1, 'margin_used' => 0.45],
         ]);
         StorefrontCollection::query()->create([
+            'market' => 'all',
             'title' => 'Market sort',
             'slug' => 'market-sort',
             'is_active' => true,

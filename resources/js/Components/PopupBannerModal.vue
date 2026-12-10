@@ -3,7 +3,7 @@
     <div class="relative">
       <button
         type="button"
-        class="absolute right-4 top-4 rounded-full bg-white/90 text-slate-900 px-3 py-1 text-xs font-semibold"
+        class="absolute end-4 top-4 rounded-full bg-white/90 text-slate-900 px-3 py-1 text-xs font-semibold"
         @click="dismiss"
       >
         {{ t('Close') }}

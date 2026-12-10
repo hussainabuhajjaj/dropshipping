@@ -158,6 +158,7 @@ class SiteSettingResource extends BaseResource
                                 ->options([
                                     'en' => 'English',
                                     'fr' => 'French',
+                                    'ar' => 'Arabic',
                                 ])
                                 ->native(false)
                                 ->required(),

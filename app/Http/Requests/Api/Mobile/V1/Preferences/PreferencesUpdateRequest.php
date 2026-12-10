@@ -15,7 +15,7 @@ class PreferencesUpdateRequest extends BaseRequest
             static fn (array $market): string => strtoupper((string) ($market['currency'] ?? '')),
             \App\Support\StorefrontMarket::availableMarketDefinitions()
         ))));
-        $languages = array_keys((array) config('localization.supported', ['en' => 'English', 'fr' => 'Français']));
+        $languages = app(\App\Services\Account\PreferencesService::class)->languages();
         $languageInputs = array_values(array_unique(array_merge($languages, [
             'English',
             'French',

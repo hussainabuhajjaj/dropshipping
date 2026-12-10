@@ -7,6 +7,7 @@ namespace App\Domain\Fulfillment\Services;
 use App\Infrastructure\Fulfillment\Clients\CJDropshippingClient;
 use App\Domain\Fulfillment\Exceptions\FulfillmentException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class CJFreightService
@@ -114,11 +115,22 @@ class CJFreightService
 
     private function callFreight(array $payload): array
     {
+        // Each quote costs CJ API points (daily cap); carts re-quote on every view, so reuse a recent answer.
+        $cacheKey = 'cj:freight:'.md5((string) json_encode($payload));
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && $cached !== []) {
+            return $cached;
+        }
+
         $response = $this->client->freightCalculate($payload);
 
         $data = $response->data ?? [];
         if (! is_array($data)) {
             throw new FulfillmentException('CJ freight quote error: invalid response data type.');
+        }
+
+        if ($data !== []) {
+            Cache::put($cacheKey, $data, now()->addHours(6));
         }
 
         return $data;

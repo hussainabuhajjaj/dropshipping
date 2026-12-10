@@ -34,7 +34,7 @@
                             d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"
                         />
                     </svg>
-                    <div class="text-left leading-tight">
+                    <div class="text-start leading-tight">
                         <div class="text-xs text-slate-400">Deliver to</div>
                         <div class="font-semibold">{{ marketLabel }}</div>
                     </div>
@@ -51,13 +51,13 @@
                      The checkout shipping country always overrides this selection. -->
                 <div
                     v-if="locationOpen"
-                    class="absolute left-0 top-full z-50 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-sm shadow-lg"
+                    class="absolute start-0 top-full z-50 mt-1 w-64 rounded-2xl border border-slate-200 bg-white p-2 text-sm shadow-lg"
                 >
                     <button
                         v-for="option in marketOptions"
                         :key="option.country"
                         type="button"
-                        class="block w-full rounded-lg px-3 py-2 text-left transition"
+                        class="block w-full rounded-lg px-3 py-2 text-start transition"
                         :class="option.country === currentMarketCountry ? 'bg-[#f59e0b] text-white' : 'text-slate-600 hover:bg-slate-50'"
                         @click="setMarket(option.country)"
                     >
@@ -76,11 +76,11 @@
                             v-model="search"
                             type="search"
                             placeholder="What are you looking for?"
-                            class="w-full rounded-lg border-2 border-slate-600 bg-white px-5 py-3 pl-12 text-sm text-slate-900 placeholder-slate-500 focus:border-[#f59e0b] focus:outline-none focus:ring-2 focus:ring-[#f59e0b]/20"
+                            class="w-full rounded-lg border-2 border-slate-600 bg-white px-5 py-3 ps-12 text-sm text-slate-900 placeholder-slate-500 focus:border-[#f59e0b] focus:outline-none focus:ring-2 focus:ring-[#f59e0b]/20"
                         />
                         <svg
                             viewBox="0 0 24 24"
-                            class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                            class="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
                             fill="none"
                             stroke="currentColor"
                             stroke-width="2"
@@ -91,7 +91,7 @@
 
                         <button
                             type="submit"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md bg-[#f59e0b] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#d97706]"
+                            class="absolute end-2 top-1/2 -translate-y-1/2 rounded-md bg-[#f59e0b] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#d97706]"
                         >
                             Search
                         </button>
@@ -99,7 +99,7 @@
                 </form>
 
                 <!-- Right Side Icons -->
-                <div class="ml-auto flex items-center gap-3">
+                <div class="ms-auto flex items-center gap-3">
                     <!-- Language Toggle -->
                     <div class="hidden items-center gap-1 lg:flex">
                         <button
@@ -128,7 +128,7 @@
                         </svg>
                         <span
                             v-if="wishlistCount"
-                            class="absolute -right-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1.5 text-[0.6rem] font-semibold text-white"
+                            class="absolute -end-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1.5 text-[0.6rem] font-semibold text-white"
                         >
                             {{ wishlistCount }}
                         </span>
@@ -153,7 +153,7 @@
                         <!-- Account Dropdown -->
                         <div
                             v-if="accountOpen"
-                            class="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-3 text-sm shadow-lg"
+                            class="absolute end-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-3 text-sm shadow-lg"
                         >
                             <div class="grid gap-2">
                                 <Link href="/login" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
@@ -178,7 +178,7 @@
                             </svg>
                             <span
                                 v-if="cartCount"
-                                class="absolute -right-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1.5 text-[0.6rem] font-semibold text-white"
+                                class="absolute -end-1 -top-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1.5 text-[0.6rem] font-semibold text-white"
                             >
                                 {{ cartCount }}
                             </span>
@@ -196,11 +196,11 @@
                         v-model="search"
                         type="search"
                         placeholder="What are you looking for?"
-                        class="w-full rounded-lg border-2 border-slate-600 bg-white px-4 py-2 pl-10 text-sm text-slate-900 placeholder-slate-500 focus:border-[#f59e0b] focus:outline-none"
+                        class="w-full rounded-lg border-2 border-slate-600 bg-white px-4 py-2 ps-10 text-sm text-slate-900 placeholder-slate-500 focus:border-[#f59e0b] focus:outline-none"
                     />
                     <svg
                         viewBox="0 0 24 24"
-                        class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
+                        class="pointer-events-none absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="2"
@@ -227,7 +227,7 @@
                             class="group relative whitespace-nowrap px-4 py-2 text-sm font-semibold text-black transition hover:text-[#f59e0b]"
                         >
                             {{ category.name }}
-                            <span class="absolute bottom-0 left-0 h-0.5 w-0 bg-[#f59e0b] transition-all group-hover:w-full"></span>
+                            <span class="absolute bottom-0 start-0 h-0.5 w-0 bg-[#f59e0b] transition-all group-hover:w-full"></span>
                         </Link>
                     </div>
                 </div>

@@ -70,7 +70,7 @@
                 delivered: formatDate(shipment.delivered_at),
               }) }}
             </div>
-            <div v-if="shipment.events?.length" class="mt-4 border-l border-slate-200 pl-4 text-sm text-slate-600">
+            <div v-if="shipment.events?.length" class="mt-4 border-s border-slate-200 ps-4 text-sm text-slate-600">
               <div v-for="(event, idx) in shipment.events" :key="idx" class="mb-3">
                 <p class="font-semibold text-slate-900">
                   {{ event.status_label ?? event.status_code }}

@@ -34,6 +34,15 @@ class StorefrontCampaignResource extends BaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
+            Section::make('Market')
+                ->description('Storefront content is only shown in the selected market.')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('market')
+                        ->options(\App\Models\StorefrontCampaign::marketOptions())
+                        ->default('ci')
+                        ->required()
+                        ->native(false),
+                ]),
             Section::make('Basics')
                 ->schema([
                     Forms\Components\TextInput::make('name')
@@ -434,6 +443,7 @@ class StorefrontCampaignResource extends BaseResource
     {
         return $table
             ->columns([
+                \Filament\Tables\Columns\TextColumn::make('market')->label('Market')->badge()->formatStateUsing(fn (?string $state): string => strtoupper((string) $state))->sortable(),
                 Tables\Columns\TextColumn::make('name')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('type')->badge()->sortable(),
                 Tables\Columns\TextColumn::make('status')
@@ -449,6 +459,9 @@ class StorefrontCampaignResource extends BaseResource
                 Tables\Columns\TextColumn::make('starts_at')->dateTime()->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('ends_at')->dateTime()->sortable()->toggleable(),
                 Tables\Columns\TextColumn::make('priority')->sortable(),
+            ])
+            ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('market')->options(\App\Models\StorefrontCampaign::marketOptions()),
             ])
             ->recordActions([
                 EditAction::make(),
@@ -473,6 +486,7 @@ class StorefrontCampaignResource extends BaseResource
         return [
             'en' => 'English',
             'fr' => 'Français',
+            'ar' => 'العربية',
         ];
     }
 }

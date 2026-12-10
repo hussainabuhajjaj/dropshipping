@@ -34,6 +34,13 @@ router.on('success', () => {
     trackPageViewPixels();
 });
 
+// Keep <html lang/dir> in step with the market language on client-side visits.
+router.on('navigate', (event) => {
+    const props = event.detail.page?.props ?? {};
+    if (props.locale) document.documentElement.lang = props.locale;
+    if (props.direction) document.documentElement.dir = props.direction;
+});
+
 // Safari bfcache: force fresh data when page is restored from back/forward cache
 window.addEventListener('pageshow', (event) => {
     if (event.persisted) {

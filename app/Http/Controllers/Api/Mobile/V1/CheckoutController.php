@@ -90,10 +90,6 @@ class CheckoutController extends ApiController
             return $this->error('Checkout is not available for this destination yet.', 422);
         }
 
-        if ($market === StorefrontMarket::UAE) {
-            return $this->error('UAE checkout is not available in the mobile app yet.', 422);
-        }
-
         if ($message = $this->validateAliExpressStockForCheckoutItems($cartItems, $destination['country'])) {
             return $this->error($message, 422);
         }
@@ -119,7 +115,8 @@ class CheckoutController extends ApiController
             $quote,
             $locale,
             $customer,
-            $taxIncluded
+            $taxIncluded,
+            $market
         ) {
             if ($customer && $customer->locale !== $locale) {
                 $customer->update(['locale' => $locale]);
@@ -138,6 +135,7 @@ class CheckoutController extends ApiController
             
             $payment = $this->createPayment(
                 $order,
+                $market,
                 $validated,
                 $quote->couponCode ? ['code' => $quote->couponCode] : null,
                 $taxIncluded
@@ -338,11 +336,12 @@ class CheckoutController extends ApiController
         }
     }
 
-    private function createPayment(Order $order, array $validated, ?array $coupon, bool $taxIncluded): Payment
+    private function createPayment(Order $order, string $market, array $validated, ?array $coupon, bool $taxIncluded): Payment
     {
         return Payment::create([
             'order_id' => $order->id,
-            'provider' => 'paystack',
+            // UAE pays by card through Stripe's hosted checkout; CI keeps Paystack.
+            'provider' => $market === StorefrontMarket::UAE ? 'stripe' : 'paystack',
             'status' => 'pending',
             'provider_reference' => null,
             'amount' => $order->grand_total,

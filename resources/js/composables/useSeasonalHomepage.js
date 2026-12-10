@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue'
+import { useTranslations } from '@/i18n'
 
 const presets = [
   {
@@ -69,12 +70,20 @@ const evergreen = {
 }
 
 export function useSeasonalHomepage() {
+  const { t } = useTranslations()
   const today = shallowRef(new Date())
 
   const activeSeason = computed(() => {
     const month = today.value.getMonth() + 1
 
-    return presets.find((preset) => preset.months.includes(month)) || evergreen
+    const season = presets.find((preset) => preset.months.includes(month)) || evergreen
+    const translate = (key) => (typeof season[key] === 'string' ? t(season[key]) : season[key])
+
+    return {
+      ...season,
+      ...Object.fromEntries(['badge', 'title', 'subtitle', 'primaryLabel', 'secondaryLabel'].map((key) => [key, translate(key)])),
+      prompts: season.prompts.map((prompt) => t(prompt)),
+    }
   })
 
   return {

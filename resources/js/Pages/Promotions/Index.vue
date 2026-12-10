@@ -12,17 +12,17 @@
           </div>
           <div class="text-sm">
             <span class="font-medium">{{ t('Type') }}:</span> {{ promo.type }}
-            <span class="ml-4 font-medium">{{ t('Value') }}:</span> {{ promo.value_type === 'percentage' ? promo.value + '%' : (promo.value_type === 'fixed' ? displayPrice(promo.value, promo.value_currency) : t('Special')) }}
+            <span class="ms-4 font-medium">{{ t('Value') }}:</span> {{ promo.value_type === 'percentage' ? promo.value + '%' : (promo.value_type === 'fixed' ? displayPrice(promo.value, promo.value_currency) : t('Special')) }}
           </div>
           <div v-if="promo.targets && promo.targets.length" class="mt-2 text-xs">
             <span class="font-medium">{{ t('Applies to') }}:</span>
-            <span v-for="target in promo.targets" :key="`${target.target_type}-${target.target_id}`" class="ml-2">
+            <span v-for="target in promo.targets" :key="`${target.target_type}-${target.target_id}`" class="ms-2">
               {{ target.target_type }} #{{ target.target_id }}
             </span>
           </div>
           <div v-if="promo.has_conditions" class="mt-2 text-xs">
             <span class="font-medium">{{ t('Conditions') }}:</span>
-            <span class="ml-2">{{ promo.apply_hint || t('Applied at checkout') }}</span>
+            <span class="ms-2">{{ promo.apply_hint || t('Applied at checkout') }}</span>
           </div>
         </div>
       </div>

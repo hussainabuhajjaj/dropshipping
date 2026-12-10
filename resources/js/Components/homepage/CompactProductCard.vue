@@ -7,20 +7,20 @@
       >
         <div
           v-if="discount"
-          class="absolute left-1.5 top-1.5 z-10 rounded bg-[#f59e0b] px-1.5 py-1 text-[0.55rem] font-bold text-white"
+          class="absolute start-1.5 top-1.5 z-10 rounded bg-[#f59e0b] px-1.5 py-1 text-[0.55rem] font-bold text-white"
         >
           -{{ discount }}%
         </div>
         <div
           v-if="product.review_rating"
-          class="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded bg-white/90 px-1 py-0.5 text-[0.5rem] font-semibold text-slate-700 shadow-xs backdrop-blur"
+          class="absolute end-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded bg-white/90 px-1 py-0.5 text-[0.5rem] font-semibold text-slate-700 shadow-xs backdrop-blur"
         >
           <svg class="h-2.5 w-2.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z"/></svg>
           {{ product.review_rating }}
         </div>
         <div
           v-if="featured"
-          class="absolute right-1.5 top-7 z-10 rounded bg-slate-950 px-1.5 py-0.5 text-[0.45rem] font-bold uppercase tracking-wider text-white shadow-xs"
+          class="absolute end-1.5 top-7 z-10 rounded bg-slate-950 px-1.5 py-0.5 text-[0.45rem] font-bold uppercase tracking-wider text-white shadow-xs"
         >
           {{ t("Featured") }}
         </div>

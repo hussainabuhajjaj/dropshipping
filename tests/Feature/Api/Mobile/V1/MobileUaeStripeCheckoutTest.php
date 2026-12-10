@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api\Mobile\V1;
+
+use App\Domain\Fulfillment\Services\CJFreightService;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\Customer;
+use App\Models\MobileTranslation;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Mockery;
+use Tests\TestCase;
+
+class MobileUaeStripeCheckoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'markets.uae_enabled' => true,
+            'markets.checkout_enabled.uae' => true,
+            'currency.rates.USD_AED' => 3.6725,
+            'services.stripe.secret' => 'sk_test_mobile',
+        ]);
+    }
+
+    private function uaeCart(Customer $customer): void
+    {
+        DB::table('fulfillment_providers')->insertOrIgnore([
+            'id' => 1,
+            'name' => 'CJ Dropshipping',
+            'code' => 'cj',
+            'type' => 'dropshipping',
+            'driver_class' => 'App\\Infrastructure\\Fulfillment\\Clients\\CJDropshippingClient',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $product = Product::query()->create([
+            'available_uae' => true,
+            'slug' => 'mobile-uae-'.Str::random(8),
+            'name' => 'Mobile UAE Product',
+            'status' => 'active',
+            'currency' => 'USD',
+            'cost_price' => 10.0,
+            'selling_price' => 26.10,
+            'default_fulfillment_provider_id' => 1,
+            'pricing_meta' => [
+                'weight_kg' => 1.0,
+                'cj_shipping' => 2.0,
+                'external_shipping' => 3.0,
+                'margin_used' => 0.45,
+                'category_multiplier' => 1.2,
+            ],
+        ]);
+        $variant = ProductVariant::query()->create([
+            'product_id' => $product->id,
+            'title' => 'Default',
+            'sku' => 'SKU-'.Str::random(8),
+            'price' => 31.50,
+            'currency' => 'USD',
+            'weight_grams' => 1000,
+            'metadata' => ['cj_vid' => 'VID-MOBILE-1'],
+        ]);
+        $cart = Cart::query()->create(['user_id' => $customer->id]);
+        CartItem::query()->create([
+            'cart_id' => $cart->id,
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'fulfillment_provider_id' => 1,
+            'quantity' => 1,
+        ]);
+
+        $freight = Mockery::mock(CJFreightService::class);
+        $freight->shouldReceive('quote')->andReturn([['logisticName' => 'CJE', 'price' => 12.34]]);
+        $this->app->instance(CJFreightService::class, $freight);
+    }
+
+    private function confirmUaeOrder(Customer $customer): Order
+    {
+        $this->postJson('/api/mobile/v1/checkout/confirm?country=AE', [
+            'email' => $customer->email,
+            'phone' => '+971500000000',
+            'first_name' => 'Test',
+            'line1' => '1 Test Street',
+            'city' => 'Dubai',
+            'state' => 'Dubai',
+            'postal_code' => '00000',
+            'country' => 'AE',
+            'payment_method' => 'card',
+        ])->assertCreated();
+
+        return Order::query()->latest('id')->firstOrFail();
+    }
+
+    public function test_mobile_uae_order_pays_through_stripe_web_checkout_and_returns_to_the_app(): void
+    {
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions' => Http::response([
+                'id' => 'cs_test_mobile',
+                'url' => 'https://checkout.stripe.test/mobile',
+            ]),
+        ]);
+        $customer = Customer::factory()->create(['email_verified_at' => now()]);
+        Sanctum::actingAs($customer);
+        $this->uaeCart($customer);
+
+        $order = $this->confirmUaeOrder($customer);
+        $this->assertSame('uae', $order->market);
+        $this->assertSame('AED', $order->currency);
+        $this->assertSame('stripe', Payment::query()->where('order_id', $order->id)->value('provider'));
+
+        $this->postJson('/api/mobile/v1/payments/initialize?country=AE', [
+            'order_number' => $order->number,
+            'method' => 'card',
+        ])->assertOk()
+            ->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/mobile')
+            ->assertJsonPath('data.reference', 'cs_test_mobile')
+            ->assertJsonPath('data.provider', 'stripe');
+
+        $payment = Payment::query()->where('order_id', $order->id)->sole();
+        $this->assertSame('cs_test_mobile', $payment->provider_reference);
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://api.stripe.com/v1/checkout/sessions')
+            && str_starts_with((string) $request['success_url'], route('stripe.checkout.mobile-return').'?session_id=')
+            && $request['line_items[0][price_data][currency]'] === 'aed');
+
+        Http::fake([
+            'https://api.stripe.com/v1/checkout/sessions/cs_test_mobile' => Http::response([
+                'id' => 'cs_test_mobile',
+                'status' => 'complete',
+                'payment_status' => 'paid',
+                'mode' => 'payment',
+                'currency' => 'aed',
+                'amount_total' => (int) round((float) $payment->amount * 100),
+                'client_reference_id' => (string) $payment->id,
+                'metadata' => ['payment_id' => (string) $payment->id, 'order_number' => $order->number],
+            ]),
+        ]);
+
+        $location = $this->get(route('stripe.checkout.mobile-return', ['session_id' => 'cs_test_mobile']))
+            ->assertRedirect()
+            ->headers->get('Location');
+
+        $this->assertStringStartsWith('simbazu://payment-return?', $location);
+        $this->assertStringContainsString('status=success', $location);
+        $this->assertStringContainsString('order_number='.$order->number, $location);
+        $this->assertSame('paid', $payment->refresh()->status);
+        $this->assertSame('paid', $order->refresh()->payment_status);
+
+        $this->postJson('/api/mobile/v1/payments/verify?country=AE', [
+            'reference' => 'cs_test_mobile',
+            'provider' => 'stripe',
+        ])->assertOk()->assertJsonPath('data.is_paid', true);
+    }
+
+    public function test_cancelled_or_unknown_stripe_return_never_marks_anything_paid(): void
+    {
+        $location = $this->get(route('stripe.checkout.mobile-return', ['cancelled' => 1]))
+            ->assertRedirect()
+            ->headers->get('Location');
+
+        $this->assertSame('simbazu://payment-return?status=cancelled', $location);
+
+        $location = $this->get(route('stripe.checkout.mobile-return', ['session_id' => 'cs_unknown']))
+            ->headers->get('Location');
+        $this->assertSame('simbazu://payment-return?status=failed', $location);
+    }
+
+    public function test_mobile_translations_serve_arabic_for_the_uae_market_only(): void
+    {
+        $arabic = json_decode((string) file_get_contents(resource_path('lang/ar.json')), true)['Cart'];
+        // An app key registered but never translated must not hide the file translation.
+        MobileTranslation::query()->create(['locale' => 'ar', 'key' => 'Cart', 'value' => 'Cart']);
+
+        // CI first: App::setLocale() also rewrites config('app.locale') for later requests in this test.
+        $ci = $this->getJson('/api/mobile/v1/translations?locale=ar&country=CI')->assertOk();
+        $this->assertNotSame('ar', $ci->json('data.locale'));
+        $this->assertNotSame($arabic, $ci->json('data.translations.Cart'));
+
+        $this->getJson('/api/mobile/v1/translations?locale=ar&country=AE')
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'ar')
+            ->assertJsonPath('data.translations.Cart', $arabic);
+    }
+
+    public function test_mobile_language_preferences_follow_the_market_and_keep_uae_apart_from_ci(): void
+    {
+        // CI first: App::setLocale() also rewrites config('app.locale') for later requests in this test.
+        $this->getJson('/api/mobile/v1/preferences/lookups?country=CI')
+            ->assertOk()
+            ->assertJsonPath('data.languages', ['en', 'fr']);
+
+        $this->getJson('/api/mobile/v1/preferences/lookups?country=AE')
+            ->assertOk()
+            ->assertJsonPath('data.languages', ['ar', 'en']);
+
+        $customer = Customer::factory()->create(['email_verified_at' => now(), 'locale' => 'fr', 'preferred_language' => 'fr']);
+        Sanctum::actingAs($customer);
+
+        $this->patchJson('/api/mobile/v1/preferences?country=AE', ['language' => 'ar'])
+            ->assertOk()
+            ->assertJsonPath('data.language', 'ar');
+
+        $customer->refresh();
+        $this->assertSame('ar', data_get($customer->market_preferences, 'uae.locale'));
+        $this->assertSame('fr', $customer->locale);
+        $this->assertSame('fr', $customer->preferred_language);
+
+        $this->patchJson('/api/mobile/v1/preferences?country=AE', ['language' => 'fr'])
+            ->assertStatus(422);
+    }
+
+    public function test_cart_minimum_message_uses_the_market_currency(): void
+    {
+        $customer = Customer::factory()->create(['email_verified_at' => now()]);
+        Sanctum::actingAs($customer);
+        $this->uaeCart($customer);
+        (new \App\Models\SiteSetting())->forceFill(['min_cart_total' => 500, 'min_cart_total_enabled' => true])->save();
+
+        $minimum = $this->getJson('/api/mobile/v1/cart?country=AE')
+            ->assertOk()
+            ->json('data.minimum_cart_requirement');
+
+        $this->assertFalse($minimum['passes']);
+        $this->assertStringContainsString('1,836.25', $minimum['message']);
+        $this->assertStringNotContainsString('$', $minimum['message']);
+    }
+}

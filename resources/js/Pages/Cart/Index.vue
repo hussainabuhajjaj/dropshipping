@@ -46,7 +46,7 @@
                   :style="{ width: freeShippingPercent + '%' }"
                 />
               </div>
-              <p class="mt-1 text-right text-[0.55rem] font-semibold uppercase tracking-wider text-slate-400">
+              <p class="mt-1 text-end text-[0.55rem] font-semibold uppercase tracking-wider text-slate-400">
                 {{ t('Free shipping on orders over :amount', { amount: displayPrice(freeShippingThreshold) }) }}
               </p>
             </div>
@@ -115,14 +115,14 @@
                             <ul class="space-y-1">
                                 <li v-for="promo in displayPromotions" :key="promo.id" class="text-xs text-slate-700">
                                     <span class="font-semibold">{{ promo.name }}</span>
-                                    <span class="ml-1">({{
+                                    <span class="ms-1">({{
                                             promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount')
                                         }})</span>
-                                    <span class="ml-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
-                                    <span class="ml-2" v-else-if="promo.value_type === 'fixed'">-{{
+                                    <span class="ms-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
+                                    <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{
                                             displayPrice(promo.value)
                                         }}</span>
-                                    <span v-if="promoCountdown(promo)" class="ml-2 text-[10px] font-semibold text-amber-700">
+                                    <span v-if="promoCountdown(promo)" class="ms-2 text-[10px] font-semibold text-amber-700">
                                         {{ t('Ends in') }} {{ promoCountdown(promo) }}
                                     </span>
                                 </li>
@@ -132,7 +132,7 @@
 
                     <div v-if="savingsTotal > 0" class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                         <span class="font-semibold">{{ t('You are saving :amount', { amount: displayPrice(savingsTotal) }) }}</span>
-                        <span class="ml-1 text-emerald-700">{{ t('with discounts and item deals.') }}</span>
+                        <span class="ms-1 text-emerald-700">{{ t('with discounts and item deals.') }}</span>
                     </div>
 
                     <div v-if="qualifiesForGiveaway" class="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">

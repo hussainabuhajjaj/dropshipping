@@ -34,10 +34,10 @@
                     {{ linePromotion.name }}
                     <span v-if="linePromotion.value_type === 'percentage'">-{{ linePromotion.value }}%</span>
                     <span v-else-if="linePromotion.value_type === 'fixed'">-{{ displayPrice(linePromotion.value) }}</span>
-                    <span v-if="promoCountdown" class="ml-1">· {{ t('Ends in') }} {{ promoCountdown }}</span>
+                    <span v-if="promoCountdown" class="ms-1">· {{ t('Ends in') }} {{ promoCountdown }}</span>
                 </p>
                 <p class="text-[0.72rem] text-slate-500">
-                    {{ line.price_unavailable ? t('Price unavailable in this market') : t('Unit price: :amount', {amount: displayUnitPrice}) }}
+                    {{ line.price_unavailable_reason === 'product_unavailable_in_market' ? t('Not available in this market. Please remove it to continue.') : line.price_unavailable ? t('Price unavailable in this market') : t('Unit price: :amount', {amount: displayUnitPrice}) }}
                 </p>
             </div>
         </div>
@@ -67,7 +67,7 @@
                     </button>
             </div>
             <div class="flex items-end justify-between gap-3 sm:justify-end">
-                <div class="text-left sm:text-right">
+                <div class="text-start sm:text-end">
                 <div v-if="line.compare_at_price && line.compare_at_price > line.price" class="text-xs text-slate-400 line-through">
                     {{ displayCompareAtLine }}
                 </div>

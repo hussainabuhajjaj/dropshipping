@@ -57,7 +57,7 @@
                 </p>
               </div>
 
-              <div class="hidden shrink-0 rounded-[1rem] bg-[#facc15] px-2.5 py-1.5 text-right text-[0.62rem] font-black uppercase tracking-[0.16em] text-slate-950 sm:block">
+              <div class="hidden shrink-0 rounded-[1rem] bg-[#facc15] px-2.5 py-1.5 text-end text-[0.62rem] font-black uppercase tracking-[0.16em] text-slate-950 sm:block">
                 <div>{{ currentSlide.calloutBadge || t('Hot') }}</div>
                 <div class="mt-0.5">{{ t('Now') }}</div>
               </div>
@@ -99,7 +99,7 @@
         <button
           v-if="displaySlides.length > 1"
           type="button"
-          class="absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-black/28 text-white backdrop-blur transition hover:bg-black/40 sm:left-3"
+          class="absolute start-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-black/28 text-white backdrop-blur transition hover:bg-black/40 sm:start-3"
           @click="prevSlide"
         >
           ‹
@@ -107,7 +107,7 @@
         <button
           v-if="displaySlides.length > 1"
           type="button"
-          class="absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-black/28 text-white backdrop-blur transition hover:bg-black/40 sm:right-3"
+          class="absolute end-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/12 bg-black/28 text-white backdrop-blur transition hover:bg-black/40 sm:end-3"
           @click="nextSlide"
         >
           ›

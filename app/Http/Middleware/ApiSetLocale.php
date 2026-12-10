@@ -25,6 +25,18 @@ class ApiSetLocale
 
         $locale = $explicitLocale ?: $headerLocale;
 
+        // Markets with their own locales (UAE: ar/en, default ar).
+        $market = \App\Support\StorefrontMarket::currentMarket($request);
+        $marketSettings = app(\App\Services\Markets\MarketSettingsService::class);
+        $marketLocales = $market !== null ? $marketSettings->supportedLocales($market) : [];
+        if ($marketLocales !== []) {
+            $supported = $marketLocales;
+            $headerLocale = $this->resolveFromHeader($request->header('Accept-Language', ''), $supported);
+            $locale = in_array($explicitLocale, $supported, true)
+                ? $explicitLocale
+                : ($headerLocale ?? $marketSettings->defaultLocale($market));
+        }
+
         if (! in_array($locale, $supported, true)) {
             $locale = config('app.locale', 'en');
         }

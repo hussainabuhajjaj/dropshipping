@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-lg shadow p-6 border-l-4" :class="statusBorderClass">
+  <div class="bg-white rounded-lg shadow p-6 border-s-4" :class="statusBorderClass">
     <div class="flex items-start justify-between mb-4">
       <div>
         <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Order Status</p>

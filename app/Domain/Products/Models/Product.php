@@ -77,6 +77,8 @@ class Product extends Model
         'import_quality_issues',
         'import_quality_checked_at',
         'searchable_text',
+        'available_ci',
+        'available_uae',
     ];
 
     protected $casts = [
@@ -106,7 +108,91 @@ class Product extends Model
         'import_quality_checked_at' => 'datetime',
         'supplier_currency' => 'string',
         'supplier_type' => 'string',
+        'available_ci' => 'boolean',
+        'available_uae' => 'boolean',
     ];
+
+    public const MARKET_SCOPE = 'market_availability';
+
+    /** Mirrors the column defaults: new products are CI-only until enabled elsewhere. */
+    protected $attributes = [
+        'available_ci' => true,
+        'available_uae' => false,
+    ];
+
+    protected static function bootMarketAvailability(): void
+    {
+        // Storefront and API requests only see products enabled for their
+        // market; admin, queues and console are unaffected (contextMarket() null).
+        static::addGlobalScope(self::MARKET_SCOPE, function (Builder $query): void {
+            $market = \App\Support\StorefrontMarket::contextMarket();
+            if ($market !== null) {
+                $query->where($query->qualifyColumn(\App\Support\StorefrontMarket::availabilityColumn($market)), true);
+            }
+            // CI shows stored prices; a product with no positive price anywhere would list as free.
+            if ($market === \App\Support\StorefrontMarket::CI) {
+                $query->where(function (Builder $priced) use ($query): void {
+                    $priced->where($query->qualifyColumn('selling_price'), '>', 0)
+                        ->orWhereExists(fn ($variants) => $variants->selectRaw('1')
+                            ->from('product_variants')
+                            ->whereColumn('product_variants.product_id', $query->qualifyColumn('id'))
+                            ->where('product_variants.price', '>', 0));
+                });
+            }
+        });
+
+        // Audit admin changes to market availability.
+        static::updated(function (self $product): void {
+            $changed = array_intersect_key($product->getChanges(), array_flip(['available_ci', 'available_uae']));
+            if ($changed === [] || auth()->id() === null) {
+                return;
+            }
+
+            \App\Models\UserActivityLog::create([
+                'user_id' => auth()->id(),
+                'action' => 'products.market_availability.updated',
+                'description' => "Changed market availability of product #{$product->id}",
+                'model_type' => static::class,
+                'model_id' => $product->id,
+                'properties' => $changed,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'url' => request()->fullUrl(),
+            ]);
+        });
+    }
+
+    /**
+     * Sort key matching the displayed price: the cheapest priced option,
+     * else the product-level price (see MarketPriceContext::displayVariantAndPrice).
+     */
+    public static function displayPriceSortColumn(): \Illuminate\Contracts\Database\Query\Expression
+    {
+        return \Illuminate\Support\Facades\DB::raw(
+            '(COALESCE((SELECT MIN(pv.price) FROM product_variants pv WHERE pv.product_id = products.id AND pv.price > 0), products.selling_price))'
+        );
+    }
+
+    public function scopeAvailableInMarket(Builder $query, string $market): Builder
+    {
+        return $query->where($query->qualifyColumn(\App\Support\StorefrontMarket::availabilityColumn($market)), true);
+    }
+
+    public function isAvailableInMarket(?string $market): bool
+    {
+        return $market !== null
+            && in_array($market, \App\Support\StorefrontMarket::all(), true)
+            && (bool) $this->getAttribute(\App\Support\StorefrontMarket::availabilityColumn($market));
+    }
+
+    /** @return list<string> */
+    public function availableMarkets(): array
+    {
+        return array_values(array_filter(
+            \App\Support\StorefrontMarket::all(),
+            fn (string $market): bool => $this->isAvailableInMarket($market)
+        ));
+    }
 
     public function variants(): HasMany
     {
@@ -355,6 +441,8 @@ SQL;
         static::saving(function (self $product): void {
             $product->searchable_text = $product->generateSearchableText();
         });
+
+        static::bootMarketAvailability();
     }
 
     public function generateSearchableText(): string

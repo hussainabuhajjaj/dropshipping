@@ -96,7 +96,7 @@
                                 <p class="text-xs text-slate-500">{{ payment.status }}</p>
                             </div>
 
-                            <div class="text-right">
+                            <div class="text-end">
                                 <p class="font-semibold">
                                     {{ formatMoney(payment.amount, payment.currency) }}
                                 </p>

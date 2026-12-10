@@ -60,6 +60,15 @@ use App\Http\Middleware\VerifyTrackingWebhookSignature;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/locale/{locale}', function (string $locale, Request $request) {
     $locale = strtolower($locale);
+    $redirectTo = url()->previous() ?: url('/');
+
+    // Markets with their own locales (UAE) remember the choice per market.
+    $marketLocale = app(\App\Services\Markets\MarketSettingsService::class)
+        ->rememberLocale(\App\Support\StorefrontMarket::currentMarket($request), $locale, $request);
+    if ($marketLocale !== null) {
+        return redirect()->to($redirectTo);
+    }
+
     $available = ['en', 'fr'];
 
     if (!in_array($locale, $available, true)) {
@@ -67,8 +76,6 @@ Route::get('/locale/{locale}', function (string $locale, Request $request) {
     }
 
     $request->session()->put('locale', $locale);
-
-    $redirectTo = url()->previous() ?: url('/');
 
     return redirect()->to($redirectTo)->withCookie(cookie('locale', $locale, 60 * 24 * 365));
 })->name('locale.set');
@@ -391,6 +398,9 @@ Route::get('/paystack/callback', [App\Http\Controllers\Payments\PaystackCallback
 
 Route::get('/stripe/checkout/success', [App\Http\Controllers\Payments\StripeCheckoutController::class, 'success'])
     ->name('stripe.checkout.success');
+Route::get('/stripe/checkout/mobile-return', [App\Http\Controllers\Payments\StripeCheckoutController::class, 'mobileReturn'])
+    ->middleware('throttle:30,1')
+    ->name('stripe.checkout.mobile-return');
 Route::post('/stripe/webhook', [App\Http\Controllers\Payments\StripeCheckoutController::class, 'webhook'])
     ->middleware('throttle:30,1')
     ->name('stripe.webhook');

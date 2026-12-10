@@ -101,12 +101,12 @@
                         <span class="font-medium text-slate-700">{{ marketLabel }}</span>
                         <span v-if="marketState.currency" class="text-[0.68rem] font-semibold text-slate-500">{{ marketState.currency }}</span>
                     </button>
-                    <div v-if="locationOpen" class="absolute left-0 top-full z-[180] mt-2 min-w-48 rounded-lg border border-[#e7ded1] bg-white p-2 shadow-lg">
+                    <div v-if="locationOpen" class="absolute start-0 top-full z-[180] mt-2 min-w-48 rounded-lg border border-[#e7ded1] bg-white p-2 shadow-lg">
                         <button
                             v-for="option in marketOptions"
                             :key="option.id"
                             type="button"
-                            class="flex w-full items-center justify-between rounded px-3 py-2 text-left text-sm"
+                            class="flex w-full items-center justify-between rounded px-3 py-2 text-start text-sm"
                             :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'"
                             :aria-pressed="option.country === marketState.country"
                             @click="setStorefrontMarket(option.country)"
@@ -120,14 +120,14 @@
                     <!-- Large Search Bar (desktop) -->
                     <form class="hidden flex-1 items-center lg:flex" @submit.prevent="submitSearch">
                         <div ref="desktopSearchRef" class="relative mx-auto w-full max-w-2xl">
-                            <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <svg class="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
                             </svg>
                             <input
                                 v-model="search"
                                 type="search"
                                 :placeholder="t('Search products...')"
-                                class="min-h-11 w-full rounded-lg border border-[#ded6ca] bg-[#f8f7f5] px-4 py-2.5 pl-10 text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#f59e0b] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-200/50"
+                                class="min-h-11 w-full rounded-lg border border-[#ded6ca] bg-[#f8f7f5] px-4 py-2.5 ps-10 text-sm text-slate-900 placeholder-slate-400 transition focus:border-[#f59e0b] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-200/50"
                                 :aria-label="t('Search products')"
                                 @focus="handleSearchFocus"
                                 @keydown.down.prevent="handleSuggestionNext"
@@ -137,7 +137,7 @@
                             />
                             <button
                                 type="submit"
-                                class="absolute right-1 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-md bg-[#f59e0b] px-5 py-2 text-xs font-bold text-slate-950 transition hover:bg-[#d97706]"
+                                class="absolute end-1 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-md bg-[#f59e0b] px-5 py-2 text-xs font-bold text-slate-950 transition hover:bg-[#d97706]"
                             >
                                 {{ t('Search') }}
                             </button>
@@ -157,7 +157,7 @@
                     </form>
 
                     <!-- Right Side Icons -->
-                    <div class="ml-auto flex items-center gap-1">
+                    <div class="ms-auto flex items-center gap-1">
                         <!-- Language Toggle (desktop) -->
                         <div class="hidden items-center gap-0.5 lg:flex">
                             <button
@@ -196,7 +196,7 @@
                             </svg>
                             <span
                                 v-if="wishlistCount"
-                                class="absolute -right-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.55rem] font-bold text-slate-950"
+                                class="absolute -end-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.55rem] font-bold text-slate-950"
                             >
                                 {{ wishlistCount }}
                             </span>
@@ -213,7 +213,7 @@
                             >
                                 <span
                                     v-if="unreadNotifications"
-                                    class="absolute -right-0.5 -top-0.5 z-10 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-rose-600 px-1 py-0.5 text-[0.5rem] font-bold text-white shadow"
+                                    class="absolute -end-0.5 -top-0.5 z-10 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-rose-600 px-1 py-0.5 text-[0.5rem] font-bold text-white shadow"
                                 >
                                     {{ unreadNotifications > 99 ? '99+' : unreadNotifications }}
                                 </span>
@@ -232,7 +232,7 @@
                             >
                                 <div
                                     v-if="accountOpen"
-                                    class="absolute right-0 top-full mt-2 w-56 rounded-lg border border-[#e7ded1] bg-white p-3 text-sm shadow-lg"
+                                    class="absolute end-0 top-full mt-2 w-56 rounded-lg border border-[#e7ded1] bg-white p-3 text-sm shadow-lg"
                                 >
                                     <div v-if="authUser" class="space-y-1 border-b border-slate-100 pb-3">
                                         <p class="text-xs uppercase tracking-[0.2em] text-slate-400">{{ t('Signed in') }}</p>
@@ -245,7 +245,7 @@
                                         <Link v-if="authUser" href="/account/notifications" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
                                             <span class="flex w-full items-center justify-between">
                                                 <span>{{ t('Notifications') }}</span>
-                                                <span v-if="unreadNotifications" class="ml-2 rounded-full bg-rose-600 px-2 py-0.5 text-[0.6rem] font-semibold text-white">{{ unreadNotifications }}</span>
+                                                <span v-if="unreadNotifications" class="ms-2 rounded-full bg-rose-600 px-2 py-0.5 text-[0.6rem] font-semibold text-white">{{ unreadNotifications }}</span>
                                             </span>
                                         </Link>
                                         <Link v-if="authUser" href="/orders" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('My orders') }}</Link>
@@ -256,12 +256,12 @@
                                         <Link v-if="authUser" href="/account/wishlist" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
                                             <span class="flex items-center justify-between">
                                                 <span>{{ t('Wishlist') }}</span>
-                                                <span v-if="wishlistCount" class="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-[0.6rem] font-semibold text-white">{{ wishlistCount }}</span>
+                                                <span v-if="wishlistCount" class="ms-2 rounded-full bg-slate-900 px-2 py-0.5 text-[0.6rem] font-semibold text-white">{{ wishlistCount }}</span>
                                             </span>
                                         </Link>
                                         <Link v-if="!authUser" :href="route('login')" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('Sign in') }}</Link>
                                         <Link v-if="!authUser" :href="route('register')" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('Create account') }}</Link>
-                                        <Link v-if="authUser" :href="route('logout')" method="post" as="button" class="rounded-lg px-3 py-2 text-left text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('Sign out') }}</Link>
+                                        <Link v-if="authUser" :href="route('logout')" method="post" as="button" class="rounded-lg px-3 py-2 text-start text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('Sign out') }}</Link>
                                     </div>
                                 </div>
                             </Transition>
@@ -281,7 +281,7 @@
                                 </svg>
                                 <span
                                     v-if="cartCount"
-                                    class="absolute -right-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.55rem] font-bold text-slate-950"
+                                    class="absolute -end-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.55rem] font-bold text-slate-950"
                                 >
                                     {{ cartCount }}
                                 </span>
@@ -297,12 +297,12 @@
                             >
                                 <div
                                     v-if="cartOpen"
-                                    class="absolute right-0 top-full mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-72 flex-col rounded-lg border border-[#e7ded1] bg-white p-4 text-sm shadow-lg"
+                                    class="absolute end-0 top-full mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-72 flex-col rounded-lg border border-[#e7ded1] bg-white p-4 text-sm shadow-lg"
                                 >
                                     <p class="text-xs uppercase tracking-[0.2em] text-slate-400">{{ t('Cart') }}</p>
 
                                     <div v-if="cartLines.length" class="mt-3 flex min-h-0 flex-1 flex-col">
-                                        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+                                        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto pe-1">
                                             <div v-for="line in cartLines" :key="line.id" class="flex items-center gap-3">
                                                 <div
                                                     class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
@@ -353,14 +353,14 @@
             <div class="border-t border-[#eee6da] px-4 py-2.5 lg:hidden">
                 <form class="flex items-center gap-2" @submit.prevent="submitSearch">
                     <div ref="mobileSearchRef" class="relative w-full">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
                         </svg>
                         <input
                             v-model="search"
                             type="search"
                             :placeholder="t('Search products...')"
-                            class="min-h-11 w-full rounded-lg border border-[#ded6ca] bg-[#f8f7f5] px-4 py-2.5 pl-9 text-sm text-slate-900 placeholder-slate-400 focus:border-[#f59e0b] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-200/50"
+                            class="min-h-11 w-full rounded-lg border border-[#ded6ca] bg-[#f8f7f5] px-4 py-2.5 ps-9 text-sm text-slate-900 placeholder-slate-400 focus:border-[#f59e0b] focus:bg-white focus:outline-none focus:ring-4 focus:ring-amber-200/50"
                             :aria-label="t('Search products')"
                             @focus="handleSearchFocus"
                             @keydown.down.prevent="handleSuggestionNext"
@@ -536,7 +536,7 @@
 
                             <span
                                 v-if="tab.key === 'cart' && cartCount"
-                                class="absolute -right-2 -top-1 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.6rem] font-bold text-slate-950"
+                                class="absolute -end-2 -top-1 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-[#f59e0b] px-1 text-[0.6rem] font-bold text-slate-950"
                             >
                                 {{ cartCount > 99 ? '99+' : cartCount }}
                             </span>
@@ -563,15 +563,15 @@
         <!-- Mobile drawer -->
         <Transition
             enter-active-class="transition duration-200 ease-out"
-            enter-from-class="-translate-x-4 opacity-0"
+            enter-from-class="-translate-x-4 rtl:translate-x-4 opacity-0"
             enter-to-class="translate-x-0 opacity-100"
             leave-active-class="transition duration-150 ease-in"
             leave-from-class="translate-x-0 opacity-100"
-            leave-to-class="-translate-x-4 opacity-0"
+            leave-to-class="-translate-x-4 rtl:translate-x-4 opacity-0"
         >
             <aside
                 v-if="mobileOpen"
-                class="fixed inset-y-0 left-0 z-[70] flex w-[85%] max-w-xs flex-col overflow-hidden border-r border-slate-200 bg-white p-5"
+                class="fixed inset-y-0 start-0 z-[70] flex w-[85%] max-w-xs flex-col overflow-hidden border-e border-slate-200 bg-white p-5"
             >
                 <div class="flex items-center justify-between">
                     <p class="text-sm font-semibold text-slate-900">{{ t('Menu') }}</p>
@@ -587,7 +587,7 @@
                     </button>
                 </div>
 
-                <div class="mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto pb-24 pr-1">
+                <div class="mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto pb-24 pe-1">
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Quick access') }}</p>
                         <div class="mt-3 grid grid-cols-2 gap-2">
@@ -619,7 +619,7 @@
                             v-for="option in marketOptions"
                             :key="`${option.id}-mobile`"
                             type="button"
-                            class="flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-left"
+                            class="flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-start"
                             :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'hover:bg-slate-50'"
                             :aria-pressed="option.country === marketState.country"
                             @click="setStorefrontMarket(option.country)"

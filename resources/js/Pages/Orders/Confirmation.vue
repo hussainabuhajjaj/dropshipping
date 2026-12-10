@@ -24,7 +24,7 @@
         </span>
       </p>
 
-      <div class="card-muted p-5 text-left">
+      <div class="card-muted p-5 text-start">
         <div class="flex items-center justify-between text-sm">
           <span>{{ t('Status') }}</span>
           <span class="font-semibold text-slate-900">{{ order.status }}</span>
@@ -65,7 +65,7 @@
         </div>
       </div>
 
-      <div v-if="upsellProducts?.length" class="rounded-xl border border-amber-100 bg-amber-50 p-5 text-left">
+      <div v-if="upsellProducts?.length" class="rounded-xl border border-amber-100 bg-amber-50 p-5 text-start">
         <h3 class="text-sm font-semibold text-amber-900">{{ t('Complete your look') }}</h3>
         <p class="mt-1 text-xs text-amber-700">{{ t('Add these items to your order at no extra shipping cost') }}</p>
         <div class="mt-4 space-y-3">
@@ -97,7 +97,7 @@
           :disabled="isVerifying"
           class="btn-secondary w-full sm:w-auto disabled:opacity-50"
         >
-          <span v-if="isVerifying" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
+          <span v-if="isVerifying" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full me-2"></span>
           {{ isVerifying ? t('Verifying...') : t('Retry verification') }}
         </button>
         
@@ -109,7 +109,7 @@
         </Link>
       </div>
 
-      <div class="card p-5 text-left text-sm text-slate-600">
+      <div class="card p-5 text-start text-sm text-slate-600">
         <p class="font-semibold text-slate-900">{{ t('What happens next') }}</p>
         <ul class="mt-2 space-y-1">
           <li>{{ t('We confirm payment and place your order with the supplier.') }}</li>
@@ -118,7 +118,7 @@
           <li v-else-if="marketDelivery.deliveryWindow.value">{{ t('Delivery to :region typically takes :window.', { region: marketDelivery.region.value, window: marketDelivery.deliveryWindow.value }) }}</li>
           <li v-else>{{ t('We share the delivery date for :region once your order is dispatched.', { region: marketDelivery.region.value }) }}</li>
         </ul>
-        <p class="mt-3 text-xs text-slate-500">
+        <p v-if="supportWhatsApp" class="mt-3 text-xs text-slate-500">
           {{ t('Need help? WhatsApp :number with your order number.', { number: supportWhatsApp }) }}
         </p>
       </div>
@@ -144,7 +144,7 @@ const page = usePage()
 const { t } = useTranslations()
 const marketDelivery = useMarketDelivery()
 const { trackPurchase } = useStorefrontAnalytics()
-const supportWhatsApp = page.props.site?.support_whatsapp ?? '+225 00 00 00 00'
+const supportWhatsApp = page.props.site?.support_whatsapp ?? null
 
 // Payment verification state
 const paymentStatus = ref(page.props.order?.payment_status || 'pending')

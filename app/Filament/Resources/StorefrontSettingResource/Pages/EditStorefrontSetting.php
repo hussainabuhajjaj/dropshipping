@@ -56,6 +56,7 @@ class EditStorefrontSetting extends EditRecord
 
                     $payload = [
                         'locale' => 'fr',
+                        'market' => $this->record->market,
                         'brand_name' => $translated['brand_name'] ?? null,
                         'footer_blurb' => $translated['footer_blurb'] ?? null,
                         'delivery_notice' => $translated['delivery_notice'] ?? null,
@@ -81,6 +82,7 @@ class EditStorefrontSetting extends EditRecord
 
                     $fr = StorefrontSetting::query()
                         ->where('locale', 'fr')
+                        ->where('market', $this->record->market)
                         ->latest()
                         ->first();
 

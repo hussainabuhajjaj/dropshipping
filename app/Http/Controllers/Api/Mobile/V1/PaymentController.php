@@ -11,6 +11,7 @@ use App\Http\Resources\Mobile\V1\KorapayInitResource;
 use App\Http\Resources\Mobile\V1\PaymentStatusResource;
 use App\Http\Resources\Mobile\V1\PaymentMethodsResource;
 use App\Infrastructure\Payments\Paystack\PaystackService;
+use App\Infrastructure\Payments\Stripe\StripeCheckoutService;
 use App\Models\Payment;
 use App\Domain\Orders\Models\Order;
 use App\Models\Cart;
@@ -110,6 +111,10 @@ class PaymentController extends ApiController
         // Check if order is already paid
         if ($order->payment_status === 'paid') {
             return $this->error('Order is already paid', 400);
+        }
+
+        if ($order->market === 'uae') {
+            return $this->initializeStripe($order, $data, $customer);
         }
 
         if (strtoupper((string) $order->currency) !== PaystackService::SUPPORTED_CURRENCY) {
@@ -267,6 +272,71 @@ class PaymentController extends ApiController
     /**
      * Unified payment verification for mobile
      */
+    /**
+     * UAE orders pay on Stripe's hosted checkout page, opened in the app's payment WebView.
+     * Stripe returns to a web route that confirms the payment and redirects back into the app.
+     */
+    private function initializeStripe(Order $order, array $data, $customer): JsonResponse
+    {
+        $payment = Payment::query()
+            ->where('order_id', $order->id)
+            ->where('provider', 'stripe')
+            ->latest('id')
+            ->first();
+
+        if (! $payment) {
+            $payment = Payment::query()->create([
+                'order_id' => $order->id,
+                'provider' => 'stripe',
+                'status' => 'pending',
+                'provider_reference' => null,
+                'amount' => $order->grand_total,
+                'currency' => $order->currency,
+                'meta' => ['type' => 'checkout_pending', 'created_by' => 'mobile_initialize'],
+            ]);
+        }
+
+        $returnUrl = route('stripe.checkout.mobile-return');
+
+        try {
+            $session = app(StripeCheckoutService::class)->createCheckoutSession(
+                $order,
+                $payment,
+                (string) ($data['customer']['email'] ?? $order->email ?? $customer?->email),
+                $returnUrl.'?session_id={CHECKOUT_SESSION_ID}',
+                $returnUrl.'?cancelled=1',
+            );
+        } catch (\Throwable $e) {
+            Log::error('Mobile Stripe checkout initialization failed', [
+                'order_number' => $order->number,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->error('Payment could not be initialized. Please try again.', 500);
+        }
+
+        $payment->forceFill([
+            'provider_reference' => $session['id'],
+            'meta' => array_merge(is_array($payment->meta) ? $payment->meta : [], [
+                'stripe_checkout' => $session,
+                'meta_ads' => $data['meta_ads'] ?? null,
+            ]),
+        ])->save();
+
+        return $this->success([
+            'reference' => $session['id'],
+            'redirect' => $session['url'],
+            'checkout_url' => $session['url'],
+            'amount' => $order->grand_total,
+            'currency' => $order->currency,
+            'order_number' => $order->number,
+            'method' => 'card',
+            'provider' => 'stripe',
+            'status' => 'pending',
+            'display_text' => null,
+        ]);
+    }
+
     public function verifyPayment(
         Request $request,
         PaymentService $paymentService,
@@ -364,6 +434,7 @@ class PaymentController extends ApiController
             return match ($provider) {
                 'korapay' => $paymentService->verifyKorapay($reference),
                 'paystack' => $paymentService->verifyPaystack($reference),
+                'stripe' => $this->verifyStripe($existing, $paymentService),
                 default => throw new \InvalidArgumentException("Provider '{$provider}' not supported"),
             };
         } catch (\RuntimeException $exception) {
@@ -373,6 +444,25 @@ class PaymentController extends ApiController
 
             return $this->korapayFallback($reference, $korapayService, $paymentResultService);
         }
+    }
+
+    private function verifyStripe(?Payment $payment, PaymentService $paymentService): Payment|JsonResponse
+    {
+        if (! $payment) {
+            return $this->notFound('Payment not found');
+        }
+
+        try {
+            app(StripeCheckoutService::class)->confirmPayment($payment, $paymentService);
+        } catch (\Throwable $e) {
+            // The webhook stays authoritative; report the current status instead of failing.
+            Log::warning('Mobile Stripe verification could not confirm payment', [
+                'payment_id' => $payment->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $payment->refresh();
     }
 
     private function verifyByOrder(array $data, $customer): Payment|JsonResponse

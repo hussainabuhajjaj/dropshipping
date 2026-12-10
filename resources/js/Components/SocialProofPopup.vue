@@ -9,7 +9,7 @@
   >
     <div
       v-if="visible && currentNotification"
-      class="fixed bottom-36 left-4 right-4 z-[125] max-w-xs animate-slide-up rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_12px_40px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-28 sm:left-auto sm:right-20 sm:max-w-sm"
+      class="fixed bottom-36 start-4 end-4 z-[125] max-w-xs animate-slide-up rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_12px_40px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-28 sm:start-auto sm:end-20 sm:max-w-sm"
       @click.self="dismiss"
     >
       <div class="flex items-start gap-3">
@@ -31,7 +31,7 @@
         </div>
         <button
           type="button"
-          class="-mr-1 -mt-1 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          class="-me-1 -mt-1 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           @click="dismiss"
         >
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

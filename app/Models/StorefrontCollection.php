@@ -17,6 +17,7 @@ use App\Services\Pricing\MarketPriceContext;
 
 class StorefrontCollection extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     use HasFactory;
 
     protected $fillable = [
@@ -766,8 +767,8 @@ class StorefrontCollection extends Model
     private function applySort(Builder $query, ?string $sort): void
     {
         $sortable = [
-            'price_asc' => ['selling_price', 'asc'],
-            'price_desc' => ['selling_price', 'desc'],
+            'price_asc' => [\App\Domain\Products\Models\Product::displayPriceSortColumn(), 'asc'],
+            'price_desc' => [\App\Domain\Products\Models\Product::displayPriceSortColumn(), 'desc'],
             'newest' => ['created_at', 'desc'],
             'rating' => ['reviews_avg_rating', 'desc'],
             'popularity' => ['reviews_count', 'desc'],

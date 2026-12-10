@@ -11,7 +11,7 @@
             :checked="is_selected"
             class="w-4 h-4 text-[#f59e0b]"
         >
-        <div class="ml-3 flex items-center gap-3 flex-1">
+        <div class="ms-3 flex items-center gap-3 flex-1">
             <!-- Card Icon -->
             <svg v-if="card.brand === 'visa'" class="h-8 w-auto" viewBox="0 0 48 16">
                 <path fill="#1A1F71"

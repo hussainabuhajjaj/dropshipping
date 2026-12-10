@@ -75,6 +75,11 @@ class MarketController extends Controller
             StorefrontMarket::SELECTION_REQUIRED_SESSION_KEY,
         ]);
 
+        $customer = $request->user('customer');
+        if ($customer instanceof \App\Models\Customer && $customer->preferred_market !== $market) {
+            $customer->forceFill(['preferred_market' => $market])->save();
+        }
+
         // Reset the request-scoped price cache so later reads in this same
         // request (if any) do not serve stale prices for the old market.
         app(MarketPriceContext::class)->setCountry($country);

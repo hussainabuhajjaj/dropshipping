@@ -27,7 +27,7 @@
                                     <p class="font-semibold text-slate-900">
                                         {{ method.nickname || method.provider }}
                                         <span v-if="method.is_default"
-                                              class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Default</span>
+                                              class="ms-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Default</span>
                                     </p>
                                     <p class="text-slate-500">
                                         {{ method.brand || 'Card' }} <span v-if="method.last4">**** {{

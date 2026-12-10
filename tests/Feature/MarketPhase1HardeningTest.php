@@ -53,6 +53,7 @@ class MarketPhase1HardeningTest extends TestCase
         unset($overrides['pricing_meta']);
 
         return Product::query()->create(array_merge([
+            'available_uae' => true,
             'slug' => 'market-test-'.Str::random(8),
             'name' => 'Market Test Product',
             'status' => 'active',
@@ -321,7 +322,8 @@ class MarketPhase1HardeningTest extends TestCase
         $payload = \App\Http\Resources\Storefront\ProductResource::make($product->refresh())
             ->resolve($request);
 
-        $this->assertSame(15660.0, (float) $payload['price']);
+        // Stored CI price of the cheapest option (31.50 USD), not the lower product-level 26.10.
+        $this->assertSame(18900.0, (float) $payload['price']);
         $this->assertSame('XOF', $payload['currency']);
         $this->assertArrayNotHasKey('price_unavailable', $payload);
     }

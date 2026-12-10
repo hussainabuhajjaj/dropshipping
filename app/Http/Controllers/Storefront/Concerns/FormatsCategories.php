@@ -53,7 +53,7 @@ trait FormatsCategories
     {
         $locale = app()->getLocale();
         $version = \App\Domain\Products\Models\Category::query()->max('updated_at');
-        $cacheKey = 'categories-tree:active-products:' . md5(json_encode([$load, $locale, $version, $featuredOnly]));
+        $cacheKey = 'categories-tree:active-products:' . md5(json_encode([$load, $locale, $version, $featuredOnly, \App\Support\StorefrontMarket::contextMarket()]));
 
         try {
             return Cache::remember($cacheKey, now()->addMinutes(20), function () use ($load, $locale, $featuredOnly) {

@@ -19,7 +19,7 @@
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
             {{ t('Filters') }}
-            <span v-if="activeFilters.length" class="ml-0.5 rounded-full bg-[#f59e0b] px-1.5 text-[0.55rem] font-bold text-slate-950">{{ activeFilters.length }}</span>
+            <span v-if="activeFilters.length" class="ms-0.5 rounded-full bg-[#f59e0b] px-1.5 text-[0.55rem] font-bold text-slate-950">{{ activeFilters.length }}</span>
           </button>
         </div>
       </div>
@@ -164,7 +164,7 @@
             <!-- Pagination -->
             <nav v-if="hasMore || (productsPaginator.current_page ?? 1) > 1" class="mt-8 flex items-center justify-center gap-1">
                 <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-sm text-slate-500 transition hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none" :disabled="(productsPaginator.current_page ?? 1) <= 1" @click="goToPage((productsPaginator.current_page ?? 1) - 1)">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 19l-7-7 7-7"/></svg>
+                <svg class="rtl:-scale-x-100 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 19l-7-7 7-7"/></svg>
               </button>
               <template v-for="(p, i) in pageNumbers" :key="i">
                 <span v-if="p === '...'" class="px-1 text-xs text-slate-400">...</span>
@@ -172,7 +172,7 @@
                   :class="p === (productsPaginator.current_page ?? 1) ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'" @click="goToPage(p)">{{ p }}</button>
               </template>
               <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-sm text-slate-500 transition hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none" :disabled="(productsPaginator.current_page ?? 1) >= (productsPaginator.last_page ?? 1)" @click="goToPage((productsPaginator.current_page ?? 1) + 1)">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+                <svg class="rtl:-scale-x-100 h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
               </button>
             </nav>
           </div>
@@ -368,7 +368,7 @@ const heroTitle = computed(() => {
 })
 
 const breadcrumbs = computed(() => {
-  const items = [{ label: 'Home', href: '/' }]
+  const items = [{ label: t('Home'), href: '/' }]
   if (props.filterContext?.category?.name) items.push({ label: props.filterContext.category.name, href: null })
   else if (props.filterContext?.collection?.name) items.push({ label: props.filterContext.collection.name, href: null })
   else if (props.filterContext?.campaign?.name) items.push({ label: props.filterContext.campaign.name, href: null })

@@ -25,12 +25,22 @@ class StorefrontSettingResource extends BaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
+            Section::make('Market')
+                ->description('Storefront content is only shown in the selected market.')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('market')
+                        ->options(\App\Models\StorefrontSetting::marketOptions())
+                        ->default('ci')
+                        ->required()
+                        ->native(false),
+                ]),
             Section::make('Locale')
                 ->schema([
                     Forms\Components\Select::make('locale')
                         ->options([
                             'en' => 'English',
                             'fr' => 'French',
+                            'ar' => 'Arabic',
                         ])
                         ->native(false)
                         ->nullable()
@@ -147,12 +157,16 @@ class StorefrontSettingResource extends BaseResource
     {
         return $table
             ->columns([
+                \Filament\Tables\Columns\TextColumn::make('market')->label('Market')->badge()->formatStateUsing(fn (?string $state): string => strtoupper((string) $state))->sortable(),
                 Tables\Columns\TextColumn::make('id')->sortable(),
                 Tables\Columns\TextColumn::make('locale')
                     ->formatStateUsing(fn (?string $state): string => $state ?: 'Default')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('brand_name'),
                 Tables\Columns\TextColumn::make('updated_at')->dateTime(),
+            ])
+            ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('market')->options(\App\Models\StorefrontSetting::marketOptions()),
             ])
             ->recordActions([
                 EditAction::make(),

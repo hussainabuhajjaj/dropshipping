@@ -4,7 +4,7 @@
       <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white">
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-l-lg"
+          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-s-lg"
           @click="$emit('decrement-qty')"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -20,7 +20,7 @@
         />
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-r-lg"
+          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-e-lg"
           @click="$emit('increment-qty')"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">

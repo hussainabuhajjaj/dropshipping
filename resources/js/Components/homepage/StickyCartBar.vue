@@ -9,7 +9,7 @@
   >
     <div
       v-if="cartCount > 0"
-      class="pointer-events-none fixed inset-x-3 bottom-20 z-40 lg:bottom-6 lg:left-auto lg:right-6 lg:inset-x-auto"
+      class="pointer-events-none fixed inset-x-3 bottom-20 z-40 lg:bottom-6 lg:start-auto lg:end-6 lg:inset-x-auto"
     >
       <div class="pointer-events-auto flex min-w-[min(92vw,360px)] flex-col gap-3 rounded-[1.25rem] bg-[#111111] px-3.5 py-3 text-white shadow-[0_20px_40px_rgba(15,23,42,0.24)] ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-full sm:px-4">
         <div class="min-w-0">

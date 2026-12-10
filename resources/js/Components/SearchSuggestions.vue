@@ -1,6 +1,6 @@
 <template>
   <div
-    class="absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-[1.35rem] border border-[#eadfce] bg-[#fefcf7] shadow-[0_20px_48px_rgba(15,23,42,0.12)]"
+    class="absolute start-0 end-0 top-full mt-2 overflow-hidden rounded-[1.35rem] border border-[#eadfce] bg-[#fefcf7] shadow-[0_20px_48px_rgba(15,23,42,0.12)]"
   >
     <!-- Loading -->
     <div v-if="isFetching" class="space-y-3 p-4">
@@ -39,7 +39,7 @@
         v-for="(item, index) in items"
         :key="`${item.type}-${item.id || item.href}-${index}`"
         type="button"
-        class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
+        class="flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors duration-100"
         :class="selectedIndex === index
           ? 'bg-[#fff4e8]'
           : 'hover:bg-[#f7f3eb]/70'"

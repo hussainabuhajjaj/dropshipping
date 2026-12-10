@@ -13,6 +13,7 @@ class PreferencesTest extends TestCase
 
     public function test_preferences_lookups_returns_lists(): void
     {
+        config(['markets.uae_enabled' => false]);
         $response = $this->getJson('/api/mobile/v1/preferences/lookups');
 
         $response->assertOk()
@@ -38,6 +39,7 @@ class PreferencesTest extends TestCase
 
     public function test_customer_cannot_store_uae_country_or_currency_while_market_is_hidden(): void
     {
+        config(['markets.uae_enabled' => false]);
         $customer = Customer::factory()->create(['email_verified_at' => now()]);
         Sanctum::actingAs($customer);
 

@@ -86,7 +86,7 @@
               <option v-for="option in sizeOptions" :key="option" :value="option">{{ option }}</option>
             </select>
           </div>
-          <button type="button" class="btn-ghost text-left" @click="resetFilters">
+          <button type="button" class="btn-ghost text-start" @click="resetFilters">
             {{ t('Clear filters') }}
           </button>
           <Link v-if="collection.hero_cta_label && collection.hero_cta_url" :href="collection.hero_cta_url" class="btn-secondary text-center">

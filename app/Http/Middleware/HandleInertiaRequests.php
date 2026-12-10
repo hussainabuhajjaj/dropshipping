@@ -114,16 +114,12 @@ class HandleInertiaRequests extends Middleware
             : null;
         $userPreferences = $this->preferenceService->getPreferences();
         $userPreferences['currency'] = $marketState['currency'];
-        $uaeLocales = is_file(resource_path('lang/ar.json')) ? ['en', 'ar'] : ['en'];
-        // UAE only offers English (and Arabic once lang/ar.json exists). Check the
-        // language actually in effect, not just the customer/session value: a
-        // stored "fr" preference must never leak French copy into the UAE store.
-        if (($marketState['market'] ?? null) === 'uae'
-            && ! in_array($userPreferences['language'] ?? null, $uaeLocales, true)) {
-            $userPreferences['language'] = 'en';
-        }
-        if (($marketState['market'] ?? null) === 'uae') {
-            $userPreferences['available_languages'] = $uaeLocales;
+        $marketSettings = app(\App\Services\Markets\MarketSettingsService::class);
+        $marketLocale = $marketSettings->resolveLocale($marketState['market'] ?? null, $request);
+        // Markets with their own locales (UAE) never inherit the CI language.
+        if ($marketLocale !== null) {
+            $userPreferences['language'] = $marketLocale;
+            $userPreferences['available_languages'] = $marketSettings->supportedLocales((string) $marketState['market']);
         }
         $locale = (string) ($userPreferences['language'] ?? app()->getLocale());
         App::setLocale($locale);
@@ -131,6 +127,17 @@ class HandleInertiaRequests extends Middleware
         $storefront = Schema::hasTable('storefront_settings')
             ? StorefrontSetting::latestForLocale($locale)
             : null;
+        // Contact details shown anywhere on the storefront come from the active
+        // market (UAE never shows the CI WhatsApp). Set on this request's copy only.
+        $marketContact = $marketSettings->contact($marketState['market'] ?? null, $locale);
+        if ($site !== null && ($marketState['market'] ?? null) !== null) {
+            $site->support_whatsapp = $marketContact['whatsapp'];
+            $site->support_phone = $marketContact['phone'];
+            $site->support_email = $marketContact['email'];
+            $site->support_hours = $marketContact['hours'];
+        }
+        $marketSeo = $marketSettings->seo($marketState['market'] ?? null, $locale);
+
         $translations = [];
         $translationsPath = resource_path("lang/{$locale}.json");
         
@@ -225,17 +232,21 @@ class HandleInertiaRequests extends Middleware
                     ->all(),
                 ];
             },
-            'availableLocales' => ($marketState['market'] ?? null) === 'uae'
-                ? ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : [])
+            'availableLocales' => $marketLocale !== null
+                ? collect($userPreferences['available_languages'])
+                    ->mapWithKeys(fn (string $code) => [$code => ['ar' => 'العربية', 'en' => 'English', 'fr' => 'Français'][$code] ?? strtoupper($code)])
+                    ->all()
                 : $this->preferenceService->getAvailableLanguages(),
+            'direction' => \App\Services\Markets\MarketSettingsService::isRtl($locale) ? 'rtl' : 'ltr',
             'user_preferences' => $userPreferences,
             'translations' => $translations,
             'supportChatRealtime' => $supportChatRealtime,
             'storefrontRealtime' => $storefrontRealtime,
+            'marketContact' => $marketContact,
             'seo' => [
-                'title' => $site?->localizedValue('meta_title', $locale) ?? $site?->meta_title ?? $site?->site_name ?? config('app.name', 'Simbazu'),
-                'description' => $site?->localizedValue('meta_description', $locale) ?? $site?->meta_description ?? $site?->site_description ?? null,
-                'image' => $site?->logo_path ?? null,
+                'title' => $marketSeo['title'] ?? $site?->localizedValue('meta_title', $locale) ?? $site?->meta_title ?? $site?->site_name ?? config('app.name', 'Simbazu'),
+                'description' => $marketSeo['description'] ?? $site?->localizedValue('meta_description', $locale) ?? $site?->meta_description ?? $site?->site_description ?? null,
+                'image' => $marketSeo['image'] ?? $site?->logo_path ?? null,
             ],
             'categories' => $this->rootCategoriesTree(['children', 'children.children']),
             'homepagePromotions' => app(PromotionHomepageService::class)->getHomepagePromotions(),

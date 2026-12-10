@@ -136,23 +136,23 @@ const prevSlide = () => {
             </Link>
           </div>
 
-          <div class="mt-6 grid max-w-xl grid-cols-3 gap-2 text-left">
-            <div class="border-l border-white/30 pl-2.5">
+          <div class="mt-6 grid max-w-xl grid-cols-3 gap-2 text-start">
+            <div class="border-s border-white/30 ps-2.5">
               <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Currency') }}</p>
               <p class="mt-1 text-xs font-black text-white">{{ currency || t('Choose market') }}</p>
             </div>
-            <div class="border-l border-white/30 pl-2.5">
+            <div class="border-s border-white/30 ps-2.5">
               <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Checkout') }}</p>
               <p class="mt-1 text-xs font-black text-white">{{ t('Secure payment') }}</p>
             </div>
-            <div class="border-l border-white/30 pl-2.5">
+            <div class="border-s border-white/30 ps-2.5">
               <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('After purchase') }}</p>
               <p class="mt-1 text-xs font-black text-white">{{ t('Order tracking') }}</p>
             </div>
           </div>
         </div>
 
-        <div v-if="displaySlides.length > 1" class="absolute bottom-4 right-4 flex gap-2">
+        <div v-if="displaySlides.length > 1" class="absolute bottom-4 end-4 flex gap-2">
           <button
             type="button"
             class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-slate-900 shadow-sm transition hover:bg-white active:scale-95"

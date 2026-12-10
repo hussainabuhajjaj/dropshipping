@@ -21,7 +21,7 @@
     >
       <div
         v-if="isOpen"
-        class="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
+        class="absolute end-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
       >
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Share this product') }}</p>
         

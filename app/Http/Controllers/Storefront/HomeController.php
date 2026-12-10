@@ -298,7 +298,7 @@ class HomeController extends Controller
             ->pluck('id')
             ->implode(',');
 
-        $cacheKey = 'home:featured-categories:' . $locale . ':' . md5($idSignature);
+        $cacheKey = 'home:featured-categories:' . $locale . ':' . \App\Support\StorefrontMarket::contextMarket() . ':' . md5($idSignature);
 
         return Cache::remember($cacheKey, now()->addMinutes(20), function () use ($locale, $homeBuilder) {
             $flagColumn = Schema::hasColumn('categories', 'is_featured')

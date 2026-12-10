@@ -33,7 +33,7 @@
       <div v-if="specKeys.length" class="divide-y divide-slate-100">
         <div v-for="(value, key) in displaySpecEntries" :key="key" class="flex justify-between py-2.5">
           <span class="text-slate-500 capitalize">{{ formatSpecKey(key) }}</span>
-          <span class="font-semibold text-slate-900 text-right ml-4">{{ value }}</span>
+          <span class="font-semibold text-slate-900 text-end ms-4">{{ value }}</span>
         </div>
       </div>
       <p v-else class="text-slate-400">{{ t('Specs will appear once the supplier confirms details.') }}</p>
@@ -105,11 +105,11 @@
           </div>
           <div class="flex-1 space-y-1.5">
             <div v-for="rating in [5,4,3,2,1]" :key="rating" class="flex items-center gap-2 text-xs">
-              <span class="w-6 text-right text-slate-500">{{ rating }}</span>
+              <span class="w-6 text-end text-slate-500">{{ rating }}</span>
               <div class="h-2 flex-1 rounded-full bg-slate-100">
                 <div class="h-2 rounded-full bg-slate-900 transition-all" :style="{ width: `${reviewBarWidth(rating)}%` }" />
               </div>
-              <span class="w-6 text-right text-slate-500">{{ reviewSummary.breakdown[rating] || 0 }}</span>
+              <span class="w-6 text-end text-slate-500">{{ reviewSummary.breakdown[rating] || 0 }}</span>
             </div>
           </div>
         </div>
@@ -129,7 +129,7 @@
           </div>
           <div class="mt-1 flex items-center gap-1 text-xs text-slate-500">
             <span v-for="n in 5" :key="n" :class="n <= review.rating ? 'text-slate-900' : 'text-slate-200'">★</span>
-            <span class="ml-1.5 font-semibold text-slate-700">{{ review.rating }}/5</span>
+            <span class="ms-1.5 font-semibold text-slate-700">{{ review.rating }}/5</span>
           </div>
           <p v-if="review.title" class="mt-2 text-sm font-semibold text-slate-900">{{ review.title }}</p>
           <p class="mt-1 text-sm text-slate-500 leading-relaxed">{{ review.body }}</p>

@@ -75,6 +75,13 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ResponseCompression::class,
         ]);
 
+        // Resolve the market before route-model binding so {product} lookups
+        // are market-scoped (a direct URL to a hidden product must 404).
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\ResolveStorefrontMarket::class,
+        );
+
         $middleware->alias([
             'mobile.email.verified' => \App\Http\Middleware\EnsureMobileEmailVerified::class,
         ]);

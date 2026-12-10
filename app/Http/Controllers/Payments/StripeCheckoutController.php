@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Log;
 
 final class StripeCheckoutController
 {
+    /** Intercepted by the app's payment WebView (same link Paystack returns to). */
+    public const MOBILE_RETURN_URL = 'simbazu://payment-return';
+
     public function success(
         Request $request,
         StripeCheckoutService $stripe,
@@ -48,6 +51,46 @@ final class StripeCheckoutController
             return redirect()->route('orders.confirmation', ['number' => $payment->order->number])
                 ->with('status', 'Payment is being verified.');
         }
+    }
+
+    /**
+     * Stripe success/cancel target for the mobile app's payment WebView.
+     * Confirms the payment, then hands control back to the app through its fixed return link.
+     */
+    public function mobileReturn(Request $request, StripeCheckoutService $stripe, PaymentService $payments): RedirectResponse
+    {
+        $sessionId = (string) $request->query('session_id', '');
+        $payment = $sessionId === '' ? null : Payment::query()
+            ->where('provider', 'stripe')
+            ->where('provider_reference', $sessionId)
+            ->with('order')
+            ->first();
+
+        if (! $payment || ! $payment->order) {
+            return $this->toApp(['status' => $request->boolean('cancelled') ? 'cancelled' : 'failed']);
+        }
+
+        $status = 'pending';
+        try {
+            $status = $stripe->confirmPayment($payment, $payments) ? 'success' : 'pending';
+        } catch (\Throwable $exception) {
+            Log::warning('Stripe mobile return could not confirm payment', [
+                'payment_id' => $payment->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        return $this->toApp([
+            'status' => $status,
+            'provider' => 'stripe',
+            'reference' => $sessionId,
+            'order_number' => $payment->order->number,
+        ]);
+    }
+
+    private function toApp(array $query): RedirectResponse
+    {
+        return redirect()->away(self::MOBILE_RETURN_URL.'?'.http_build_query($query));
     }
 
     public function webhook(Request $request, StripeCheckoutService $stripe, PaymentService $payments): JsonResponse

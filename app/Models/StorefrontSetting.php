@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class StorefrontSetting extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     use HasFactory;
 
     protected $fillable = [

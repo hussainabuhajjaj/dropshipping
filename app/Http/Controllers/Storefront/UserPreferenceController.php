@@ -73,16 +73,24 @@ class UserPreferenceController extends Controller
      */
     public function updateLanguage(Request $request): JsonResponse|RedirectResponse|Response
     {
-        $availableLanguages = $this->preferenceService->getAvailableLanguages();
-        if ((\App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] ?? null) === \App\Support\StorefrontMarket::UAE) {
-            $availableLanguages = ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : []);
-        }
+        $market = \App\Support\StorefrontMarket::currentMarket($request);
+        $marketLocales = $market !== null
+            ? app(\App\Services\Markets\MarketSettingsService::class)->supportedLocales($market)
+            : [];
+        $availableLanguages = $marketLocales !== []
+            ? array_flip($marketLocales)
+            : $this->preferenceService->getAvailableLanguages();
         $validated = $request->validate([
             'language' => ['required', 'string', 'in:' . implode(',', array_keys($availableLanguages))]
         ]);
 
         try {
-            $this->preferenceService->setLanguage($validated['language']);
+            // UAE-style markets keep their own language; CI uses the legacy preference.
+            if ($marketLocales !== []) {
+                app(\App\Services\Markets\MarketSettingsService::class)->rememberLocale($market, $validated['language'], $request);
+            } else {
+                $this->preferenceService->setLanguage($validated['language']);
+            }
 
             if (request()->header('X-Inertia')) {
                 return $this->inertBack();
@@ -103,10 +111,13 @@ class UserPreferenceController extends Controller
      */
     public function update(Request $request): JsonResponse|RedirectResponse|Response
     {
-        $availableLanguages = $this->preferenceService->getAvailableLanguages();
-        if ((\App\Support\StorefrontMarket::resolveStorefrontState($request)['market'] ?? null) === \App\Support\StorefrontMarket::UAE) {
-            $availableLanguages = ['en' => 'English'] + (is_file(resource_path('lang/ar.json')) ? ['ar' => 'العربية'] : []);
-        }
+        $market = \App\Support\StorefrontMarket::currentMarket($request);
+        $marketLocales = $market !== null
+            ? app(\App\Services\Markets\MarketSettingsService::class)->supportedLocales($market)
+            : [];
+        $availableLanguages = $marketLocales !== []
+            ? array_flip($marketLocales)
+            : $this->preferenceService->getAvailableLanguages();
         $validated = $request->validate([
             'currency' => ['sometimes', 'string', 'in:' . implode(',', $this->preferenceService->getAvailableCurrencies())],
             'language' => ['sometimes', 'string', 'in:' . implode(',', array_keys($availableLanguages))]
@@ -118,7 +129,11 @@ class UserPreferenceController extends Controller
             }
 
             if (isset($validated['language'])) {
-                $this->preferenceService->setLanguage($validated['language']);
+                if ($marketLocales !== []) {
+                    app(\App\Services\Markets\MarketSettingsService::class)->rememberLocale($market, $validated['language'], $request);
+                } else {
+                    $this->preferenceService->setLanguage($validated['language']);
+                }
             }
 
             if (request()->header('X-Inertia')) {

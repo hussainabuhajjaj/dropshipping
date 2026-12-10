@@ -140,7 +140,7 @@
                 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('Email') }}</p>
                 <p class="text-sm font-semibold text-slate-900">{{ supportEmail }}</p>
               </div>
-              <div>
+              <div v-if="supportWhatsApp">
                 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('WhatsApp') }}</p>
                 <p class="text-sm font-semibold text-slate-900">{{ supportWhatsApp }}</p>
               </div>
@@ -175,7 +175,7 @@ const page = usePage()
 const { t } = useTranslations()
 
 const supportEmail = page.props.site?.support_email ?? 'support@dispatch.store'
-const supportWhatsApp = page.props.site?.support_whatsapp ?? '+225 00 00 00 00'
+const supportWhatsApp = page.props.site?.support_whatsapp ?? null
 const supportPhone = page.props.site?.support_phone ?? null
 const supportHours = page.props.site?.support_hours ?? 'Mon-Sat, 9:00-18:00 GMT'
 

@@ -29,6 +29,15 @@ class PromotionResource extends BaseResource
     public static function form(Schema $form): Schema
     {
         return $form->schema([
+            Section::make('Market')
+                ->description('Storefront content is only shown in the selected market.')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('market')
+                        ->options(\App\Models\Promotion::marketOptions())
+                        ->default('ci')
+                        ->required()
+                        ->native(false),
+                ]),
             Section::make('Promotion Details')->schema([
                 Forms\Components\TextInput::make('name')->required(),
                 Forms\Components\Textarea::make('description'),
@@ -199,6 +208,7 @@ class PromotionResource extends BaseResource
                                 ->options([
                                     'en' => 'English',
                                     'fr' => 'French',
+                                    'ar' => 'Arabic',
                                 ])
                                 ->native(false)
                                 ->required(),
@@ -245,6 +255,7 @@ class PromotionResource extends BaseResource
     {
         return $table
             ->columns([
+                \Filament\Tables\Columns\TextColumn::make('market')->label('Market')->badge()->formatStateUsing(fn (?string $state): string => strtoupper((string) $state))->sortable(),
                 Tables\Columns\TextColumn::make('name')->sortable()->searchable(),
                 Tables\Columns\TextColumn::make('type'),
                 Tables\Columns\TextColumn::make('value_type'),
@@ -254,6 +265,7 @@ class PromotionResource extends BaseResource
                 ToggleColumn::make('is_active'),
             ])
             ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('market')->options(\App\Models\Promotion::marketOptions()),
                 // Add filters if needed
             ]);
     }

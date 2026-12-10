@@ -17,7 +17,9 @@ class CartItem extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        // Unscoped so a line hidden in this market still shows its name; the
+        // explicit isAvailableInMarket() check blocks pricing and checkout.
+        return $this->belongsTo(Product::class)->withoutGlobalScope(Product::MARKET_SCOPE);
     }
 
     public function variant()
@@ -36,6 +38,9 @@ class CartItem extends Model
         $market = $marketContext->market();
         if ($market === null) {
             throw new CartItemPriceUnavailable('A shopping market must be selected before pricing this cart item.');
+        }
+        if (! $this->isAvailableInMarket($market)) {
+            throw new CartItemPriceUnavailable('This product is not available in the selected market.');
         }
         if ($marketContext->isUae()) {
             if ($this->product === null) {
@@ -112,6 +117,15 @@ class CartItem extends Model
         return $converted;
     }
 
+    /**
+     * Server-side market eligibility, checked on every price lookup so cart
+     * totals, checkout and payment all fail closed for hidden products.
+     */
+    public function isAvailableInMarket(string $market): bool
+    {
+        return $this->product !== null && $this->product->isAvailableInMarket($market);
+    }
+
     /** @return array{price:?float,reason:?string} */
     public function marketPriceResult(): array
     {
@@ -120,6 +134,10 @@ class CartItem extends Model
 
         if ($market === null) {
             return ['price' => null, 'reason' => 'market_required'];
+        }
+
+        if (! $this->isAvailableInMarket($market)) {
+            return ['price' => null, 'reason' => 'product_unavailable_in_market'];
         }
 
         if ($context->isUae()) {

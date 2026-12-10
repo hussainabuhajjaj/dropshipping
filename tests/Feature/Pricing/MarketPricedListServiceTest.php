@@ -75,6 +75,7 @@ class MarketPricedListServiceTest extends TestCase
     private function makeProduct(string $name, float $cost, float $sellingPrice): Product
     {
         $product = Product::create([
+            'available_uae' => true,
             'name' => $name,
             'currency' => 'USD',
             'selling_price' => $sellingPrice,
@@ -174,6 +175,7 @@ class MarketPricedListServiceTest extends TestCase
         $this->setMarket('AE', 'uae', 'AED');
 
         $product = Product::create([
+            'available_uae' => true,
             'name' => 'Multi-variant',
             'currency' => 'USD',
             'selling_price' => 1, // stored CI (cheap) must NOT be the key
@@ -203,14 +205,15 @@ class MarketPricedListServiceTest extends TestCase
         $this->assertSame([$product->id, $other->id], $ids, 'Cheapest runtime variant must be the sort key.');
     }
 
-    public function test_uae_product_level_price_wins_when_lower_than_variants(): void
+    public function test_uae_sorts_by_cheapest_option_not_a_lower_product_level_price(): void
     {
         $this->setMarket('AE', 'uae', 'AED');
 
         // Product-level UAE cost 6 -> 12; its only variant costs 60 -> 93.
-        // Product-level price wins, so the product's sort key is 12.
+        // The buyable option is what shoppers pay, so the sort key is 93.
         $product = Product::create([
-            'name' => 'Product-level wins',
+            'available_uae' => true,
+            'name' => 'Option priced',
             'currency' => 'USD',
             'selling_price' => 100,
             'cost_price' => 6,
@@ -230,7 +233,7 @@ class MarketPricedListServiceTest extends TestCase
 
         $ids = $this->paginate([$product, $other], null, null, 'price_asc');
 
-        $this->assertSame([$product->id, $other->id], $ids, 'Product-level price (12) must beat the other product (18) via runtime price.');
+        $this->assertSame([$other->id, $product->id], $ids, 'The cheapest option (93) sorts after the other product (18).');
     }
 
     public function test_uae_unavailable_price_is_excluded_from_filter_and_sorted_last(): void
@@ -239,6 +242,7 @@ class MarketPricedListServiceTest extends TestCase
 
         // No valid cost -> UAE price unavailable.
         $unavailable = Product::create([
+            'available_uae' => true,
             'name' => 'Unavailable',
             'currency' => 'USD',
             'selling_price' => 1,
@@ -370,6 +374,7 @@ class MarketPricedListServiceTest extends TestCase
         $rule2->update(['category_id' => $category->id]);
 
         $collection = StorefrontCollection::create([
+            'market' => 'all',
             'title' => 'Hybrid',
             'slug' => 'hybrid-test',
             'is_active' => true,
@@ -401,6 +406,7 @@ class MarketPricedListServiceTest extends TestCase
         $rule2->update(['category_id' => $category->id]);
 
         $collection = StorefrontCollection::create([
+            'market' => 'all',
             'title' => 'Hybrid',
             'slug' => 'hybrid-filter',
             'is_active' => true,

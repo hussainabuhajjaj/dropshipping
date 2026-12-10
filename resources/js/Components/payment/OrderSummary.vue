@@ -32,7 +32,7 @@
                             </p>
 
                             <!-- Item Total -->
-                            <div class="ml-auto flex-shrink-0 text-right">
+                            <div class="ms-auto flex-shrink-0 text-end">
                                 <span class="whitespace-nowrap text-sm font-semibold text-slate-900 sm:text-base">
                                     {{ formatPrice(item.price * item.quantity) }}
                                 </span>

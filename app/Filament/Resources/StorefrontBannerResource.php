@@ -31,6 +31,15 @@ class StorefrontBannerResource extends BaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->schema([
+            Section::make('Market')
+                ->description('Storefront content is only shown in the selected market.')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('market')
+                        ->options(\App\Models\StorefrontBanner::marketOptions())
+                        ->default('ci')
+                        ->required()
+                        ->native(false),
+                ]),
             Section::make('Banner Details')
                 ->schema([
                     Forms\Components\TextInput::make('title')
@@ -57,6 +66,7 @@ class StorefrontBannerResource extends BaseResource
                                 ->options([
                                     'en' => 'English',
                                     'fr' => 'French',
+                                    'ar' => 'Arabic',
                                 ])
                                 ->native(false)
                                 ->required(),
@@ -216,6 +226,7 @@ class StorefrontBannerResource extends BaseResource
     {
         return $table
             ->columns([
+                \Filament\Tables\Columns\TextColumn::make('market')->label('Market')->badge()->formatStateUsing(fn (?string $state): string => strtoupper((string) $state))->sortable(),
                 Tables\Columns\TextColumn::make('title')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('type')->badge()->sortable(),
                 Tables\Columns\TextColumn::make('display_type')->badge()->sortable(),
@@ -234,6 +245,7 @@ class StorefrontBannerResource extends BaseResource
                     ->toggleable(),
             ])
             ->filters([
+                \Filament\Tables\Filters\SelectFilter::make('market')->options(\App\Models\StorefrontBanner::marketOptions()),
                 Tables\Filters\TernaryFilter::make('is_active'),
                 Tables\Filters\SelectFilter::make('type')
                     ->options([

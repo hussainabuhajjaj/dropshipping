@@ -19,7 +19,7 @@
       <div class="relative overflow-hidden">
         <div class="absolute inset-0 bg-gradient-to-b from-amber-500/5 via-transparent to-transparent" />
         <div class="absolute -top-40 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[120px]" />
-        <div class="absolute -top-20 left-1/3 h-[300px] w-[300px] rounded-full bg-white/5 blur-[80px]" />
+        <div class="absolute -top-20 start-1/3 h-[300px] w-[300px] rounded-full bg-white/5 blur-[80px]" />
 
         <div v-for="n in 30" :key="n" class="confetti-piece"
           :style="{
@@ -248,7 +248,7 @@
         </div>
         <div class="mt-8 space-y-3">
           <div v-for="(item, i) in faq" :key="i" class="overflow-hidden rounded-xl border border-zinc-800">
-            <button @click="toggleFaq(i)" class="flex w-full items-center justify-between bg-zinc-900/50 px-5 py-4 text-left text-sm font-semibold text-white transition-colors hover:bg-zinc-800/50">
+            <button @click="toggleFaq(i)" class="flex w-full items-center justify-between bg-zinc-900/50 px-5 py-4 text-start text-sm font-semibold text-white transition-colors hover:bg-zinc-800/50">
               {{ item.q }}
               <svg class="h-4 w-4 shrink-0 text-zinc-500 transition-transform" :class="openFaq === i ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
             </button>

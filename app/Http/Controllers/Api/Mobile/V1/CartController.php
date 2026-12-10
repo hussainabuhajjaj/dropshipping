@@ -240,8 +240,11 @@ class CartController extends ApiController
                     $minimumRequirement[$field] = $money->convertFromUsd((float) $minimumRequirement[$field], $market);
                 }
             }
-            if ($market === \App\Support\StorefrontMarket::UAE) {
-                $minimumRequirement['message'] = null;
+            // The service phrases the minimum in USD; show it in the market's own currency.
+            if (($minimumRequirement['passes'] ?? true) === false && isset($minimumRequirement['threshold']) && $market !== null) {
+                $minimumRequirement['message'] = __('Add at least :amount in products after discounts before checking out.', [
+                    'amount' => $money->format((float) $minimumRequirement['threshold'], $market),
+                ]);
             }
         }
         if ($market === null) {

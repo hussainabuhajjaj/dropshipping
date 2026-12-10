@@ -39,6 +39,7 @@ class MarketStorefrontCurrencyPhaseMTest extends TestCase
             'id' => 501,
             'name' => 'Phase M Test Product',
             'slug' => 'phase-m-test-product',
+            'available_uae' => true,
             'currency' => 'USD',
             'cost_price' => 10,
             'selling_price' => 26.10,
@@ -90,15 +91,16 @@ class MarketStorefrontCurrencyPhaseMTest extends TestCase
             );
     }
 
-    public function test_uae_locale_options_hide_french_and_keep_english_fallback(): void
+    public function test_uae_locale_options_hide_french_and_default_to_arabic(): void
     {
         $this->withSession(['locale' => 'fr'])
             ->get('/?country=AE')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('availableLocales.en', 'English')
+                ->where('availableLocales.ar', 'العربية')
                 ->missing('availableLocales.fr')
-                ->where('locale', 'en')
+                ->where('locale', 'ar')
             );
     }
 
@@ -149,6 +151,7 @@ class MarketStorefrontCurrencyPhaseMTest extends TestCase
     public function test_unknown_market_catalog_does_not_attach_ci_currency_to_product_prices(): void
     {
         $product = Product::query()->create([
+            'available_uae' => true,
             'slug' => 'phase-m-unknown-market-'.Str::random(5),
             'name' => 'Unknown market product',
             'status' => 'active',
@@ -235,6 +238,7 @@ class MarketStorefrontCurrencyPhaseMTest extends TestCase
 
         foreach ([10, 30] as $cost) {
             Product::query()->create([
+                'available_uae' => true,
                 'slug' => 'phase-m-catalog-'.$cost.'-'.Str::random(5),
                 'name' => 'Catalog market price '.$cost,
                 'status' => 'active',
@@ -264,6 +268,7 @@ class MarketStorefrontCurrencyPhaseMTest extends TestCase
     public function test_catalog_ci_price_filter_keeps_the_existing_stored_price_behavior(): void
     {
         Product::query()->create([
+            'available_uae' => true,
             'slug' => 'phase-m-catalog-ci-'.Str::random(5),
             'name' => 'Catalog CI stored price',
             'status' => 'active',

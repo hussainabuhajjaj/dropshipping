@@ -58,14 +58,14 @@ const iconClass = computed(() => [
 const haloTopClass = computed(() => [
   'pointer-events-none absolute rounded-full bg-gradient-to-br blur-2xl',
   props.variant === 'compact'
-    ? '-right-14 -top-16 h-36 w-36 from-amber-200/50 via-rose-100/30 to-transparent'
-    : '-right-16 -top-20 h-48 w-48 from-amber-200/60 via-rose-100/40 to-transparent',
+    ? '-end-14 -top-16 h-36 w-36 from-amber-200/50 via-rose-100/30 to-transparent'
+    : '-end-16 -top-20 h-48 w-48 from-amber-200/60 via-rose-100/40 to-transparent',
 ].join(' '))
 
 const haloBottomClass = computed(() => [
   'pointer-events-none absolute rounded-full bg-gradient-to-br blur-2xl',
   props.variant === 'compact'
-    ? '-bottom-16 -left-12 h-40 w-40 from-sky-200/40 via-cyan-100/30 to-transparent'
-    : '-bottom-20 -left-12 h-56 w-56 from-sky-200/50 via-cyan-100/40 to-transparent',
+    ? '-bottom-16 -start-12 h-40 w-40 from-sky-200/40 via-cyan-100/30 to-transparent'
+    : '-bottom-20 -start-12 h-56 w-56 from-sky-200/50 via-cyan-100/40 to-transparent',
 ].join(' '))
 </script>

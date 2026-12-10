@@ -233,6 +233,7 @@ class CartSafetyFixTest extends TestCase
     private function addCartItem(Cart $cart, array $overrides = []): array
     {
         $product = Product::factory()->create([
+            'available_uae' => true,
             'category_id' => null,
             'currency' => 'USD',
             'selling_price' => array_key_exists('product_selling_price', $overrides) ? $overrides['product_selling_price'] : 30,
@@ -263,6 +264,7 @@ class CartSafetyFixTest extends TestCase
     private function createFixedPromotion(): Promotion
     {
         return Promotion::query()->create([
+            'market' => 'all',
             'name' => 'Fixed cart offer',
             'description' => 'Cart test promotion',
             'type' => 'auto_discount',

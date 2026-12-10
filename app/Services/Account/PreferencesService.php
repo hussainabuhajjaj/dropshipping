@@ -9,9 +9,39 @@ use App\Services\User\UserPreferenceService;
 
 class PreferencesService
 {
+    /**
+     * Languages offered in the request's market: a market with its own locales (UAE: ar/en)
+     * uses them, CI keeps the site-wide list.
+     *
+     * @return list<string>
+     */
+    public function languages(): array
+    {
+        return $this->marketLocales()
+            ?: array_keys((array) config('localization.supported', ['en' => 'English', 'fr' => 'Français']));
+    }
+
+    /** @return list<string> */
+    private function marketLocales(): array
+    {
+        $market = $this->ownLocaleMarket();
+
+        return $market !== null ? app(\App\Services\Markets\MarketSettingsService::class)->supportedLocales($market) : [];
+    }
+
+    private function ownLocaleMarket(): ?string
+    {
+        $market = \App\Support\StorefrontMarket::currentMarket(request());
+        if ($market === null) {
+            return null;
+        }
+
+        return app(\App\Services\Markets\MarketSettingsService::class)->supportedLocales($market) !== [] ? $market : null;
+    }
+
     public function lookups(): array
     {
-        $languages = array_keys((array) config('localization.supported', ['en' => 'English', 'fr' => 'Français']));
+        $languages = $this->languages();
         $markets = $this->marketOptions();
         $countries = array_values(array_unique(array_column($markets, 'country')));
         $currencies = array_values(array_unique(array_column($markets, 'currency')));
@@ -71,6 +101,15 @@ class PreferencesService
         $stored['currency'] = $this->normalizeCurrency(is_string($resolvedCurrency) ? $resolvedCurrency : $defaults['currency']);
         $stored['language'] = $this->normalizeLanguage(is_string($resolvedLanguage) ? $resolvedLanguage : $defaults['language']);
 
+        // A market with its own locales keeps its language apart, so UAE Arabic never changes CI.
+        if (($market = $this->ownLocaleMarket()) !== null) {
+            $settings = app(\App\Services\Markets\MarketSettingsService::class);
+            $marketLocale = data_get($customer->market_preferences, "{$market}.locale");
+            $stored['language'] = in_array($marketLocale, $settings->supportedLocales($market), true)
+                ? $marketLocale
+                : (string) $settings->defaultLocale($market);
+        }
+
         return array_replace_recursive($defaults, $stored);
     }
 
@@ -104,6 +143,15 @@ class PreferencesService
             if ($customer->preferred_currency !== $incoming['currency']) {
                 $customer->preferred_currency = $incoming['currency'];
             }
+        }
+
+        if (isset($incoming['language']) && is_string($incoming['language']) && ($market = $this->ownLocaleMarket()) !== null) {
+            $prefs = (array) ($customer->market_preferences ?? []);
+            $prefs[$market] = array_merge((array) ($prefs[$market] ?? []), [
+                'locale' => $this->normalizeLanguage($incoming['language']),
+            ]);
+            $customer->market_preferences = $prefs;
+            unset($incoming['language']);
         }
 
         if (isset($incoming['language']) && is_string($incoming['language'])) {
@@ -163,7 +211,6 @@ class PreferencesService
             }
 
             $marketCheckoutEnabled = (bool) config("markets.checkout_enabled.{$id}", false);
-            $mobileCheckoutEnabled = $marketCheckoutEnabled && (string) $id === 'ci';
 
             $options[] = [
                 'id' => (string) $id,
@@ -171,11 +218,9 @@ class PreferencesService
                 'country' => (string) ($market['label'] ?? $countryCodes[0]),
                 'country_codes' => $countryCodes,
                 'currency' => $currency,
-                'checkout_enabled' => $mobileCheckoutEnabled,
+                'checkout_enabled' => $marketCheckoutEnabled,
                 'market_checkout_enabled' => $marketCheckoutEnabled,
-                'checkout_disabled_reason' => (string) $id === 'uae'
-                    ? 'mobile_payment_provider_not_supported'
-                    : ($marketCheckoutEnabled ? null : 'market_checkout_disabled'),
+                'checkout_disabled_reason' => $marketCheckoutEnabled ? null : 'market_checkout_disabled',
             ];
         }
 
@@ -188,10 +233,11 @@ class PreferencesService
         $value = match ($value) {
             'english' => 'en',
             'french', 'français', 'francais' => 'fr',
+            'arabic', 'العربية' => 'ar',
             default => substr($value, 0, 2),
         };
 
-        $supported = array_keys((array) config('localization.supported', ['en' => 'English', 'fr' => 'Français']));
+        $supported = $this->languages();
         if (! in_array($value, $supported, true)) {
             return (string) config('app.locale', 'en');
         }

@@ -37,10 +37,10 @@
                         <ul class="space-y-1">
                             <li v-for="promo in displayPromotions" :key="promo.id">
                                 <span class="font-semibold">{{ promo.name }}</span>
-                                <span class="ml-1">({{ promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount') }})</span>
-                                <span class="ml-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
-                                <span class="ml-2" v-else-if="promo.value_type === 'fixed'">-{{ displayAmount(Number(promo.value ?? 0)) }}</span>
-                                <span v-if="promoCountdown(promo)" class="ml-2 text-[10px] font-semibold text-amber-700">
+                                <span class="ms-1">({{ promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount') }})</span>
+                                <span class="ms-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
+                                <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{ displayAmount(Number(promo.value ?? 0)) }}</span>
+                                <span v-if="promoCountdown(promo)" class="ms-2 text-[10px] font-semibold text-amber-700">
                                     {{ t('Ends in') }} {{ promoCountdown(promo) }}
                                 </span>
                             </li>
