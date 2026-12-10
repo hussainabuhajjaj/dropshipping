@@ -6,11 +6,21 @@ namespace App\Http\Controllers\Seo;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 
 class SitemapController
 {
     public function __invoke(): Response
+    {
+        $market = StorefrontMarket::contextMarket() ?? 'none';
+        $xml = Cache::remember('seo:sitemap:'.$market, now()->addHours(6), fn (): string => $this->build());
+
+        return response($xml, 200)->header('Content-Type', 'application/xml');
+    }
+
+    private function build(): string
     {
         $baseUrl = rtrim(config('app.url'), '/');
 
@@ -43,37 +53,35 @@ class SitemapController
                 'lastmod' => $category->updated_at?->toAtomString(),
             ]);
 
-        $products = Product::query()
+        // Batched: loading every product with all its images at once exhausted the 512 MB limit.
+        $products = [];
+        Product::query()
             ->where('is_active', true)
-            ->with('images')
-            ->select(['id', 'slug', 'updated_at'])
             ->whereNotNull('slug')
-            ->get()
-            ->map(function (Product $product) use ($baseUrl) {
+            ->select(['id', 'slug', 'name', 'updated_at'])
+            ->with(['images' => fn ($query) => $query->select(['id', 'product_id', 'url', 'position'])->orderBy('position')])
+            ->lazyById(500)
+            ->each(function (Product $product) use ($baseUrl, &$products): void {
                 $entry = [
                     'loc' => $baseUrl . '/products/' . $product->slug,
                     'lastmod' => $product->updated_at?->toAtomString(),
                 ];
 
-                if ($product->images && $product->images->isNotEmpty()) {
-                    $entry['image'] = $product->images
-                        ->sortBy('position')
-                        ->take(5)
-                        ->map(fn ($image) => [
-                            'loc' => $image->url,
-                            'title' => $product->name,
-                        ])
-                        ->values()
-                        ->all();
+                $images = $product->images->take(5)->map(fn ($image) => [
+                    'loc' => $image->url,
+                    'title' => $product->name,
+                ])->values()->all();
+
+                if ($images !== []) {
+                    $entry['image'] = $images;
                 }
 
-                return $entry;
+                $products[] = $entry;
             });
 
-        $xml = view('seo.sitemap', [
+        return view('seo.sitemap', [
             'urls' => $urls->merge($categories)->merge($products)->values()->all(),
         ])->render();
 
-        return response($xml, 200)->header('Content-Type', 'application/xml');
     }
 }
