@@ -1,12 +1,5 @@
 <template>
-    <div v-if="loading" class="flex items-center justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-t-blue-500">
-            <div class="border-t-blue-200 border-transparent border-t-4 h-8 w-8"></div>
-        </div>
-        <div class="text-center">
-            <p class="text-sm text-gray-600">{{ message }}</p>
-        </div>
-    </div>
+    <BrandLoader v-if="loading" :label="message" />
     
     <div v-else-if="error" class="text-center py-4">
         <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md">
@@ -23,6 +16,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import BrandLoader from '@/Components/BrandLoader.vue'
 
 const props = defineProps({
     loading: Boolean,

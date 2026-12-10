@@ -64,13 +64,7 @@
 
           <!-- Claim in progress (auto-claim) -->
           <div v-else-if="isClaiming" class="rounded-2xl border border-[#eadfce] bg-white p-8 text-center shadow-sm">
-            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
-              <svg viewBox="0 0 24 24" class="h-8 w-8 animate-spin text-[#ff6b35]" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"/>
-              </svg>
-            </div>
-            <h2 class="text-lg font-bold text-slate-900">{{ t('Claiming your reward...') }}</h2>
-            <p class="mt-1 text-sm text-slate-500">{{ t('Please wait while we process your reward.') }}</p>
+            <BrandLoader class="!py-0" :label="t('Claiming your reward...')" :hint="t('Please wait while we process your reward.')" />
           </div>
 
           <!-- Reward card (not claimed yet) -->
@@ -149,6 +143,7 @@
 
 <script setup>
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
+import BrandLoader from '@/Components/BrandLoader.vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ref, computed, onMounted } from 'vue'
 import { useTranslations } from '@/i18n'

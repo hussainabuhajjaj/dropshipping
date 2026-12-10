@@ -9,26 +9,7 @@
             leave-from-class="opacity-100"
             leave-to-class="opacity-0"
         >
-            <div
-                v-if="isNavigating"
-                class="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-4 bg-white/90 backdrop-blur dark:bg-slate-900/90"
-            >
-                <div class="flex items-center gap-3">
-                    <div
-                        class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
-                    >
-                        <img v-if="logoUrl" :src="logoUrl" :alt="brandName" class="h-12 w-12 object-contain"/>
-                        <span v-else class="text-lg font-semibold text-slate-800 dark:text-slate-100">
-              {{ brandName }}
-            </span>
-                    </div>
-                    <div class="text-xl font-semibold text-slate-900 dark:text-white">{{ brandName }}</div>
-                </div>
-
-                <DotLottieVue style="height: 240px; width: 240px" autoplay loop src="/lottie/loader.json"/>
-
-                <p class="text-sm text-slate-600 dark:text-slate-300">{{ t('Loading...') }}</p>
-            </div>
+            <BrandLoader v-if="isNavigating" overlay />
         </Transition>
 
         <!-- SEO Head -->
@@ -713,7 +694,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 
 import {Head, Link, router, usePage} from '@inertiajs/vue3'
-import {DotLottieVue} from '@lottiefiles/dotlottie-vue'
+import BrandLoader from '@/Components/BrandLoader.vue'
 import {useUserPreferences} from '@/composables/useUserPreferences.js'
 import {usePersistentCart} from '@/composables/usePersistentCart.js'
 import {useMultipleJsonLd} from '@/composables/useJsonLd.js'
@@ -1521,10 +1502,14 @@ watch([mobileOpen, megaMenuOpen, accountOpen, cartOpen, locationOpen], (vals) =>
 
 // --- Router loader ---
 onMounted(() => {
+    // Only show the loader for slow navigations so quick page changes don't flash it.
+    let showTimer = null
     const start = () => {
-        isNavigating.value = true
+        clearTimeout(showTimer)
+        showTimer = setTimeout(() => { isNavigating.value = true }, 300)
     }
     const finish = () => {
+        clearTimeout(showTimer)
         isNavigating.value = false
     }
 
@@ -1536,6 +1521,7 @@ onMounted(() => {
         offStart();
         offFinish();
         offError();
+        clearTimeout(showTimer);
     })
 })
 
