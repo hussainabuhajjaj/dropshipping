@@ -155,8 +155,9 @@ Schedule::command('cj:fix-product-details --limit=500 --with-variants --with-med
     ->runInBackground();
 
 Schedule::command('cj:webhooks-cleanup')->dailyAt('03:15');
-Schedule::command('categories:translate --locales=en,fr --source=en --queue')->dailyAt('01:30');
-Schedule::command('products:translate --locales=en,fr --source=en --queue')->dailyAt('03:40');
+$translationLocales = implode(',', (array) config('services.translation_locales'));
+Schedule::command("categories:translate --locales={$translationLocales} --source=en --queue")->dailyAt('01:30');
+Schedule::command("products:translate --locales={$translationLocales} --source=en --queue")->dailyAt('03:40');
 Schedule::command('reviews:auto-approve')->dailyAt('04:30');
     Schedule::command('stock:notify-low --cooldown-hours=24 --limit=100')
         ->dailyAt('05:00')

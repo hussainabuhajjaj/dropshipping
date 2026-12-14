@@ -64,7 +64,7 @@ class SearchController extends Controller
         $usedFulltext = false;
 
         if ($query !== '') {
-            // Build fallback (LIKE) query
+            // Build fallback (LIKE) query. Translated names make French and Arabic searches find products.
             $fallbackQuery
                 ->where(function (Builder $builder) use ($query) {
                     $builder
@@ -73,6 +73,7 @@ class SearchController extends Controller
                         ->orWhere('code', 'like', '%' . $query . '%')
                         ->orWhere('description', 'like', '%' . $query . '%')
                         ->orWhere('products.searchable_text', 'like', '%' . $query . '%')
+                        ->orWhereHas('translations', fn (Builder $translation) => $translation->where('name', 'like', '%' . $query . '%'))
                         ->orWhereHas('variants', function (Builder $variantBuilder) use ($query) {
                             $variantBuilder
                                 ->where('sku', 'like', '%' . $query . '%')
@@ -101,6 +102,7 @@ class SearchController extends Controller
                             ->orWhere('name', 'like', $query . '%')
                             ->orWhere('name', 'like', '%' . $query . '%')
                             ->orWhere('code', 'like', '%' . $query . '%')
+                            ->orWhereHas('translations', fn (Builder $translation) => $translation->where('name', 'like', '%' . $query . '%'))
                             ->orWhereHas('variants', function (Builder $variantBuilder) use ($query) {
                                 $variantBuilder
                                     ->where('sku', 'like', '%' . $query . '%')
@@ -253,7 +255,8 @@ class SearchController extends Controller
                                 ->orWhere('name', 'like', '%' . $query . '%')
                                 ->orWhere('code', 'like', '%' . $query . '%')
                                 ->orWhere('description', 'like', '%' . $query . '%')
-                                ->orWhere('products.searchable_text', 'like', '%' . $query . '%');
+                                ->orWhere('products.searchable_text', 'like', '%' . $query . '%')
+                                ->orWhereHas('translations', fn (Builder $translation) => $translation->where('name', 'like', '%' . $query . '%'));
                         })
                         ->orderByRaw('name LIKE ? DESC', [$query . '%'])
                         ->limit($productsLimit - $products->count())
@@ -303,7 +306,8 @@ class SearchController extends Controller
                     ->orWhere('name', 'like', '%' . $query . '%')
                     ->orWhere('code', 'like', '%' . $query . '%')
                     ->orWhere('description', 'like', '%' . $query . '%')
-                    ->orWhere('products.searchable_text', 'like', '%' . $query . '%');
+                    ->orWhere('products.searchable_text', 'like', '%' . $query . '%')
+                    ->orWhereHas('translations', fn (Builder $translation) => $translation->where('name', 'like', '%' . $query . '%'));
             })
             ->orderByRaw('name LIKE ? DESC', [$query . '%'])
             ->limit($productsLimit)

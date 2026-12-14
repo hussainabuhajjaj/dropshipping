@@ -64,6 +64,12 @@ class ProductTranslationService
                 continue;
             }
 
+            if ($locale === $sourceLocale && $providerConfigured) {
+                // Rewrite the supplier's title and description into shop copy in the same language.
+                $this->batchTranslateProduct($product, $locale, $sourceLocale, $force);
+                continue;
+            }
+
             if ($locale === $sourceLocale) {
                 if (! $skipProductTranslation) {
                     ProductTranslation::updateOrCreate(
@@ -165,8 +171,8 @@ class ProductTranslationService
             ]);
         }
 
-        // Collect variant titles (only if not already translated)
-        foreach ($product->variants ?? [] as $variant) {
+        // Collect variant titles (only if not already translated; source-language variants stay as they are)
+        foreach ($locale === $sourceLocale ? [] : ($product->variants ?? []) as $variant) {
             $title = trim((string) ($variant->title ?? ''));
             if ($title === '') {
                 continue;
@@ -203,10 +209,12 @@ class ProductTranslationService
         // De-duplicate repeated texts (very common with variant titles) to cut API usage.
         $uniqueTexts = [];
         $uniqueTextMap = [];
+        $typeByKey = [];
         foreach ($textsToTranslate as $index => $text) {
             $key = md5($text);
             if (! isset($uniqueTexts[$key])) {
                 $uniqueTexts[$key] = $text;
+                $typeByKey[$key] = $textMetadata[$index]['type'] ?? null;
             }
             $uniqueTextMap[$key][] = $index;
         }
@@ -229,7 +237,8 @@ class ProductTranslationService
         $pendingTexts = array_values($pendingUniqueTexts);
         foreach ($this->buildCharAwareBatches($pendingTexts) as $batchIndex => $batch) {
             try {
-                $batchTranslations = $this->callBatchTranslationAPI($batch, $sourceLocale, $locale, $product->id);
+                $types = array_map(fn ($text) => $typeByKey[md5($text)] ?? null, $batch);
+                $batchTranslations = $this->callBatchTranslationAPI($batch, $sourceLocale, $locale, $product->id, $types);
 
                 foreach ($batch as $i => $sourceText) {
                     $translated = $batchTranslations[$i] ?? $sourceText;
@@ -281,6 +290,15 @@ class ProductTranslationService
             }
         }
 
+        // A title or description that came back unchanged was not translated: leave it unsaved so the next run retries it.
+        if ($locale !== $sourceLocale) {
+            foreach ($allTranslations as $index => $value) {
+                if ($value === $textsToTranslate[$index] && ($textMetadata[$index]['type'] ?? '') !== 'variant_title') {
+                    unset($allTranslations[$index]);
+                }
+            }
+        }
+
         // Apply all translations
         $this->applyBatchTranslations($allTranslations, $textMetadata, $product, $locale);
     }
@@ -288,9 +306,10 @@ class ProductTranslationService
     /**
      * Call batch translation API
      * @param array<int, string> $texts
+     * @param list<string|null> $types product_name, product_description or variant_title per text
      * @return array<int, string>
      */
-    private function callBatchTranslationAPI(array $texts, string $sourceLocale, string $targetLocale, int $productId): array
+    private function callBatchTranslationAPI(array $texts, string $sourceLocale, string $targetLocale, int $productId, array $types = []): array
     {
         // Check if client supports batch translation
         if (! method_exists($this->client, 'chat')) {
@@ -299,29 +318,45 @@ class ProductTranslationService
 
         $targetName = $this->localeToLanguage($targetLocale);
         $sourceName = $this->localeToLanguage($sourceLocale);
-        
-        // Create improved batch prompt
+
+        $labels = ['product_name' => 'TITLE', 'product_description' => 'DESCRIPTION', 'variant_title' => 'VARIANT'];
         $textList = '';
         foreach ($texts as $index => $text) {
-            $textList .= ($index + 1) . ". \"{$text}\"\n";
+            $label = $labels[$types[$index] ?? ''] ?? 'TEXT';
+            $textList .= ($index + 1) . ". [{$label}] \"{$text}\"\n";
         }
 
-        $prompt = "Translate the following numbered texts from {$sourceName} to {$targetName}. "
-            . "Return ONLY a JSON object with the same numbering, where each number maps to the translation. "
-            . "Do not include any explanations, notes, or additional text. "
-            . "Format exactly: {\"1\": \"translation1\", \"2\": \"translation2\", \"3\": \"translation3\"}\n\n"
-            . "Texts to translate:\n{$textList}";
+        $task = $sourceLocale === $targetLocale
+            ? "Rewrite the following numbered {$targetName} product texts for an online shop"
+            : "Translate the following numbered product texts from {$sourceName} to {$targetName} for an online shop";
+        $style = $targetLocale === 'ar'
+            ? 'natural Modern Standard Arabic as used by Gulf online shops; keep model numbers, sizes and units in Latin characters and Western digits'
+            : "natural, native {$targetName}";
+
+        $prompt = "{$task}. Follow the rule for each text's label:\n"
+            . "- TITLE: a clear, appealing product title that matches what shoppers type into a search box. Start with what the product is, "
+            . "then the details that matter (material, size, quantity, model it fits, who it is for). At most 80 characters. "
+            . "No supplier codes, years, \"new\", \"hot sale\", \"free shipping\", ALL CAPS or emoji.\n"
+            . "- DESCRIPTION: persuasive, easy-to-scan shopping copy. Open with the main benefit in one sentence, then keep every fact from "
+            . "the original (specifications, sizes, materials, quantities, care, what is included). Keep any HTML tags. "
+            . "Never invent features, certifications, prices or delivery promises.\n"
+            . "- VARIANT: translate literally (colours, sizes, styles); keep numbers and units.\n"
+            . "- TEXT: translate faithfully.\n"
+            . "Write in {$style}. Do not include the labels in your output. "
+            . "Return ONLY a JSON object with the same numbering, where each number maps to the result. "
+            . "Format exactly: {\"1\": \"result1\", \"2\": \"result2\"}\n\n"
+            . "Texts:\n{$textList}";
 
         $response = $this->client->chat([
             [
                 'role' => 'system',
-                'content' => 'You are a professional translator. Return ONLY valid JSON. No explanations, no markdown, no extra text. Just the JSON object.',
+                'content' => 'You are an expert e-commerce copywriter and translator. Return ONLY valid JSON. No explanations, no markdown, no extra text.',
             ],
             [
                 'role' => 'user',
                 'content' => $prompt,
             ],
-        ], 0.1, 90); // 90 second timeout for batch
+        ], 0.3, 90); // 90 second timeout for batch
 
         // Clean up response - remove markdown formatting if present
         $response = trim($response);
@@ -607,6 +642,11 @@ class ProductTranslationService
             return false;
         }
 
+        if ($target === 'ar') {
+            // Short Latin-only answers (sizes, model numbers) are fine; real words with no Arabic letters are not.
+            return ! preg_match('/\p{Arabic}/u', $text) && preg_match_all('/[a-zA-Z]{3,}/', $text) >= 2;
+        }
+
         if ($target === 'fr') {
             // Check for common English articles/words that shouldn't appear if properly translated to French
             $englishMarkers = ['the ', 'and ', 'or ', 'is ', 'are ', 'be ', 'have ', 'has '];
@@ -644,6 +684,7 @@ class ProductTranslationService
             'fi' => 'Finnish',
             'no' => 'Norwegian',
             'da' => 'Danish',
+            'ar' => 'Arabic',
         ];
 
         return $map[$locale] ?? $locale;

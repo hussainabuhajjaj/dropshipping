@@ -1224,7 +1224,7 @@ class ProductResource extends BaseResource
                                 return;
                             }
 
-                            TranslateProductJob::dispatch((int) $record->id, ['en', 'fr'], 'en', false)
+                            TranslateProductJob::dispatch((int) $record->id, (array) config('services.translation_locales'), 'en', false)
                                 ->onQueue('translations');
 
                             Notification::make()
