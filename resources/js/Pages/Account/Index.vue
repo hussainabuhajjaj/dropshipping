@@ -315,6 +315,19 @@
         </div>
         <div class="text-sm text-slate-500">Redeem gift cards and save coupons in wallet.</div>
       </section>
+
+      <section id="delete-account" class="card space-y-4 border border-red-100 p-6">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">{{ t('Delete account') }}</h2>
+          <p class="text-sm text-slate-500">{{ t('Your name, email address and phone number are erased and you are signed out. Orders and payments are kept for accounting. This cannot be undone.') }}</p>
+        </div>
+        <form class="space-y-3" @submit.prevent="deleteAccount">
+          <label for="delete-confirm-email" class="block text-sm text-slate-700">{{ t('Type your email address to confirm') }}</label>
+          <input id="delete-confirm-email" v-model="deleteForm.confirm_email" type="email" autocomplete="off" :placeholder="user.email" class="input-base" />
+          <p v-if="deleteForm.errors.confirm_email" class="text-sm text-red-600">{{ deleteForm.errors.confirm_email }}</p>
+          <button type="submit" class="btn-secondary text-red-600" :disabled="deleteForm.processing || ! deleteForm.confirm_email">{{ t('Delete my account') }}</button>
+        </form>
+      </section>
     </div>
   </div>
 </StorefrontLayout>
@@ -432,6 +445,18 @@ const claimOrders = () => {
       claimOrdersForm.reset('phone_last4')
     },
   })
+}
+
+// Typed email instead of a password: customers who sign in with Google, Facebook or Apple never set one.
+const deleteForm = useForm({
+  confirm_email: '',
+})
+
+const deleteAccount = () => {
+  if (! window.confirm(t('Delete your account permanently?'))) {
+    return
+  }
+  deleteForm.delete('/profile', { preserveScroll: true })
 }
 
 const removeCoupon = (id) => {

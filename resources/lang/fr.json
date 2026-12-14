@@ -679,5 +679,11 @@
     "Why Simbazu": "Pourquoi Simbazu",
     "You May Also Like": "Vous aimerez aussi",
     "Your email address": "Votre adresse e-mail",
-    "Add at least :amount in products after discounts before checking out.": "Ajoutez au moins :amount de produits après remises avant de passer commande."
+    "Add at least :amount in products after discounts before checking out.": "Ajoutez au moins :amount de produits après remises avant de passer commande.",
+    "Delete account": "Supprimer le compte",
+    "Your name, email address and phone number are erased and you are signed out. Orders and payments are kept for accounting. This cannot be undone.": "Vos nom, adresse e-mail et numéro de téléphone sont effacés et vous êtes déconnecté. Les commandes et paiements sont conservés pour la comptabilité. Cette action est irréversible.",
+    "Type your email address to confirm": "Saisissez votre adresse e-mail pour confirmer",
+    "Delete my account": "Supprimer mon compte",
+    "Delete your account permanently?": "Supprimer définitivement votre compte ?",
+    "The email address does not match your account.": "L'adresse e-mail ne correspond pas à votre compte."
 }

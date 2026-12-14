@@ -54,9 +54,8 @@ class AccountDeletionTest extends TestCase
     public function test_website_profile_deletion_erases_details_and_frees_the_email(): void
     {
         $customer = $this->customer();
-        $customer->forceFill(['password' => 'secret123'])->save();
-
-        $this->actingAs($customer, 'customer')->delete('/profile', ['password' => 'secret123'])->assertRedirect('/');
+        // No password needed: a Google-only customer has none they know.
+        $this->actingAs($customer, 'customer')->delete('/profile', ['confirm_email' => 'Leaver@Example.com'])->assertRedirect('/');
 
         $this->assertErasedAndEmailFree($customer);
     }

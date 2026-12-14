@@ -1253,5 +1253,11 @@
     "Learn how we collect, use, and protect your personal information.": "تعرّف على كيفية جمعنا لمعلوماتك الشخصية واستخدامها وحمايتها.",
     "Understand which cookies we use and how consent choices affect your storefront experience.": "تعرّف على ملفات تعريف الارتباط التي نستخدمها وكيف تؤثر خيارات الموافقة على تجربتك في المتجر.",
     "Read our terms and conditions for using our services.": "اقرأ الشروط والأحكام الخاصة باستخدام خدماتنا.",
-    "How to delete your Simbazu account and request erasure of your personal data.": "كيفية حذف حسابك في سيمبازو وطلب محو بياناتك الشخصية."
+    "How to delete your Simbazu account and request erasure of your personal data.": "كيفية حذف حسابك في سيمبازو وطلب محو بياناتك الشخصية.",
+    "Delete account": "حذف الحساب",
+    "Your name, email address and phone number are erased and you are signed out. Orders and payments are kept for accounting. This cannot be undone.": "يتم مسح اسمك وبريدك الإلكتروني ورقم هاتفك وتسجيل خروجك. نحتفظ بالطلبات والمدفوعات لأغراض المحاسبة. لا يمكن التراجع عن هذا الإجراء.",
+    "Type your email address to confirm": "اكتب بريدك الإلكتروني للتأكيد",
+    "Delete my account": "حذف حسابي",
+    "Delete your account permanently?": "هل تريد حذف حسابك نهائيًا؟",
+    "The email address does not match your account.": "البريد الإلكتروني لا يطابق حسابك."
 }

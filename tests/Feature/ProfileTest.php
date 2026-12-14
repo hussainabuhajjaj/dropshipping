@@ -93,7 +93,7 @@ class ProfileTest extends TestCase
         $response = $this
             ->actingAs($customer, 'customer')
             ->delete('/profile', [
-                'password' => 'password',
+                'confirm_email' => $customer->email,
             ]);
 
         $response
@@ -104,7 +104,7 @@ class ProfileTest extends TestCase
         $this->assertSoftDeleted($customer);
     }
 
-    public function test_correct_password_must_be_provided_to_delete_account(): void
+    public function test_matching_email_must_be_provided_to_delete_account(): void
     {
         $customer = Customer::create([
             'first_name' => 'Test',
@@ -118,11 +118,11 @@ class ProfileTest extends TestCase
             ->actingAs($customer, 'customer')
             ->from('/profile')
             ->delete('/profile', [
-                'password' => 'wrong-password',
+                'confirm_email' => 'someone-else@example.com',
             ]);
 
         $response
-            ->assertSessionHasErrors('password')
+            ->assertSessionHasErrors('confirm_email')
             ->assertRedirect('/profile');
 
         $this->assertNotNull($customer->fresh());

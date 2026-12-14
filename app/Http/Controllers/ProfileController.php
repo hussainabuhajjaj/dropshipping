@@ -45,11 +45,16 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'current_password:customer'],
-        ]);
-
         $user = $request->user();
+
+        // Typed email instead of a password: customers who sign in with Google, Facebook or Apple never set one.
+        $request->validate([
+            'confirm_email' => ['required', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
+                if (mb_strtolower(trim((string) $value)) !== mb_strtolower((string) $user->email)) {
+                    $fail(__('The email address does not match your account.'));
+                }
+            }],
+        ]);
 
         Auth::guard('customer')->logout();
 
