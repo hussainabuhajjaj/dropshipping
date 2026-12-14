@@ -95,6 +95,12 @@ class TypesenseLanguagesAndMatchingTest extends TestCase
         $this->assertSame('is_active:=true', $this->searches()[0]['filter_by']);
     }
 
+    public function test_products_in_the_adult_wellness_category_are_flagged(): void
+    {
+        $this->assertTrue(app(TypesenseSearchService::class)->containsAdultTerm('Mushroom Mute Immediately Wireless Toy Adult Wellness'));
+        $this->assertFalse(app(TypesenseSearchService::class)->containsAdultTerm('Simple Womens Wireless Bra Intimates'));
+    }
+
     public function test_saving_a_translation_refreshes_the_search_entry(): void
     {
         $this->fakeTypesense();

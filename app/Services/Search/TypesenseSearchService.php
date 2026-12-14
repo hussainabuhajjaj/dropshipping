@@ -16,8 +16,9 @@ class TypesenseSearchService
         ['name' => 'is_adult', 'type' => 'bool', 'optional' => true, 'facet' => true],
     ];
 
-    /** Words that mark a product, or a search, as adult-only (English and French). */
+    /** Words in a product or category name, or a search, that mark it adult-only (English and French). */
     private const ADULT_TERMS = [
+        'adult wellness', // the CJ category holding most adult products, often under harmless-sounding names
         'vibrator', 'dildo', 'sex toy', 'sextoy', 'sex doll', 'masturbat', 'prostate massager', 'breast clip',
         'nipple clamp', 'bdsm', 'erotic', 'butt plug', 'anal plug', 'penis', 'g-spot',
         'vibromasseur', 'godemich', 'jouet sexuel', 'poupée sexuelle', 'érotique',
