@@ -98,8 +98,10 @@ class SettingsHub extends BasePage
             'integrations' => ['Integrations', 'heroicon-o-puzzle-piece', [
                 $this->item('CJ Dropshipping', 'CJ account, API access and webhooks', 'heroicon-o-cube',
                     CJIntegration::class, fn () => CJIntegration::getUrl(), 'cj dropshipping api supplier'),
-                $this->item('Google sign-in', 'Google OAuth for customer login', 'heroicon-o-key',
-                    GoogleOAuthSettings::class, fn () => GoogleOAuthSettings::getUrl(), 'google oauth login social'),
+                $this->item('Social sign-in', 'Google and Facebook keys for customer login (admins only)', 'heroicon-o-key',
+                    EnvironmentSettings::class, fn () => EnvironmentSettings::getUrl(), 'google facebook apple oauth login social sign in'),
+                $this->item('Google Calendar', 'Connection used by the admin calendar', 'heroicon-o-calendar-days',
+                    GoogleOAuthSettings::class, fn () => GoogleOAuthSettings::getUrl(), 'google calendar oauth token'),
                 $this->item('Meta replies', 'Facebook and Instagram auto-replies', 'heroicon-o-chat-bubble-oval-left',
                     MetaReplyResource::class, fn () => MetaReplyResource::getUrl('index'), 'facebook instagram meta reply'),
             ]],

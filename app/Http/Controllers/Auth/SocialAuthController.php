@@ -72,6 +72,15 @@ class SocialAuthController extends Controller
             return $isMobile ? $this->mobileErrorRedirect('Social sign-in is not configured yet.') : $this->missingProvider();
         }
 
+        // Apple posts back cross-site, so the browser leaves out the session cookie and the state
+        // check would fail. Bounce to a same-site GET, which carries the cookie.
+        if (! $isMobile && $request->isMethod('post')) {
+            return redirect()->to(
+                route('social.callback', ['provider' => $provider] + $request->only(['code', 'state', 'user', 'error']), false),
+                303
+            );
+        }
+
         try {
             $driver = \Laravel\Socialite\Facades\Socialite::driver($provider);
             $socialUser = $isMobile ? $driver->stateless()->user() : $driver->user();

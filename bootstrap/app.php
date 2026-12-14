@@ -50,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhooks/paystack',
             'paystack/webhook',
             'stripe/webhook',
+            // Apple returns sign-ins as a cross-site form POST, which cannot carry our CSRF token.
+            'auth/apple/callback',
         ]);
 
         $middleware->web(append: [

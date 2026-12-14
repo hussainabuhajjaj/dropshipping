@@ -247,6 +247,35 @@ class EnvironmentSettings extends BasePage
                     ],
                 ],
             ],
+            'Social sign-in' => [
+                'description' => 'Keys for "Continue with Google / Facebook" on the website and in the app. Apple sign-in keys are set on the server.',
+                'fields' => [
+                    'GOOGLE_CLIENT_ID' => [
+                        'label' => 'Google client ID',
+                        'type' => 'text',
+                        'rules' => ['nullable', 'string', 'max:200'],
+                        'help' => 'From Google Cloud → APIs & Services → Credentials (OAuth client for simbazu.net).',
+                    ],
+                    'GOOGLE_CLIENT_SECRET' => [
+                        'label' => 'Google client secret',
+                        'type' => 'password',
+                        'rules' => ['nullable', 'string', 'max:200'],
+                        'help' => 'Starts with GOCSPX-. Paste a new one here if Google sign-in fails with "invalid client".',
+                    ],
+                    'FACEBOOK_CLIENT_ID' => [
+                        'label' => 'Facebook app ID',
+                        'type' => 'text',
+                        'rules' => ['nullable', 'string', 'max:200'],
+                        'help' => 'From Meta for Developers → your app → Settings → Basic.',
+                    ],
+                    'FACEBOOK_CLIENT_SECRET' => [
+                        'label' => 'Facebook app secret',
+                        'type' => 'password',
+                        'rules' => ['nullable', 'string', 'max:200'],
+                        'help' => 'Meta for Developers → your app → Settings → Basic → App secret.',
+                    ],
+                ],
+            ],
             'Webhooks' => [
                 'description' => 'Shared secrets for incoming webhooks.',
                 'fields' => [
