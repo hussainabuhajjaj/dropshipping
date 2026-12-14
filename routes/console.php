@@ -158,6 +158,7 @@ Schedule::command('cj:webhooks-cleanup')->dailyAt('03:15');
 $translationLocales = implode(',', (array) config('services.translation_locales'));
 Schedule::command("categories:translate --locales={$translationLocales} --source=en --queue")->dailyAt('01:30');
 Schedule::command("products:translate --locales={$translationLocales} --source=en --queue")->dailyAt('03:40');
+Schedule::command('typesense:sync-products')->dailyAt('05:30')->withoutOverlapping(); // refresh search ranking from the day's orders, carts and wishlists
 Schedule::command('reviews:auto-approve')->dailyAt('04:30');
     Schedule::command('stock:notify-low --cooldown-hours=24 --limit=100')
         ->dailyAt('05:00')

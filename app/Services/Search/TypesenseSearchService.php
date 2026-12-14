@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\Product;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 class TypesenseSearchService
@@ -66,7 +67,7 @@ class TypesenseSearchService
         if (($response->json('found') ?? 0) === 0 && ($expandedQuery !== $query || $wordCount >= 3)) {
             $response = $this->searchRequest($endpoint, $params + [
                 'q' => $expandedQuery,
-                'sort_by' => '_text_match:desc,created_at:desc',
+                'sort_by' => '_text_match(buckets:10):desc,popularity:desc,created_at:desc',
                 'drop_tokens_threshold' => 1,
             ]);
         }
@@ -135,6 +136,8 @@ class TypesenseSearchService
     {
         $this->ensureCollection();
 
+        $signals = $this->salesSignals((int) $product->id);
+
         $doc = [
             'id' => (string) $product->id,
             'name' => (string) $product->name,
@@ -147,20 +150,50 @@ class TypesenseSearchService
             'category_id' => (string) (optional($product->category)->id ?? ''),
             'price' => (float) $product->price,
             'currency' => (string) ($product->currency ?? 'USD'),
-            'rating' => (float) ($product->reviews_avg_rating ?? 0),
-            'reviews_count' => (int) ($product->reviews_count ?? 0),
+            'rating' => (float) $signals->rating,
+            'reviews_count' => (int) $signals->reviews,
             'is_active' => (bool) $product->is_active,
             'created_at' => $product->created_at?->getTimestamp() ?? time(),
             'variants' => $product->variants->pluck('title')->filter()->values()->all(),
             'tags' => $product->tags ?? [],
             'keywords' => $this->buildKeywords($product),
-            'popularity' => (float) ($product->popularity ?? 0),
+            'popularity' => $this->popularity($product, $signals),
         ];
 
         $resp = $this->client()->post($this->collectionPath('documents') . '?action=upsert', $doc);
         if (! $resp->successful()) {
             throw new \RuntimeException('Typesense upsert failed: ' . $resp->body());
         }
+    }
+
+    /** What shoppers did with the product: units ordered, cart adds, wishlist saves, CJ reviews. */
+    private function salesSignals(int $productId): object
+    {
+        return DB::selectOne(
+            'select
+                (select coalesce(sum(oi.quantity), 0) from order_items oi
+                    join product_variants pv on pv.id = oi.product_variant_id
+                    join orders o on o.id = oi.order_id
+                    where pv.product_id = ? and o.status <> ?) as ordered,
+                (select count(*) from cart_items where product_id = ?) as carts,
+                (select count(*) from wishlist_items where product_id = ?) as wishlists,
+                (select count(*) from product_reviews where product_id = ?) as reviews,
+                (select coalesce(avg(rating), 0) from product_reviews where product_id = ?) as rating',
+            [$productId, 'cancelled', $productId, $productId, $productId, $productId]
+        );
+    }
+
+    /**
+     * Ranks products that match a search equally well. One order here outranks any review count; CJ reviews
+     * (supplier popularity) are capped at 20 points so they can't outrank a product people buy here.
+     */
+    public function popularity(Product $product, object $signals): float
+    {
+        return 25 * (float) $signals->ordered
+            + 5 * (float) $signals->carts
+            + 3 * (float) $signals->wishlists
+            + min(20.0, 5 * log(1 + (float) $signals->reviews))
+            + ($product->is_featured ? 5 : 0);
     }
 
     public function recreateCollection(): void

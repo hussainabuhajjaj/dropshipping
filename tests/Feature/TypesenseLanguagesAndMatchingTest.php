@@ -95,6 +95,29 @@ class TypesenseLanguagesAndMatchingTest extends TestCase
         $this->assertSame('is_active:=true', $this->searches()[0]['filter_by']);
     }
 
+    public function test_index_ranks_products_people_want_above_untouched_ones(): void
+    {
+        $this->fakeTypesense();
+        $wanted = Product::factory()->create(['name' => 'Analog Watch Gold']);
+        $untouched = Product::factory()->create(['name' => 'Analog Watch Silver']);
+        \Illuminate\Support\Facades\DB::table('wishlist_items')->insert(['customer_id' => \App\Models\Customer::factory()->create()->id, 'product_id' => $wanted->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        app(TypesenseSearchService::class)->upsert($wanted->fresh());
+        app(TypesenseSearchService::class)->upsert($untouched->fresh());
+
+        $docs = collect(Http::recorded())->map(fn ($pair) => $pair[0])
+            ->filter(fn (Request $r) => str_contains($r->url(), 'action=upsert'))->mapWithKeys(fn (Request $r) => [$r['id'] => $r['popularity']]);
+        $this->assertSame(3.0, (float) $docs[(string) $wanted->id]);
+        $this->assertSame(0.0, (float) $docs[(string) $untouched->id]);
+
+        // One order here beats any number of supplier reviews.
+        $service = app(TypesenseSearchService::class);
+        $this->assertGreaterThan(
+            $service->popularity($untouched, (object) ['ordered' => 0, 'carts' => 0, 'wishlists' => 0, 'reviews' => 100000]),
+            $service->popularity($untouched, (object) ['ordered' => 1, 'carts' => 0, 'wishlists' => 0, 'reviews' => 0]),
+        );
+    }
+
     public function test_products_in_the_adult_wellness_category_are_flagged(): void
     {
         $this->assertTrue(app(TypesenseSearchService::class)->containsAdultTerm('Mushroom Mute Immediately Wireless Toy Adult Wellness'));
