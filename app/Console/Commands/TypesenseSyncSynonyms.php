@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Category;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
@@ -12,7 +11,84 @@ class TypesenseSyncSynonyms extends Command
 {
     protected $signature = 'typesense:sync-synonyms {--dry : Show payload only}';
 
-    protected $description = 'Build and push synonym sets to Typesense from categories and common variants';
+    protected $description = 'Push the English, French and Arabic synonym groups to Typesense';
+
+    /** @var array<string, list<string>> word groups that mean the same thing, in English, French and Arabic */
+    private const GROUPS = [
+        'earphones' => ['earphones', 'earphone', 'earbuds', 'earbud', 'headphones', 'headphone', 'headset', 'écouteurs', 'écouteur', 'casque audio', 'سماعات', 'سماعة'],
+        'phone-cover' => ['phone case', 'phone cover', 'coque', 'coque téléphone', 'étui téléphone', 'جراب', 'كفر جوال'],
+        'charger' => ['charger', 'chargeur', 'شاحن'],
+        'power-bank' => ['power bank', 'powerbank', 'batterie externe', 'باور بانك'],
+        'cable' => ['cable', 'câble', 'كابل'],
+        'speaker' => ['speaker', 'bluetooth speaker', 'enceinte', 'haut-parleur', 'مكبر صوت'],
+        'laptop' => ['laptop', 'notebook computer', 'ordinateur portable', 'لابتوب'],
+        'mouse' => ['computer mouse', 'souris', 'ماوس'],
+        'camera' => ['camera', 'caméra', 'appareil photo', 'كاميرا'],
+        'watch' => ['watch', 'wristwatch', 'montre', 'ساعة', 'ساعة يد'],
+        'smartwatch' => ['smartwatch', 'smart watch', 'montre connectée', 'ساعة ذكية'],
+        'shoes' => ['shoes', 'shoe', 'footwear', 'chaussures', 'chaussure', 'حذاء', 'أحذية'],
+        'sneakers' => ['sneakers', 'sneaker', 'trainers', 'running shoes', 'sport shoes', 'baskets', 'حذاء رياضي'],
+        'sandals' => ['sandals', 'sandal', 'sandales', 'sandale', 'صندل'],
+        'slippers' => ['slippers', 'chaussons', 'pantoufles', 'شبشب'],
+        'bag' => ['bag', 'bags', 'sac', 'sacs', 'حقيبة', 'شنطة'],
+        'handbag' => ['handbag', 'purse', 'sac à main', 'حقيبة يد'],
+        'backpack' => ['backpack', 'rucksack', 'school bag', 'cartable', 'sac à dos', 'sac scolaire', 'حقيبة ظهر', 'شنطة مدرسية'],
+        'pencil-case' => ['pencil case', 'trousse', 'مقلمة'],
+        'notebook' => ['notebook', 'exercise book', 'cahier', 'دفتر'],
+        'pen' => ['pen', 'pens', 'stylo', 'stylos', 'قلم'],
+        'school-supplies' => ['school supplies', 'stationery', 'fournitures scolaires', 'papeterie', 'أدوات مدرسية', 'قرطاسية'],
+        'wallet' => ['wallet', 'portefeuille', 'محفظة'],
+        'belt' => ['belt', 'ceinture', 'حزام'],
+        'hat' => ['hat', 'chapeau', 'قبعة'],
+        'cap' => ['cap', 'baseball cap', 'casquette', 'كاب'],
+        'socks' => ['socks', 'chaussettes', 'جوارب'],
+        'dress' => ['dress', 'dresses', 'robe', 'robes', 'فستان'],
+        'shirt' => ['shirt', 'chemise', 'قميص'],
+        'tshirt' => ['tshirt', 't-shirt', 't shirt', 'tee', 'tees', 'tee-shirt', 'تيشيرت'],
+        'pants' => ['pants', 'trousers', 'pantalon', 'بنطلون'],
+        'jeans' => ['jeans', 'denim', 'jean', 'جينز'],
+        'jacket' => ['jacket', 'coat', 'veste', 'manteau', 'جاكيت', 'معطف'],
+        'hoodie' => ['hoodie', 'sweatshirt', 'sweat à capuche', 'هودي'],
+        'bra' => ['bra', 'soutien-gorge', 'حمالة صدر'],
+        'swimsuit' => ['swimsuit', 'swimwear', 'bikini', 'maillot de bain', 'مايوه'],
+        'sunglasses' => ['sunglasses', 'lunettes de soleil', 'نظارة شمسية'],
+        'glasses' => ['glasses', 'eyeglasses', 'lunettes', 'نظارة'],
+        'jewelry' => ['jewelry', 'jewellery', 'bijoux', 'مجوهرات', 'اكسسوارات'],
+        'necklace' => ['necklace', 'collier', 'قلادة'],
+        'ring' => ['ring', 'bague', 'خاتم'],
+        'earrings' => ['earrings', 'boucles d\'oreilles', 'حلق'],
+        'bracelet' => ['bracelet', 'سوار'],
+        'wig' => ['wig', 'perruque', 'باروكة'],
+        'perfume' => ['perfume', 'fragrance', 'parfum', 'عطر'],
+        'makeup' => ['makeup', 'make-up', 'maquillage', 'مكياج'],
+        'lipstick' => ['lipstick', 'rouge à lèvres', 'أحمر شفاه'],
+        'cream' => ['cream', 'crème', 'كريم'],
+        'hair-dryer' => ['hair dryer', 'sèche-cheveux', 'سشوار', 'مجفف شعر'],
+        'toys' => ['toy', 'toys', 'jouet', 'jouets', 'لعبة', 'ألعاب'],
+        'baby' => ['baby', 'bébé', 'رضيع'],
+        'men' => ['men', 'mens', 'men\'s', 'man', 'homme', 'hommes', 'رجالي', 'رجال'],
+        'women' => ['women', 'womens', 'women\'s', 'woman', 'femme', 'femmes', 'نسائي', 'نساء'],
+        'girls' => ['girls', 'girl', 'fille', 'filles', 'بنات'],
+        'boys' => ['boys', 'boy', 'garçon', 'garçons', 'أولاد'],
+        'kitchen' => ['kitchen', 'cuisine', 'مطبخ'],
+        'frying-pan' => ['frying pan', 'pan', 'poêle', 'مقلاة'],
+        'knife' => ['knife', 'knives', 'couteau', 'سكين'],
+        'water-bottle' => ['water bottle', 'bottle', 'gourde', 'bouteille', 'زجاجة ماء', 'مطارة'],
+        'mug' => ['mug', 'cup', 'tasse', 'كوب'],
+        'lamp' => ['lamp', 'lampe', 'مصباح'],
+        'pillow' => ['pillow', 'oreiller', 'وسادة'],
+        'blanket' => ['blanket', 'couverture', 'بطانية'],
+        'bed-sheet' => ['bed sheet', 'sheets', 'drap', 'شرشف'],
+        'curtain' => ['curtain', 'curtains', 'rideau', 'rideaux', 'ستارة'],
+        'storage-box' => ['storage box', 'organizer', 'boîte de rangement', 'صندوق تخزين'],
+        'car' => ['car', 'voiture', 'سيارة'],
+        'dog' => ['dog', 'chien', 'كلب'],
+        'cat' => ['cat', 'chat', 'قطة'],
+        'pet' => ['pet', 'pets', 'animal de compagnie', 'حيوان أليف'],
+        'fitness' => ['fitness', 'gym', 'musculation', 'لياقة'],
+        'massager' => ['massager', 'masseur', 'appareil de massage', 'مدلك'],
+        'umbrella' => ['umbrella', 'parapluie', 'مظلة'],
+    ];
 
     public function handle(): int
     {
@@ -23,34 +99,14 @@ class TypesenseSyncSynonyms extends Command
 
         $synonyms = [];
 
-        // Base apparel synonyms
-        $synonyms[] = ['id' => 'tshirt', 'synonyms' => ['tshirt','t-shirt','tee','t shirt','tees','tshirts']];
-        $synonyms[] = ['id' => 'sneaker', 'synonyms' => ['sneaker','sneakers','trainer','trainers','running shoes','sport shoes']];
-        $synonyms[] = ['id' => 'pant', 'synonyms' => ['pant','pants','trouser','trousers']];
-        $synonyms[] = ['id' => 'shoe', 'synonyms' => ['shoe','shoes','footwear']];
-        $synonyms[] = ['id' => 'mens', 'synonyms' => ["men's", 'mens', 'men', 'man']];
-        $synonyms[] = ['id' => 'womens', 'synonyms' => ["women's", 'womens', 'women', 'woman']];
-        $synonyms[] = ['id' => 'kids', 'synonyms' => ['kids', 'kid', 'child', 'children', 'boys', 'girls']];
+        // Shoppers search in English, French and Arabic, often with a different word than the supplier title uses.
+        foreach (self::GROUPS as $id => $words) {
+            $synonyms[] = ['id' => $id, 'synonyms' => $words];
+        }
+        // One-way: "kids" also finds girls' and boys' items, but "girls" must not return boys' items.
+        $synonyms[] = ['id' => 'kids', 'root' => 'kids', 'synonyms' => ['children', 'child', 'kid', 'enfants', 'enfant', 'أطفال', 'girls', 'boys']];
 
-        // Category-derived synonyms (name + slug variants)
-        Category::query()->where('is_active', true)->chunk(500, function ($cats) use (&$synonyms) {
-            foreach ($cats as $cat) {
-                $name = strtolower((string) $cat->name);
-                $slug = strtolower((string) $cat->slug);
-                $variants = array_values(array_unique(array_filter([
-                    $name,
-                    str_replace('-', ' ', $slug),
-                    str_replace('-', '', $slug),
-                ])));
-
-                if (count($variants) >= 2) {
-                    $synonyms[] = [
-                        'id' => 'cat-' . $cat->id,
-                        'synonyms' => $variants,
-                    ];
-                }
-            }
-        });
+        // No category-derived sets: slugs hold the whole category path, so they made searches broader, not better.
 
         if ($this->option('dry')) {
             $this->line(json_encode($synonyms, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
