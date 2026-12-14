@@ -85,9 +85,8 @@ class AccountController extends Controller
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
-        $user->tokens()->delete();
-        $user->delete();
+        $user->closeAccount();
 
-        return new StatusResource(['ok' => true]);
+        return (new StatusResource(['ok' => true]))->response();
     }
 }

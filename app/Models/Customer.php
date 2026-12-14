@@ -74,6 +74,39 @@ class Customer extends Authenticatable implements MustVerifyEmail, HasLocalePref
         'name',
     ];
 
+    /**
+     * The customer's own "delete my account" (app and website). App stores require personal data to go;
+     * orders, payments and saved addresses stay (orders point to the addresses).
+     */
+    public function closeAccount(): void
+    {
+        $this->tokens()->delete();
+        $this->erasePersonalData();
+        $this->delete();
+    }
+
+    /** Clears the details that identify the person; an empty email also lets them sign up again later. */
+    public function erasePersonalData(): void
+    {
+        $this->forceFill([
+            'first_name' => 'Deleted customer',
+            'last_name' => null,
+            'email' => null,
+            'phone' => null,
+            'city' => null,
+            'region' => null,
+            'address_line1' => '', // NOT NULL on some installs
+            'address_line2' => null,
+            'postal_code' => null,
+            'metadata' => null,
+            'password' => \Illuminate\Support\Str::random(40),
+            'remember_token' => null,
+            'email_verification_code' => null,
+            'phone_verification_code' => null,
+            'marketing_opt_in' => false,
+        ])->saveQuietly();
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

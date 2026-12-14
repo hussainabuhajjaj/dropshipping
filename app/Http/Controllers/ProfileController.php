@@ -53,7 +53,7 @@ class ProfileController extends Controller
 
         Auth::guard('customer')->logout();
 
-        $user->delete();
+        $user->closeAccount();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

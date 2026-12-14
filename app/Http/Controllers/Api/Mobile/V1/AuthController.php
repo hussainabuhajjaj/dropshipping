@@ -331,8 +331,7 @@ class AuthController extends ApiController
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
-        $customer->tokens()->delete();
-        $customer->delete();
+        $customer->closeAccount();
 
         return $this->success(new StatusResource(['ok' => true]));
     }
