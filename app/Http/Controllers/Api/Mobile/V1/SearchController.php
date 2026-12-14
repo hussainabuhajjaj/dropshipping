@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\SearchLog;
 use App\Services\Pricing\MarketPriceContext;
+use App\Services\Search\TypesenseSearchService;
 use App\Services\Storefront\MarketPricedListService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -33,8 +34,20 @@ class SearchController extends ApiController
         $isMySql = in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true);
         $booleanQuery = $this->toBooleanFullTextQuery((string) ($query ?? ''));
 
-        $productQuery = $this->buildProductQuery($query, $category, $minPrice, $maxPrice, $isMySql, $booleanQuery, $locale);
-        $productQuery = $this->applyProductSort($productQuery, $sort);
+        // Same search engine as the website (synonyms, French and Arabic names, every word must match, adult
+        // products only when named). The database match below is the fallback if it is down.
+        $rankedIds = $query ? app(TypesenseSearchService::class)->rankedIds((string) $query) : null;
+
+        if ($rankedIds !== null) {
+            $productQuery = $this->buildProductQuery(null, $category, $minPrice, $maxPrice, $isMySql, null, $locale)
+                ->whereIn('products.id', $rankedIds);
+            $productQuery = in_array($validated['sort'] ?? 'popular', ['popular'], true)
+                ? TypesenseSearchService::orderByRank($productQuery, $rankedIds)
+                : $this->applyProductSort($productQuery, $sort);
+        } else {
+            $productQuery = $this->buildProductQuery($query, $category, $minPrice, $maxPrice, $isMySql, $booleanQuery, $locale);
+            $productQuery = $this->applyProductSort($productQuery, $sort);
+        }
         $products = $this->paginateProducts(
             $productQuery,
             $minPrice !== null && is_numeric($minPrice) ? (float) $minPrice : null,
@@ -44,7 +57,7 @@ class SearchController extends ApiController
         );
 
         // If zero results and query is non-empty, try enhanced search with typo tolerance
-        if ($query && $products->isEmpty()) {
+        if ($query && $rankedIds === null && $products->isEmpty()) {
             $results = $this->performEnhancedSearch($query, $category, $minPrice, $maxPrice, $isMySql, $locale, $perPage, $sort);
             if ($results->isNotEmpty()) {
                 $products = $results;

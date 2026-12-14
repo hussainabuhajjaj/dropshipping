@@ -30,6 +30,80 @@ class TypesenseSearchService
      */
     public function search(string $query, int $perPage, int $page): LengthAwarePaginator
     {
+        $response = $this->matches($query, $perPage, $page);
+
+        $hits = $response->json('hits', []);
+        $total = (int) ($response->json('found') ?? 0);
+        $productIds = collect($hits)
+            ->map(fn ($hit) => Arr::get($hit, 'document.id'))
+            ->filter()
+            ->values()
+            ->all();
+
+        if (empty($productIds)) {
+            return new LengthAwarePaginator([], $total, $perPage, $page, [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]);
+        }
+
+        $products = Product::query()
+            ->whereIn('id', $productIds)
+            ->with(['images', 'category', 'variants', 'translations'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->orderByRaw('FIELD(id, ' . implode(',', array_map('intval', $productIds)) . ')')
+            ->get();
+
+        return new LengthAwarePaginator(
+            $products,
+            $total,
+            $perPage,
+            $page,
+            ['path' => request()->url(), 'query' => request()->query()]
+        );
+    }
+
+    /**
+     * IDs of the products matching $query, best first, for callers that filter, sort and page them
+     * in the database (the mobile API). Null when Typesense is off or failing: keep your own matching.
+     *
+     * shortcut: only the best 250 matches (Typesense's page limit); page through hits if shoppers need more.
+     *
+     * @return list<int>|null
+     */
+    public function rankedIds(string $query, int $limit = 250): ?array
+    {
+        if (! config('typesense.enabled')) {
+            return null;
+        }
+
+        try {
+            return collect($this->matches($query, $limit, 1)->json('hits', []))
+                ->map(fn ($hit) => (int) Arr::get($hit, 'document.id'))
+                ->filter()
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** Orders a product query like $rankedIds (best match first); works on MySQL and SQLite. */
+    public static function orderByRank(\Illuminate\Database\Eloquent\Builder $products, array $rankedIds): \Illuminate\Database\Eloquent\Builder
+    {
+        if ($rankedIds === []) {
+            return $products;
+        }
+        $cases = collect(array_values($rankedIds))->map(fn ($id, $rank) => 'WHEN ' . (int) $id . ' THEN ' . $rank)->implode(' ');
+
+        return $products->orderByRaw('CASE ' . $products->qualifyColumn('id') . ' ' . $cases . ' ELSE ' . count($rankedIds) . ' END');
+    }
+
+    private function matches(string $query, int $perPage, int $page): \Illuminate\Http\Client\Response
+    {
         $config = config('typesense');
         $node = $config['nearest_node'] ?? $config['nodes'][0];
 
@@ -76,36 +150,7 @@ class TypesenseSearchService
             throw new \RuntimeException('Typesense search failed: ' . $response->body());
         }
 
-        $hits = $response->json('hits', []);
-        $total = (int) ($response->json('found') ?? 0);
-        $productIds = collect($hits)
-            ->map(fn ($hit) => Arr::get($hit, 'document.id'))
-            ->filter()
-            ->values()
-            ->all();
-
-        if (empty($productIds)) {
-            return new LengthAwarePaginator([], $total, $perPage, $page, [
-                'path' => request()->url(),
-                'query' => request()->query(),
-            ]);
-        }
-
-        $products = Product::query()
-            ->whereIn('id', $productIds)
-            ->with(['images', 'category', 'variants', 'translations'])
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->orderByRaw('FIELD(id, ' . implode(',', array_map('intval', $productIds)) . ')')
-            ->get();
-
-        return new LengthAwarePaginator(
-            $products,
-            $total,
-            $perPage,
-            $page,
-            ['path' => request()->url(), 'query' => request()->query()]
-        );
+        return $response;
     }
 
     private function searchRequest(string $endpoint, array $params): \Illuminate\Http\Client\Response

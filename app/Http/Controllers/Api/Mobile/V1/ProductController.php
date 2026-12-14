@@ -10,6 +10,7 @@ use App\Http\Resources\Mobile\V1\ProductResource;
 use App\Models\Product;
 use App\Models\Category;
 use App\Services\Pricing\MarketPriceContext;
+use App\Services\Search\TypesenseSearchService;
 use App\Services\Storefront\MarketPricedListService;
 use Illuminate\Http\JsonResponse;
 
@@ -107,7 +108,15 @@ class ProductController extends ApiController
             $productQuery->priceRange($minValue, $maxValue);
         }
 
-        if ($query) {
+        // Same search engine as the website: synonyms, French and Arabic names, every word must match,
+        // adult products only when named. The database match below is the fallback if it is down.
+        $rankedIds = $query ? app(TypesenseSearchService::class)->rankedIds((string) $query) : null;
+        // The app's default "Trending" chip sends sort=popular; for a search, best match (which already weighs sales) wins.
+        $byRelevance = $rankedIds !== null && ($validated['sort'] ?? 'popular') === 'popular';
+
+        if ($rankedIds !== null) {
+            $productQuery->whereIn('products.id', $rankedIds);
+        } elseif ($query) {
             $productQuery->where(function ($builder) use ($query, $locale) {
                 $builder
                     ->where('name', 'like', '%' . $query . '%')
@@ -134,7 +143,9 @@ class ProductController extends ApiController
             });
         }
 
-        if ($uaeMarket) {
+        if ($byRelevance) {
+            TypesenseSearchService::orderByRank($productQuery, $rankedIds);
+        } elseif ($uaeMarket) {
             // UAE: non-price sorts stay in SQL; price sort is delegated to
             // MarketPricedListService so filter/sort use the runtime AED price.
             $productQuery = match ($sort) {
