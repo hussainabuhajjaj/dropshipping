@@ -7,6 +7,7 @@ namespace App\Services\Cj;
 use App\Domain\Products\Models\Product;
 use App\Infrastructure\Fulfillment\Clients\CJDropshippingClient;
 use App\Services\Api\ApiException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -24,6 +25,9 @@ class CjStockSyncService
 
     public const MISSING = 'missing';
 
+    /** CJ's account-wide daily API points balance, as last reported by CJ. */
+    public const POINTS_CACHE_KEY = 'cj:points_remaining';
+
     public function __construct(private readonly CJDropshippingClient $client) {}
 
     /**
@@ -37,8 +41,14 @@ class CjStockSyncService
         }
 
         try {
-            $data = $this->client->getInventoryByPid($pid)->data ?? [];
+            $response = $this->client->getInventoryByPid($pid);
+            self::rememberPoints($response->raw);
+            $data = $response->data ?? [];
         } catch (ApiException $e) {
+            self::rememberPoints($e->body);
+            if (self::isOutOfPoints($e)) {
+                Cache::put(self::POINTS_CACHE_KEY, 0, now()->addMinutes(10));
+            }
             if (! self::isRemovedFromShelves($e)) {
                 throw $e;
             }
@@ -106,6 +116,31 @@ class CjStockSyncService
         return str_contains($message, 'removed from shelves')
             || str_contains($message, 'off shelf')
             || in_array($e->codeString, ['PRODUCT_OFF_SHELF', '1602002'], true);
+    }
+
+    public static function isOutOfPoints(ApiException $e): bool
+    {
+        return $e->codeString === '16900500' || str_contains(strtolower($e->getMessage()), 'insufficient api points');
+    }
+
+    /** Every CJ reply carries the account's remaining points; keep the latest for the sweep's budget check. */
+    public static function rememberPoints(mixed $raw): void
+    {
+        $remaining = is_array($raw) ? ($raw['pointsInfo']['remaining'] ?? null) : null;
+        if (is_numeric($remaining)) {
+            Cache::put(self::POINTS_CACHE_KEY, (int) $remaining, now()->addMinutes(10));
+        }
+    }
+
+    /**
+     * True while CJ's balance is at or under the reserve kept for checkout shipping quotes, imports and orders.
+     * Unknown counts as fine: the next call reports the balance.
+     */
+    public static function pointsBelowReserve(): bool
+    {
+        $remaining = Cache::get(self::POINTS_CACHE_KEY);
+
+        return $remaining !== null && (int) $remaining <= (int) config('services.cj.points_reserve', 15000);
     }
 
     public static function isRateLimited(ApiException $e): bool

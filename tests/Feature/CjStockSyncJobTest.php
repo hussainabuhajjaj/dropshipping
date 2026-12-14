@@ -12,6 +12,8 @@ use App\Services\Api\ApiException;
 use App\Services\Api\ApiResponse;
 use App\Services\Cj\CjStockSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Tests\TestCase;
@@ -29,12 +31,22 @@ class CjStockSyncJobTest extends TestCase
         return $product;
     }
 
-    private function inventory(string $pid, int $qty): ApiResponse
+    private function inventory(string $pid, int $qty, ?int $pointsLeft = null): ApiResponse
     {
         // Real CJ shape: the payload sits inside CJ's own envelope (verified against production).
-        return new ApiResponse(true, 200, '', ['success' => true, 'code' => 200, 'data' => ['variantInventories' => [
+        $data = ['success' => true, 'code' => 200, 'data' => ['variantInventories' => [
             ['vid' => $pid.'-V1', 'inventory' => [['countryCode' => 'CN', 'totalInventory' => $qty], ['countryCode' => 'US', 'totalInventory' => 30]]],
-        ]]], null);
+        ]]];
+        $raw = $pointsLeft === null ? null : ['code' => 200, 'result' => true, 'data' => $data, 'pointsInfo' => ['total' => 50000, 'remaining' => $pointsLeft]];
+
+        return new ApiResponse(true, 200, '', $data, $raw);
+    }
+
+    private function outOfPoints(): ApiException
+    {
+        // Production reply when the daily allowance is spent.
+        return new ApiException('Insufficient API points. Used today: 59140, Remaining: 0, Required: 10.', 200, '16900500',
+            ['code' => 16900500, 'result' => false, 'pointsInfo' => ['total' => 50000, 'usedToday' => 59140, 'remaining' => 6]]);
     }
 
     private function fakeCj(callable $inventory): void
@@ -142,5 +154,74 @@ class CjStockSyncJobTest extends TestCase
 
         $this->artisan('cj:sync-variants')->assertSuccessful();
         Queue::assertPushed(SyncCjStockChunkJob::class, 1);
+    }
+
+    public function test_remembers_the_points_balance_cj_reports(): void
+    {
+        $this->product();
+        $this->fakeCj(fn () => $this->inventory('PID1', 1, 42000));
+
+        app(CjStockSyncService::class)->sync('PID1');
+
+        $this->assertSame(42000, Cache::get(CjStockSyncService::POINTS_CACHE_KEY));
+        $this->assertFalse(CjStockSyncService::pointsBelowReserve());
+    }
+
+    public function test_chunk_stops_at_the_points_reserve(): void
+    {
+        config(['services.cj.stock_sync_qps' => 1000, 'services.cj.points_reserve' => 15000]);
+        $this->product('A');
+        $this->product('B');
+        $this->product('C');
+        $calls = [];
+        $this->fakeCj(function (string $pid) use (&$calls) {
+            $calls[] = $pid;
+
+            return $this->inventory($pid, 9, 14990); // this call took the balance under the reserve
+        });
+
+        (new SyncCjStockChunkJob(['A', 'B', 'C']))->handle(app(CjStockSyncService::class));
+
+        $this->assertSame(['A'], $calls);
+        $this->assertSame(5, (int) ProductVariant::where('cj_vid', 'B-V1')->value('stock_on_hand'));
+    }
+
+    public function test_chunk_stops_when_cj_is_out_of_points_without_retrying(): void
+    {
+        config(['services.cj.stock_sync_qps' => 1000]);
+        $this->product('A');
+        $this->product('B');
+        $calls = [];
+        $this->fakeCj(function (string $pid) use (&$calls) {
+            $calls[] = $pid;
+            throw $this->outOfPoints();
+        });
+
+        (new SyncCjStockChunkJob(['A', 'B']))->handle(app(CjStockSyncService::class));
+
+        $this->assertSame(['A'], $calls);
+        $this->assertSame(0, Cache::get(CjStockSyncService::POINTS_CACHE_KEY));
+    }
+
+    public function test_command_skips_while_points_are_at_the_reserve(): void
+    {
+        Queue::fake();
+        Product::factory()->create(['cj_pid' => 'OLD', 'cj_sync_enabled' => true, 'cj_stock_synced_at' => null]);
+        Cache::put(CjStockSyncService::POINTS_CACHE_KEY, 100, now()->addMinutes(10));
+
+        $this->artisan('cj:sync-variants')->assertSuccessful();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_command_queues_products_in_carts_before_staler_ones(): void
+    {
+        Queue::fake();
+        Product::factory()->create(['cj_pid' => 'NEVER', 'cj_sync_enabled' => true, 'cj_stock_synced_at' => null]);
+        $inCart = Product::factory()->create(['cj_pid' => 'IN_CART', 'cj_sync_enabled' => true, 'cj_stock_synced_at' => now()->subDays(1)]);
+        $cartId = DB::table('carts')->insertGetId(['session_id' => 's1', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('cart_items')->insert(['cart_id' => $cartId, 'product_id' => $inCart->id, 'quantity' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->artisan('cj:sync-variants --limit=2')->assertSuccessful();
+        Queue::assertPushed(SyncCjStockChunkJob::class, fn ($job) => $job->pids === ['IN_CART', 'NEVER']);
     }
 }

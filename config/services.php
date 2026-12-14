@@ -103,6 +103,8 @@ return [
         'qps_delay_ms' => (int) env('CJ_QPS_DELAY_MS', 1100),
         // CJ stock sweep rate (calls/second). CJ allows 1/s per account on the base level; keep headroom for checkout.
         'stock_sync_qps' => (float) env('CJ_STOCK_SYNC_QPS', 0.8),
+        // CJ allows 50,000 API points a day (more with CJ spend); the stock sweep stops at this many left.
+        'points_reserve' => (int) env('CJ_POINTS_RESERVE', 15000),
         'webhook_secret' => env('CJ_WEBHOOK_SECRET'),
         'platform_token' => env('CJ_PLATFORM_TOKEN'),
         'alerts_email' => env('CJ_ALERTS_EMAIL'),

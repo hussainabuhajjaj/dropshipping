@@ -41,7 +41,13 @@ class SyncCjStockChunkJob implements ShouldQueue
         $counts = [];
         $last = 0.0;
 
-        foreach ($this->pids as $pid) {
+        foreach ($this->pids as $i => $pid) {
+            // Stop at the reserve: the rest stays stale and the next sweep picks it up when points refill.
+            if (CjStockSyncService::pointsBelowReserve()) {
+                $counts['deferred_for_points'] = count($this->pids) - $i;
+                break;
+            }
+
             foreach ([1, 2] as $attempt) {
                 usleep(max(0, (int) ($gapUs - (microtime(true) - $last) * 1_000_000)));
                 $last = microtime(true);
@@ -49,13 +55,16 @@ class SyncCjStockChunkJob implements ShouldQueue
                 try {
                     $status = $sync->sync($pid);
                 } catch (ApiException $e) {
-                    if ($attempt === 1 && CjStockSyncService::isRateLimited($e)) {
+                    if (CjStockSyncService::isOutOfPoints($e)) {
+                        $status = 'out_of_points'; // the service recorded a zero balance, so the next product stops the chunk
+                    } elseif ($attempt === 1 && CjStockSyncService::isRateLimited($e)) {
                         usleep(2_000_000); // another CJ caller took the slot; back off once
 
                         continue;
+                    } else {
+                        $status = 'error';
+                        Log::warning('CJ stock sync failed', ['cj_pid' => $pid, 'error' => $e->getMessage()]);
                     }
-                    $status = 'error';
-                    Log::warning('CJ stock sync failed', ['cj_pid' => $pid, 'error' => $e->getMessage()]);
                 } catch (Throwable $e) {
                     $status = 'error';
                     Log::error('CJ stock sync crashed', ['cj_pid' => $pid, 'error' => $e->getMessage()]);
