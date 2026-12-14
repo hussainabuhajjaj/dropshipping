@@ -22,8 +22,9 @@ class ShippingRateResource extends BaseResource
     protected static ?string $model = ShippingRate::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-truck';
-    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
-    protected static ?int $navigationSort = 26;
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Shipping rates';
+    protected static ?int $navigationSort = 7;
     protected static bool $shouldRegisterNavigation = true;
 
     public static function form(Schema $schema): Schema

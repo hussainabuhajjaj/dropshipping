@@ -15,8 +15,9 @@ use UnitEnum;
 class EnvironmentSettings extends BasePage
 {
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
-    protected static UnitEnum|string|null $navigationGroup = 'Administration';
-    protected static ?int $navigationSort = 97;
+    protected static UnitEnum|string|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Environment';
+    protected static ?int $navigationSort = 10;
     protected static bool $adminOnly = true;
 
     protected string $view = 'filament.pages.environment-settings';
@@ -109,8 +110,61 @@ class EnvironmentSettings extends BasePage
     private function buildGroups(): array
     {
         return [
+            'Exchange rates' => [
+                'description' => 'Used to show prices in each market currency. Product costs are stored in USD; 1688 prices (¥) are CNY. Empty fields use the built-in default shown.',
+                'fields' => [
+                    'FX_USD_XOF' => [
+                        'label' => 'USD to XOF (Côte d\'Ivoire)',
+                        'type' => 'number',
+                        'default' => '600',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'How many FCFA one US dollar buys.',
+                    ],
+                    'FX_XOF_USD' => [
+                        'label' => 'XOF to USD',
+                        'type' => 'number',
+                        'default' => '0.00167',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'Usually 1 divided by the USD to XOF rate.',
+                    ],
+                    'FX_AED_PER_USD' => [
+                        'label' => 'USD to AED (UAE)',
+                        'type' => 'number',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'How many dirhams one US dollar buys. The UAE store hides prices while this is empty.',
+                    ],
+                    'FX_USD_CNY' => [
+                        'label' => 'USD to CNY',
+                        'type' => 'number',
+                        'default' => '6.72',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'For supplier prices in yuan (1688).',
+                    ],
+                    'FX_CNY_USD' => [
+                        'label' => 'CNY to USD',
+                        'type' => 'number',
+                        'default' => '0.1488',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'Usually 1 divided by the USD to CNY rate.',
+                    ],
+                    'FX_CNY_XOF' => [
+                        'label' => 'CNY to XOF',
+                        'type' => 'number',
+                        'default' => '89.28',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'Yuan to FCFA.',
+                    ],
+                    'FX_XOF_CNY' => [
+                        'label' => 'XOF to CNY',
+                        'type' => 'number',
+                        'default' => '0.0112',
+                        'rules' => ['nullable', 'numeric', 'gt:0'],
+                        'help' => 'FCFA to yuan.',
+                    ],
+                ],
+            ],
             'Application' => [
-                'description' => 'Core app settings used across the storefront and admin.',
+                'description' => 'Core app settings used across the storefront and admin. Environment and debug mode can only be changed on the server.',
                 'fields' => [
                     'APP_NAME' => [
                         'label' => 'App name',
@@ -122,27 +176,8 @@ class EnvironmentSettings extends BasePage
                         'type' => 'url',
                         'rules' => ['nullable', 'url', 'max:200'],
                     ],
-                    'APP_ENV' => [
-                        'label' => 'Environment',
-                        'type' => 'select',
-                        'options' => [
-                            'local' => 'Local',
-                            'staging' => 'Staging',
-                            'production' => 'Production',
-                            'testing' => 'Testing',
-                        ],
-                        'rules' => ['nullable', 'in:local,staging,production,testing'],
-                    ],
-                    'APP_DEBUG' => [
-                        'label' => 'Debug mode',
-                        'type' => 'select',
-                        'options' => [
-                            'true' => 'True',
-                            'false' => 'False',
-                        ],
-                        'rules' => ['nullable', 'in:true,false'],
-                        'help' => 'Set false on production.',
-                    ],
+                    // APP_ENV and APP_DEBUG are deliberately not editable here: switching a live
+                    // store to debug mode from a browser would expose internals. Change them on the server.
                     'APP_TIMEZONE' => [
                         'label' => 'Timezone',
                         'type' => 'text',

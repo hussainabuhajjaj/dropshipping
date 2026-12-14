@@ -35,6 +35,7 @@
                                 <input
                                     wire:model.defer="values.{{ $key }}"
                                     type="{{ $type }}"
+                                    @if ($type === 'number') step="any" @endif
                                     class="fi-input block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                                 >
                             @endif

@@ -21,8 +21,9 @@ class NotificationTemplateResource extends BaseResource
     protected static ?string $model = NotificationTemplate::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell';
-    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
-    protected static ?int $navigationSort = 27;
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Notification templates';
+    protected static ?int $navigationSort = 8;
 
     public static function form(Schema $schema): Schema
     {

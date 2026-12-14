@@ -19,7 +19,9 @@ class StorefrontSettingResource extends BaseResource
     protected static ?string $model = StorefrontSetting::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-cog-6-tooth';
-    protected static string|\UnitEnum|null $navigationGroup = 'Storefront';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Storefront settings';
+    protected static ?int $navigationSort = 4;
     protected static bool $adminOnly = true;
 
     public static function form(Schema $schema): Schema
@@ -49,7 +51,8 @@ class StorefrontSettingResource extends BaseResource
                 ]),
             Section::make('Branding')
                 ->schema([
-                    Forms\Components\TextInput::make('brand_name')->maxLength(120),
+                    Forms\Components\TextInput::make('brand_name')->maxLength(120)
+                        ->helperText('Shown in the store header for this language. Leave empty to use Store settings → Site name.'),
                     Forms\Components\Textarea::make('footer_blurb')->rows(3)->maxLength(500),
                     Forms\Components\TextInput::make('delivery_notice')->maxLength(255),
                     Forms\Components\TextInput::make('copyright_text')->maxLength(255),

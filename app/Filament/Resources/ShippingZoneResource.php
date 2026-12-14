@@ -21,9 +21,10 @@ class ShippingZoneResource extends BaseResource
     protected static ?string $model = ShippingZone::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
-    protected static string|\UnitEnum|null $navigationGroup = 'Administration';
-    protected static ?int $navigationSort = 25;
-    protected static bool $shouldRegisterNavigation = false;
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Shipping zones';
+    protected static ?int $navigationSort = 6;
+    protected static bool $shouldRegisterNavigation = true;
 
     public static function form(Schema $schema): Schema
     {

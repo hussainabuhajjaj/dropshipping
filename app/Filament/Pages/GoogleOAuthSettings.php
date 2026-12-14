@@ -20,8 +20,9 @@ class GoogleOAuthSettings extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?string $navigationLabel = 'Google sign-in';
 
-    protected static ?int $navigationSort = 99;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.pages.google-oauth-settings';
 

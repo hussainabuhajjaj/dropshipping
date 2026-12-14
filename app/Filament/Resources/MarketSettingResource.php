@@ -24,7 +24,8 @@ class MarketSettingResource extends BaseResource
     protected static ?string $model = MarketSetting::class;
 
     protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-globe-europe-africa';
-    protected static string|\UnitEnum|null $navigationGroup = 'Market Management';
+    protected static string|\UnitEnum|null $navigationGroup = 'Settings';
+    protected static ?int $navigationSort = 3;
     protected static ?string $navigationLabel = 'Markets';
     protected static bool $adminOnly = true;
 
@@ -41,8 +42,9 @@ class MarketSettingResource extends BaseResource
                     default => (string) $record?->market,
                 })
                 ->columnSpanFull(),
-            Tabs::make('market')->columnSpanFull()->tabs([
-                Tabs\Tab::make('Localization')->schema([
+            // ?tab=<key> opens a tab directly; the Settings Hub links rely on these keys.
+            Tabs::make('market')->columnSpanFull()->persistTabInQueryString()->tabs([
+                Tabs\Tab::make('Localization')->key('localization')->schema([
                     Forms\Components\CheckboxList::make('supported_locales')
                         ->options(self::LOCALES)
                         ->helperText('Leave empty for CI to keep its existing French/English behaviour. A locale is only offered once its translation file exists.'),
@@ -51,7 +53,14 @@ class MarketSettingResource extends BaseResource
                         ->helperText('Must be one of the supported languages.')
                         ->in(fn (\Filament\Schemas\Components\Utilities\Get $get): array => $get('supported_locales') ?: array_keys(self::LOCALES)),
                 ])->columns(2),
-                Tabs\Tab::make('Contact & WhatsApp')->schema([
+                Tabs\Tab::make('Contact & WhatsApp')->key('contact')->schema([
+                    Forms\Components\Placeholder::make('contact_help')
+                        ->hiddenLabel()
+                        ->columnSpanFull()
+                        ->content(fn () => new \Illuminate\Support\HtmlString(
+                            'These contacts are shown to shoppers in this market. For Côte d\'Ivoire, an empty field falls back to '
+                            .'<a href="'.e(\App\Filament\Resources\SiteSettingResource::getUrl('index', ['tab' => 'store'])).'" style="text-decoration: underline">Store settings → Contact</a>.'
+                        )),
                     Forms\Components\TextInput::make('whatsapp_number')
                         ->label('WhatsApp number (international)')
                         ->placeholder('971501234567')
@@ -66,16 +75,15 @@ class MarketSettingResource extends BaseResource
                         ->keyLabel('Locale (ar, en, fr)')
                         ->valueLabel('Working hours text')
                         ->columnSpanFull(),
-                    Forms\Components\Repeater::make('social_links')
-                        ->schema([
-                            Forms\Components\TextInput::make('label')->required(),
-                            Forms\Components\TextInput::make('url')->url()->required(),
-                            Forms\Components\TextInput::make('icon')->placeholder('instagram'),
-                        ])
-                        ->columns(3)
-                        ->columnSpanFull(),
+                    // Social links were never shown from here; the footer reads Storefront settings.
+                    Forms\Components\Placeholder::make('social_help')
+                        ->label('Social links')
+                        ->columnSpanFull()
+                        ->content(fn () => new \Illuminate\Support\HtmlString(
+                            'Set in <a href="'.e(\App\Filament\Resources\StorefrontSettingResource::getUrl('index')).'" style="text-decoration: underline">Storefront settings → Social links</a>.'
+                        )),
                 ])->columns(2),
-                Tabs\Tab::make('SEO')->schema([
+                Tabs\Tab::make('SEO')->key('seo')->schema([
                     Forms\Components\TextInput::make('seo.en.title')->label('Title (English)'),
                     Forms\Components\Textarea::make('seo.en.description')->label('Description (English)')->rows(2),
                     Forms\Components\TextInput::make('seo.ar.title')->label('Title (Arabic)')->extraInputAttributes(['dir' => 'rtl']),
@@ -84,7 +92,7 @@ class MarketSettingResource extends BaseResource
                     Forms\Components\Textarea::make('seo.fr.description')->label('Description (French)')->rows(2),
                     Forms\Components\TextInput::make('seo.og_image')->label('Open Graph image URL')->url()->columnSpanFull(),
                 ])->columns(2),
-                Tabs\Tab::make('Legal pages')->schema(
+                Tabs\Tab::make('Legal pages')->key('legal')->schema(
                     collect(\App\Models\MarketSetting::LEGAL_PAGES)->map(
                         fn (string $label, string $page) => \Filament\Schemas\Components\Section::make($label)
                             ->collapsed()
@@ -98,7 +106,7 @@ class MarketSettingResource extends BaseResource
                             ->content('Shown on the website and app legal pages for this market. Leave a page empty to use the site-wide text from Site Settings. If the Arabic text is empty, English is shown.')
                     )->values()->all()
                 ),
-                Tabs\Tab::make('Storefront content')->schema([
+                Tabs\Tab::make('Storefront content')->key('content')->schema([
                     Forms\Components\Placeholder::make('content_help')
                         ->hiddenLabel()
                         ->content('Hero slides (Home Page Settings), header/footer navigation (Storefront Settings), banners, collections, campaigns and promotions each have a Market field. Pick this market there. Product availability is set on each product or with the "Set market availability" bulk action.'),
