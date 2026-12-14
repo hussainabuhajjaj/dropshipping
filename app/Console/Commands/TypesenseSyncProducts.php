@@ -30,7 +30,7 @@ class TypesenseSyncProducts extends Command
 
         Product::query()
             ->where('is_active', true)
-            ->with(['category', 'variants'])
+            ->with(['category', 'variants', 'translations'])
             ->chunk(500, function ($products) use ($service) {
                 foreach ($products as $product) {
                     $service->upsert($product);

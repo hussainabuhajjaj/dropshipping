@@ -9,6 +9,20 @@ use Illuminate\Support\Facades\Http;
 
 class TypesenseSearchService
 {
+    /** Translated names (French and Arabic shoppers search in their language) and the adult flag. */
+    private const ADDED_FIELDS = [
+        ['name' => 'name_fr', 'type' => 'string', 'optional' => true, 'locale' => 'fr'],
+        ['name' => 'name_ar', 'type' => 'string', 'optional' => true, 'locale' => 'ar'],
+        ['name' => 'is_adult', 'type' => 'bool', 'optional' => true, 'facet' => true],
+    ];
+
+    /** Words that mark a product, or a search, as adult-only (English and French). */
+    private const ADULT_TERMS = [
+        'vibrator', 'dildo', 'sex toy', 'sextoy', 'sex doll', 'masturbat', 'prostate massager', 'breast clip',
+        'nipple clamp', 'bdsm', 'erotic', 'butt plug', 'anal plug', 'penis', 'g-spot',
+        'vibromasseur', 'godemich', 'jouet sexuel', 'poupée sexuelle', 'érotique',
+    ];
+
     /**
      * Primary search entrypoint.
      */
@@ -17,8 +31,6 @@ class TypesenseSearchService
         $config = config('typesense');
         $node = $config['nearest_node'] ?? $config['nodes'][0];
 
-        $expandedQuery = $this->expandQueryWithSynonyms($query);
-
         $endpoint = sprintf('%s://%s:%s/collections/%s/documents/search',
             $node['protocol'],
             $node['host'],
@@ -26,50 +38,37 @@ class TypesenseSearchService
             $config['collection']
         );
 
-            $response = Http::withHeaders([
-                    'X-TYPESENSE-API-KEY' => $config['api_key'],
-                    'Content-Type' => 'application/json',
-                ])
-                ->timeout($config['connection_timeout_seconds'] ?? 2)
-                ->get($endpoint, [
-                    'q' => $expandedQuery,
-                    'query_by' => 'name,code,description,variants,tags,category_name,keywords',
-                    'query_by_weights' => '8,5,2,3,2,1,3',
-                    'filter_by' => 'is_active:=true',
-                    'per_page' => $perPage,
-                    'page' => $page,
-                    'highlight_fields' => 'name,description',
-                    'sort_by' => '_text_match(buckets:10):desc,popularity:desc,created_at:desc',
-                    'text_match_type' => 'max_weight',
-                    'num_typos' => 2,
-                    'drop_tokens_threshold' => 1,
-                    'prioritize_exact_match' => true,
-                    'prioritize_token_position' => true,
-                ]);
+        // Adult products appear only when the shopper names them; everyday searches never show them.
+        $params = [
+            'query_by' => 'name,name_fr,name_ar,code,variants,tags,keywords,category_name,description',
+            'query_by_weights' => '8,8,8,5,3,2,3,1,1',
+            'filter_by' => 'is_active:=true' . ($this->containsAdultTerm($query) ? '' : ' && is_adult:!=true'),
+            'per_page' => $perPage,
+            'page' => $page,
+            'highlight_fields' => 'name',
+            'num_typos' => 2,
+            'prioritize_exact_match' => true,
+            'prioritize_token_position' => true,
+            'text_match_type' => 'max_weight',
+        ];
 
-            // Retry with relaxed params if nothing found
-            if (($response->json('found') ?? 0) === 0) {
-                $response = Http::withHeaders([
-                        'X-TYPESENSE-API-KEY' => $config['api_key'],
-                        'Content-Type' => 'application/json',
-                    ])
-                    ->timeout($config['connection_timeout_seconds'] ?? 2)
-                    ->get($endpoint, [
-                        'q' => $expandedQuery,
-                        'query_by' => 'name,code,description,variants,tags,category_name,keywords',
-                        'query_by_weights' => '8,5,2,3,2,1,3',
-                        'filter_by' => 'is_active:=true',
-                        'per_page' => $perPage,
-                        'page' => $page,
-                        'highlight_fields' => 'name,description',
-                        'sort_by' => '_text_match:desc,created_at:desc',
-                        'text_match_type' => 'sum_score',
-                        'num_typos' => 2,
-                        'drop_tokens_threshold' => 2,
-                        'prioritize_exact_match' => false,
-                        'prioritize_token_position' => true,
-                    ]);
-            }
+        // Every word must match (typos allowed): dropping words turned "wireless earbuds" into any wireless product.
+        $response = $this->searchRequest($endpoint, $params + [
+            'q' => $query,
+            'sort_by' => '_text_match(buckets:10):desc,popularity:desc,created_at:desc',
+            'drop_tokens_threshold' => 0,
+        ]);
+
+        // Nothing found: try known synonyms, and let long queries drop their least important words.
+        $expandedQuery = $this->expandQueryWithSynonyms($query);
+        $wordCount = count(preg_split('/\s+/', trim($query)) ?: []);
+        if (($response->json('found') ?? 0) === 0 && ($expandedQuery !== $query || $wordCount >= 3)) {
+            $response = $this->searchRequest($endpoint, $params + [
+                'q' => $expandedQuery,
+                'sort_by' => '_text_match:desc,created_at:desc',
+                'drop_tokens_threshold' => 1,
+            ]);
+        }
 
         if ($response->failed()) {
             throw new \RuntimeException('Typesense search failed: ' . $response->body());
@@ -107,6 +106,30 @@ class TypesenseSearchService
         );
     }
 
+    private function searchRequest(string $endpoint, array $params): \Illuminate\Http\Client\Response
+    {
+        $config = config('typesense');
+
+        return Http::withHeaders([
+                'X-TYPESENSE-API-KEY' => $config['api_key'],
+                'Content-Type' => 'application/json',
+            ])
+            ->timeout($config['connection_timeout_seconds'] ?? 2)
+            ->get($endpoint, $params);
+    }
+
+    public function containsAdultTerm(string $text): bool
+    {
+        $text = mb_strtolower($text);
+        foreach (self::ADULT_TERMS as $term) {
+            if (str_contains($text, $term)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function upsert(Product $product): void
     {
         $this->ensureCollection();
@@ -114,6 +137,9 @@ class TypesenseSearchService
         $doc = [
             'id' => (string) $product->id,
             'name' => (string) $product->name,
+            'name_fr' => (string) ($product->translationForLocale('fr')?->name ?? ''),
+            'name_ar' => (string) ($product->translationForLocale('ar')?->name ?? ''),
+            'is_adult' => $this->containsAdultTerm($product->name . ' ' . optional($product->category)->name),
             'code' => (string) ($product->code ?? ''),
             'description' => (string) ($product->description ?? ''),
             'category_name' => (string) (optional($product->category)->name ?? ''),
@@ -170,6 +196,12 @@ class TypesenseSearchService
         if (! $force) {
             $exists = $client->get('/collections/' . $collection);
             if ($exists->ok()) {
+                // Collections created before these fields existed get them added in place.
+                $have = collect($exists->json('fields', []))->pluck('name');
+                $missing = array_values(array_filter(self::ADDED_FIELDS, fn ($field) => ! $have->contains($field['name'])));
+                if ($missing !== []) {
+                    $client->patch('/collections/' . $collection, ['fields' => $missing])->throw();
+                }
                 $ensured = true;
                 return;
             }
@@ -179,6 +211,7 @@ class TypesenseSearchService
             'name' => $collection,
             'fields' => [
                 ['name' => 'name', 'type' => 'string', 'infix' => true],
+                ...self::ADDED_FIELDS,
                 ['name' => 'code', 'type' => 'string', 'infix' => true, 'optional' => true],
                 ['name' => 'description', 'type' => 'string', 'infix' => true, 'optional' => true],
                 ['name' => 'variants', 'type' => 'string[]', 'infix' => true, 'optional' => true],
