@@ -44,6 +44,7 @@ class TranslateProductsChunkJob implements ShouldQueue
         $startTime = microtime(true);
         $successCount = 0;
         $failureCount = 0;
+        $outOfCredit = false;
 
         foreach ($this->productIds as $id) {
             try {
@@ -88,6 +89,11 @@ class TranslateProductsChunkJob implements ShouldQueue
                     $product->update(['translation_status' => 'failed']);
                 }
 
+                if ($e instanceof \App\Services\AI\TranslationOutOfCreditException) {
+                    $outOfCredit = true; // the rest would fail the same way; the next run retries them
+                    break;
+                }
+
                 // Check if this is a transient failure for this specific product
                 if ($this->isTransientFailure($e)) {
                     Log::warning('Chunk translation: Product failed transiently', [
@@ -118,8 +124,8 @@ class TranslateProductsChunkJob implements ShouldQueue
             'locales' => $this->locales,
         ]);
 
-        // Only fail the job if all products failed
-        if ($failureCount === count($this->productIds)) {
+        // Only fail the job if all products failed (running out of credit is not a job failure)
+        if (! $outOfCredit && $failureCount === count($this->productIds)) {
             throw new \RuntimeException('All products in chunk failed translation');
         }
     }

@@ -241,6 +241,9 @@ class ProductTranslationService
                     }
                 }
             } catch (\Throwable $e) {
+                if ($e instanceof TranslationOutOfCreditException) {
+                    throw $e; // never save the English text as the translation
+                }
                 Log::warning('Batch translation failed, falling back to individual calls', [
                     'product_id' => $product->id,
                     'batch_index' => $batchIndex,
@@ -253,6 +256,9 @@ class ProductTranslationService
                     try {
                         $translated = $this->translateWithCache($sourceText, $sourceLocale, $locale, $product->id);
                     } catch (\Throwable $individualError) {
+                        if ($individualError instanceof TranslationOutOfCreditException) {
+                            throw $individualError; // never save the English text as the translation
+                        }
                         Log::error('Individual translation failed', [
                             'product_id' => $product->id,
                             'text' => substr($sourceText, 0, 50),
@@ -569,6 +575,9 @@ class ProductTranslationService
                 $variantsProcessed++;
 
             } catch (\Throwable $e) {
+                if ($e instanceof TranslationOutOfCreditException) {
+                    throw $e; // never save the English text as the translation
+                }
                 Log::error('Translation failed for product variant title', [
                     'product_id' => $product->id,
                     'variant_id' => $variant->id ?? null,

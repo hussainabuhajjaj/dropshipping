@@ -6,12 +6,17 @@ namespace App\Services\AI;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Arr;
 use RuntimeException;
 
 class DeepSeekClient implements TranslationProvider
 {
+    /** Set for 30 minutes after DeepSeek answers 402, so callers stop sending requests that cannot succeed. */
+    public const OUT_OF_CREDIT_KEY = 'deepseek:out_of_credit';
+
     private string $baseUrl;
     private string $model;
     private string $apiKey;
@@ -79,6 +84,10 @@ class DeepSeekClient implements TranslationProvider
             throw new RuntimeException('DeepSeek API key is not configured.');
         }
 
+        if (Cache::has(self::OUT_OF_CREDIT_KEY)) {
+            throw new TranslationOutOfCreditException('DeepSeek is out of credit; translations are paused. Top up the DeepSeek account.');
+        }
+
         // Simple rate limiting using Laravel RateLimiter
         $key = 'deepseek:chat';
         if (class_exists(\Illuminate\Support\Facades\RateLimiter::class)) {
@@ -112,11 +121,20 @@ class DeepSeekClient implements TranslationProvider
                 ]);
         } catch (ConnectionException $exception) {
             throw new RuntimeException('DeepSeek request failed: ' . $exception->getMessage(), 0, $exception);
+        } catch (RequestException $exception) {
+            // retry() rethrows the raw exception; keep that for every status except an empty balance.
+            if ($exception->response?->status() === 402) {
+                throw $this->outOfCredit($exception);
+            }
+            throw $exception;
         }
 
         try {
             $response->throw();
         } catch (RequestException $exception) {
+            if ($exception->response?->status() === 402) {
+                throw $this->outOfCredit($exception);
+            }
             throw new RuntimeException($this->formatRequestException($exception), 0, $exception);
         }
 
@@ -133,6 +151,15 @@ class DeepSeekClient implements TranslationProvider
         }
 
         return trim($content);
+    }
+
+    private function outOfCredit(RequestException $exception): TranslationOutOfCreditException
+    {
+        if (Cache::add(self::OUT_OF_CREDIT_KEY, true, now()->addMinutes(30))) {
+            Log::warning('DeepSeek is out of credit; pausing translations for 30 minutes.');
+        }
+
+        return new TranslationOutOfCreditException($this->formatRequestException($exception), 402, $exception);
     }
 
     private function formatRequestException(RequestException $exception): string

@@ -67,6 +67,10 @@ class TranslateProductJob implements ShouldQueue
             
         } catch (\Throwable $e) {
             $product->update(['translation_status' => 'failed']);
+
+            if ($e instanceof \App\Services\AI\TranslationOutOfCreditException) {
+                return; // retrying cannot help; tonight's products:translate run picks it up again
+            }
             
             // Check if this is a transient failure
             if ($this->isTransientFailure($e)) {
