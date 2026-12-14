@@ -536,3 +536,11 @@ Schedule::command('campaigns:announce-winners')
     ->hourly()
     ->withoutOverlapping(30)
     ->runInBackground();
+
+// Keep Horizon running: starts it within a minute of a crash, reboot or deploy (the deploy hook runs
+// horizon:terminate). flock makes this a no-op while Horizon is up.
+Schedule::exec('flock -n /tmp/horizon.lock '.escapeshellarg(PHP_BINARY).' artisan horizon')
+    ->name('horizon-keepalive')
+    ->everyMinute()
+    ->environments('production')
+    ->runInBackground();
