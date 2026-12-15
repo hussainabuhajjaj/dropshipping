@@ -132,8 +132,6 @@ use App\Http\Controllers\Api\Mobile\V1\PaymentDebugController;
 use App\Http\Controllers\Api\Mobile\V1\LegalController as MobileLegalController;
 use App\Http\Controllers\Api\Mobile\V1\StoryController as MobileStoryController;
 use App\Http\Controllers\Api\Mobile\V1\VisitAnalyticsController as MobileVisitAnalyticsController;
-use App\Http\Controllers\Webhooks\KorapayWebhookController;
-use App\Http\Middleware\VerifyKorapayWebhookSignature;
 use App\Http\Middleware\IdempotencyMiddleware;
 
 Route::prefix('auth')->group(function () {
@@ -364,9 +362,7 @@ Route::get('onboarding', [MobileOnboardingController::class, 'index']);
     });
 });
 
-Route::post('webhooks/korapay', KorapayWebhookController::class)
-    ->middleware(['throttle:30,1', VerifyKorapayWebhookSignature::class, IdempotencyMiddleware::class])
-    ->name('webhooks.korapay');
+// Korapay webhook removed (2026-12-15): Simbazu no longer uses Korapay; Paystack (CI) and Stripe (UAE) take payments.
 
 Route::get('webhooks/meta', [\App\Http\Controllers\Webhooks\MetaWebhookController::class, 'verify'])
     ->middleware('throttle:30,1')
