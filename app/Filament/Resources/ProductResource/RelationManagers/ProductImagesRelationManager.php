@@ -11,6 +11,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Forms;
+use Illuminate\Support\Facades\Storage;
 
 class ProductImagesRelationManager extends RelationManager
 {
@@ -19,9 +20,11 @@ class ProductImagesRelationManager extends RelationManager
     private function formSchema(): array
     {
         return [
-            Forms\Components\FileUpload::make('url')
+            Forms\Components\FileUpload::make('upload')
                 ->label('Upload Image')
                 ->image()
+                ->disk('public')
+                ->requiredWithout('url')
                 ->directory('products')
                 ->maxSize(5120)
                 ->imageEditor()
@@ -46,6 +49,18 @@ class ProductImagesRelationManager extends RelationManager
         ];
     }
 
+    /** The storefront prints `url` as is, so an uploaded file is saved as a full link. */
+    private function useUploadedImage(array $data): array
+    {
+        if (filled($data['upload'] ?? null)) {
+            $data['url'] = Storage::disk('public')->url($data['upload']);
+        }
+
+        unset($data['upload']);
+
+        return $data;
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -56,11 +71,13 @@ class ProductImagesRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()
-                    ->schema($this->formSchema()),
+                    ->schema($this->formSchema())
+                    ->mutateDataUsing($this->useUploadedImage(...)),
             ])
             ->recordActions([
                 EditAction::make()
-                    ->schema($this->formSchema()),
+                    ->schema($this->formSchema())
+                    ->mutateDataUsing($this->useUploadedImage(...)),
                 DeleteAction::make(),
             ])
             ->toolbarActions([]);
