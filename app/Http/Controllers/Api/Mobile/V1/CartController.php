@@ -204,7 +204,12 @@ class CartController extends ApiController
 
     private function resolveCart(Request $request): Cart
     {
-        $cart = $this->cartIdentityService->resolveCart($request, $request->user(), true);
+        $customer = $request->user();
+        if ($customer) {
+            // Items added before the app recognised the login still sit in a guest cart.
+            $this->cartIdentityService->mergeGuestCartIntoCustomer($request, $customer);
+        }
+        $cart = $this->cartIdentityService->resolveCart($request, $customer, true);
 
         return ($cart ?? Cart::createCart())->loadMissing(['items.product.images', 'items.variant']);
     }

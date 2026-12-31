@@ -270,4 +270,35 @@ class MobileUaeStripeCheckoutTest extends TestCase
         $this->assertStringContainsString('1,836.25', $minimum['message']);
         $this->assertStringNotContainsString('$', $minimum['message']);
     }
+
+    public function test_app_login_keeps_the_guest_cart_and_shows_the_account_cart(): void
+    {
+        $customer = Customer::factory()->create(['password' => bcrypt('Secret123!')]);
+        $this->uaeCart($customer);
+        // Turn the ready-made cart into a guest cart with a coupon, next to another visitor's cart.
+        Cart::query()->where('user_id', $customer->id)->update([
+            'user_id' => null, 'visitor_id' => 'gst_mine', 'applied_coupon_code' => 'AHLAN10',
+        ]);
+        $stranger = Cart::query()->create(['visitor_id' => 'gst_other']);
+
+        $token = $this->withHeader('X-Guest-Token', 'gst_mine')
+            ->postJson('/api/mobile/v1/auth/login?country=AE', ['email' => $customer->email, 'password' => 'Secret123!'])
+            ->assertOk()->json('data.token');
+
+        // A real token, not Sanctum::actingAs, which would hide a route that ignores the login.
+        $this->app['auth']->forgetGuards();
+        $this->app['auth']->shouldUse('web');
+        $this->withHeader('X-Guest-Token', 'gst_mine')->withToken($token)
+            ->getJson('/api/mobile/v1/cart?country=AE')
+            ->assertOk()->assertJsonCount(1, 'data.lines');
+
+        $this->assertSame('AHLAN10', Cart::query()->where('user_id', $customer->id)->sole()->applied_coupon_code);
+        $this->assertNull(Cart::query()->where('visitor_id', 'gst_mine')->first());
+
+        // Without a guest token, signing in must not pick up someone else's cart.
+        $this->flushHeaders();
+        $other = Customer::factory()->create(['password' => bcrypt('Secret123!')]);
+        $this->postJson('/api/mobile/v1/auth/login?country=AE', ['email' => $other->email, 'password' => 'Secret123!'])->assertOk();
+        $this->assertModelExists($stranger);
+    }
 }

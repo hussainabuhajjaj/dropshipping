@@ -222,7 +222,7 @@ Route::prefix('mobile/auth')->group(function () {
     Route::post('reset-password', [MobileAuthController::class, 'resetPassword']);
 });
 
-Route::prefix('mobile/v1')->group(function () {
+Route::prefix('mobile/v1')->middleware(\App\Http\Middleware\RecogniseMobileCustomer::class)->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('register', [MobileAuthController::class, 'register']);
         Route::post('login', [MobileAuthController::class, 'login']);

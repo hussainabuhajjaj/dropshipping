@@ -38,21 +38,7 @@ class CartIdentityService implements CartManagerContract
             $visitorId = $this->ensureVisitorId($request);
         }
 
-        $cart = Cart::query()
-            ->whereNull('user_id')
-            ->where(function ($query) use ($sessionId, $visitorId) {
-                if ($visitorId !== null) {
-                    $query->where('visitor_id', $visitorId);
-                }
-
-                if ($sessionId !== null) {
-                    $method = $visitorId !== null ? 'orWhere' : 'where';
-                    $query->{$method}('session_id', $sessionId);
-                }
-            })
-            ->orderByDesc('updated_at')
-            ->with('items')
-            ->first();
+        $cart = $this->findGuestCart($sessionId, $visitorId);
 
         if ($cart) {
             if ($create && $visitorId !== null && $cart->visitor_id !== $visitorId) {
@@ -79,21 +65,7 @@ class CartIdentityService implements CartManagerContract
         $sessionId = $legacySessionId ?: $currentSessionId;
 
         return DB::transaction(function () use ($customer, $sessionId, $visitorId) {
-            $guestCart = Cart::query()
-                ->whereNull('user_id')
-                ->where(function ($query) use ($sessionId, $visitorId) {
-                    if ($visitorId !== null) {
-                        $query->where('visitor_id', $visitorId);
-                    }
-
-                    if ($sessionId !== null) {
-                        $method = $visitorId !== null ? 'orWhere' : 'where';
-                        $query->{$method}('session_id', $sessionId);
-                    }
-                })
-                ->with('items')
-                ->orderByDesc('updated_at')
-                ->first();
+            $guestCart = $this->findGuestCart($sessionId, $visitorId);
 
             $userCart = Cart::query()->firstOrCreate(
                 ['user_id' => $customer->id],
@@ -124,6 +96,10 @@ class CartIdentityService implements CartManagerContract
                 ]);
 
                 $guestItem->delete();
+            }
+
+            if (! $userCart->applied_coupon_code && $guestCart->applied_coupon_code) {
+                $userCart->update($guestCart->only(['applied_coupon_code', 'applied_coupon_data']));
             }
 
             $guestCart->delete();
@@ -189,6 +165,30 @@ class CartIdentityService implements CartManagerContract
         $visitorId = $this->resolveVisitorId($request);
 
         return [$sessionId, $visitorId];
+    }
+
+    private function findGuestCart(?string $sessionId, ?string $visitorId): ?Cart
+    {
+        // Without an identifier the query would match any visitor's cart.
+        if ($sessionId === null && $visitorId === null) {
+            return null;
+        }
+
+        return Cart::query()
+            ->whereNull('user_id')
+            ->where(function ($query) use ($sessionId, $visitorId) {
+                if ($visitorId !== null) {
+                    $query->where('visitor_id', $visitorId);
+                }
+
+                if ($sessionId !== null) {
+                    $method = $visitorId !== null ? 'orWhere' : 'where';
+                    $query->{$method}('session_id', $sessionId);
+                }
+            })
+            ->orderByDesc('updated_at')
+            ->with('items')
+            ->first();
     }
 
     private function mergedQuantity(CartItem $existingItem, CartItem $guestItem): int
