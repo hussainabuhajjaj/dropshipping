@@ -42,7 +42,9 @@
         </div>
       </button>
 
+      <!-- UAE: WhatsApp is for support only, not orders. -->
       <button
+        v-if="$page.props.market?.id !== 'uae'"
         type="button"
         class="inline-flex min-h-[2.75rem] items-center justify-center rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-4 text-sm font-bold text-[#128C49] transition hover:bg-[#25D366]/15"
         :disabled="whatsAppBusy"

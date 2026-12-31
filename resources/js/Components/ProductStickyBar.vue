@@ -25,6 +25,7 @@
 
         <div class="flex shrink-0 gap-1.5">
           <button
+            v-if="$page.props.market?.id !== 'uae'"
             type="button"
             class="flex min-h-11 items-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-bold text-white shadow-[0_4px_16px_rgba(37,211,102,0.3)] transition hover:bg-[#20BD5E] active:scale-95"
             @click="$emit('whatsapp')"

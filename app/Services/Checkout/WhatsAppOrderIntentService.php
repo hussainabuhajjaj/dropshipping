@@ -40,6 +40,14 @@ class WhatsAppOrderIntentService
 
     public function create(Request $request, array $payload): WhatsAppOrderIntent
     {
+        // In the UAE, WhatsApp is for support only.
+        if (in_array(StorefrontMarket::UAE, [
+            StorefrontMarket::marketForCountry($payload['country'] ?? null),
+            app(MarketPriceContext::class)->market() ?? StorefrontMarket::currentMarket($request),
+        ], true)) {
+            throw new RuntimeException('Please place your order on the website. WhatsApp is for support only.');
+        }
+
         $mode = (string) ($payload['mode'] ?? 'product');
 
         return match ($mode) {

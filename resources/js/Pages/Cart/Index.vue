@@ -213,6 +213,7 @@
                         </div>
                     </div>
                     <button
+                        v-if="$page.props.market?.id !== 'uae'"
                         :disabled="creatingIntent || !lines.length || !checkout_available"
                         class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#25D366]/30 bg-[#25D366]/10 px-5 text-sm font-bold text-[#128C49] transition hover:bg-[#25D366]/15"
                         :class="{ 'cursor-not-allowed opacity-60': creatingIntent || !lines.length || !checkout_available }"

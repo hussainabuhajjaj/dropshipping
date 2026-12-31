@@ -80,6 +80,20 @@ class WhatsAppOrderIntentTest extends TestCase
         $response->assertCreated();
     }
 
+    public function test_uae_customers_cannot_order_through_whatsapp(): void
+    {
+        config(['markets.uae_enabled' => true]);
+
+        foreach ([['AE', []], ['CI', ['country' => 'AE']]] as [$session, $extra]) {
+            $this->withSession([StorefrontMarket::SESSION_KEY => $session])
+                ->postJson('/api/whatsapp-intents', ['mode' => 'product', 'product_id' => 1] + $extra)
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Please place your order on the website. WhatsApp is for support only.');
+        }
+
+        $this->assertDatabaseCount('whatsapp_order_intents', 0);
+    }
+
     public function test_admin_can_convert_whatsapp_intent_into_order(): void
     {
         $category = Category::factory()->create();
