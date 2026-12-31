@@ -35,7 +35,7 @@
           >
             <option :value="null" disabled>{{ t('Choose an option') }}</option>
             <option v-for="variant in row.options" :key="variant.id" :value="variant.id" :disabled="isOut(variant)">
-              {{ optionLabel(variant) }}{{ isOut(variant) ? ` (${t('Out of stock')})` : '' }}
+              {{ optionLabel(row.item, variant) }}{{ isOut(variant) ? ` (${t('Out of stock')})` : '' }}
             </option>
           </select>
           <button
@@ -82,7 +82,7 @@ const busy = ref(false)
 const sizePattern = /^(x{0,4}s|m|x{0,6}l|\d+xl|\d{2}(\s*to\s*\d{2})?|\d{2,3}(x[\d.]+)?\s*cm)$/i
 const optionParts = (variant) => Object.values(variant?.options ?? {}).flatMap((value) => String(value).split('-')).map((part) => part.trim())
 const colourOf = (variant) => optionParts(variant).filter((part) => !sizePattern.test(part)).join(' ')
-const optionLabel = (variant) => optionParts(variant).join(' / ') || variant.title
+const optionLabel = (item, variant) => optionParts(variant).map((part) => item.option_labels?.[part] ?? part).join(' / ') || variant.title
 const isOut = (variant) => variant?.stock_on_hand != null && variant.stock_on_hand <= 0
 const suggested = (item) => item.variants.find((variant) => variant.id === item.set_variant_id) ?? item.variants[0] ?? null
 

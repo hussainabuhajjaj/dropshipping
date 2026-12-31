@@ -57,9 +57,22 @@ class TypesenseLanguagesAndMatchingTest extends TestCase
         app(TypesenseSearchService::class)->upsert($product->fresh());
 
         Http::assertSent(fn (Request $r) => $r->method() === 'PATCH'
-            && collect($r['fields'])->pluck('name')->all() === ['name_fr', 'name_ar', 'is_adult']);
+            && collect($r['fields'])->pluck('name')->all() === ['name_fr', 'name_ar', 'is_adult', 'description_ar', 'keywords_ar', 'available_ci', 'available_uae']);
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'action=upsert')
             && $r['name_fr'] === 'Vibromasseur sans fil' && $r['name_ar'] === 'جهاز لاسلكي' && $r['is_adult'] === true);
+    }
+
+    public function test_uae_shoppers_only_search_products_sold_in_the_uae(): void
+    {
+        $this->fakeTypesense(0);
+        $this->app->instance('request', $request = \Illuminate\Http\Request::create('/search'));
+        $service = app(TypesenseSearchService::class);
+
+        foreach (['uae' => 'available_uae:=true', 'ci' => 'available_ci:!=false'] as $market => $filter) {
+            $request->attributes->set(\App\Http\Middleware\ResolveStorefrontMarket::REQUEST_ATTRIBUTE, ['market' => $market]);
+            $service->search('فستان', 5, 1);
+            $this->assertStringEndsWith($filter, $this->searches()->last()['filter_by']);
+        }
     }
 
     public function test_every_word_must_match_and_adult_products_are_hidden(): void

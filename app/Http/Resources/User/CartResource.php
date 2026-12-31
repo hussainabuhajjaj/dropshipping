@@ -3,6 +3,7 @@
 namespace App\Http\Resources\User;
 
 use App\Support\ResolvesStorefrontVariantLabels;
+use App\Support\VariantLabel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,7 +24,7 @@ class CartResource extends JsonResource
         $variant = $this->variant;
         $attributes = is_array($product?->attributes ?? null) ? $product->attributes : [];
         $variantTitle = $variant
-            ? $this->resolveVariantDisplayTitle($variant, $variant->title, $product?->name)
+            ? VariantLabel::display($this->resolveVariantDisplayTitle($variant, $variant->title, $product?->name))
             : null;
         $marketPrice = $this->resource->marketPriceResult();
 
@@ -36,7 +37,7 @@ class CartResource extends JsonResource
             'stock_on_hand' => $this['stock_on_hand'],
             'category_id' => $product?->category_id,
             'slug' => $product?->slug,
-            'name' => $product?->name,
+            'name' => $product?->translationForLocale(app()->getLocale())?->name ?: $product?->name,
             'variant' => $variantTitle ?: $variant?->sku,
             'price' => $marketPrice['price'],
             'price_unavailable' => $marketPrice['price'] === null,

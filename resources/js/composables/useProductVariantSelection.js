@@ -139,7 +139,7 @@ export function useProductVariantSelection(product, selectedVariantId) {
 
         const group = groups.get(key)
         if (!group.values.has(value)) {
-          group.values.set(value, { value, label: value, image: variant.variant_image || null })
+          group.values.set(value, { value, label: product.value?.option_labels?.[value] ?? value, image: variant.variant_image || null })
         } else if (!group.values.get(value).image && variant.variant_image) {
           group.values.get(value).image = variant.variant_image
         }

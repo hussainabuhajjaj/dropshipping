@@ -11,6 +11,7 @@ use App\Services\Pricing\ProductCompareAtService as CompareAtService;
 use App\Services\Storefront\HomeBuilderService;
 use App\Support\ResolvesStorefrontVariantLabels;
 use App\Support\StorefrontSpecs;
+use App\Support\VariantLabel;
 use Illuminate\Http\Request;
 
 class ProductResource extends JsonResource
@@ -41,7 +42,7 @@ class ProductResource extends JsonResource
             $translations = is_array($metadata['translations'] ?? null) ? $metadata['translations'] : [];
             $localizedTitle = $translations[$locale]['title'] ?? null;
             $fullTitle = $localizedTitle ?: $variant->title;
-            $displayTitle = $this->resolveVariantDisplayTitle($variant, $fullTitle, $product->name);
+            $displayTitle = VariantLabel::display($this->resolveVariantDisplayTitle($variant, $fullTitle, $product->name));
             $variantImage = $homeBuilder->normalizeImage($this->resolveStorefrontVariantImage($variant));
             $price = $isCi && $variant->price !== null ? (float) $variant->price : null;
             // Market-aware override (Phase 1 — UAE): CI keeps stored values.

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Support\SearchText;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -456,15 +457,12 @@ SQL;
             $this->code,
             $this->category?->name,
             // Translated names/descriptions and curated keywords so every locale and synonym is searchable.
-            $this->exists ? $this->translations()->get(['name', 'description'])->flatMap(fn ($t) => [$t->name, $t->description])->implode(' ') : null,
+            $this->exists ? $this->translations()->get(['name', 'description'])->flatMap(fn ($t) => [$t->name, strip_tags(str_replace('<', ' <', (string) $t->description))])->implode(' ') : null,
             implode(' ', (array) ($this->seo_metadata['keywords'] ?? [])),
+            implode(' ', (array) ($this->seo_metadata['keywords_ar'] ?? [])),
         ]);
 
-        $text = Str::ascii(implode(' ', $parts)); // portable: iconv TRANSLIT turns é into 'e on non-glibc
-        $text = preg_replace('/[^a-zA-Z0-9\s]/', ' ', $text);
-        $text = preg_replace('/\s+/', ' ', $text);
-
-        return mb_strtolower(trim((string) $text));
+        return SearchText::normalize(implode(' ', $parts));
     }
 
     /**

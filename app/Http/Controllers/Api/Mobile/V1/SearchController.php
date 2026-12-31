@@ -12,6 +12,7 @@ use App\Models\SearchLog;
 use App\Services\Pricing\MarketPriceContext;
 use App\Services\Search\TypesenseSearchService;
 use App\Services\Storefront\MarketPricedListService;
+use App\Support\SearchText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -333,10 +334,8 @@ class SearchController extends ApiController
             ->filter(fn (string $term) => mb_strlen($term) >= 2)
             ->unique()
             ->map(function (string $term) {
-                // Normalize accented characters for FULLTEXT matching
-                $normalized = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $term);
-
-                return $normalized ?: $term;
+                // Same folding as the indexed searchable_text
+                return SearchText::normalize($term, keepOperators: true);
             })
             ->map(function (string $term) {
                 // Handle exact phrases with quotes

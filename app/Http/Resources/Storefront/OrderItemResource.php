@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Storefront;
 
 use App\Support\ResolvesStorefrontVariantLabels;
+use App\Support\VariantLabel;
 use Illuminate\Http\Request;
 
 class OrderItemResource extends JsonResource
@@ -47,8 +48,8 @@ class OrderItemResource extends JsonResource
 
         return [
             'id' => $this->resource->id,
-            'name' => $snapshot['name'] ?? $product?->name ?? 'Item',
-            'variant' => $variantLabel,
+            'name' => $product?->translationForLocale(app()->getLocale())?->name ?? $snapshot['name'] ?? $product?->name ?? 'Item',
+            'variant' => is_string($variantLabel) ? VariantLabel::display($variantLabel) : $variantLabel,
             'quantity' => (int) $this->resource->quantity,
             'price' => (float) $this->resource->unit_price,
             'currency' => (string) ($this->resource->currency ?? $this->resource->order?->currency ?? 'USD'),

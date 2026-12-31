@@ -11,6 +11,8 @@ use App\Services\Pricing\ProductCompareAtService as CompareAtService;
 use App\Services\Storefront\HomeBuilderService;
 use App\Support\ResolvesStorefrontVariantLabels;
 use App\Support\StorefrontSpecs;
+use App\Support\VariantLabel;
+use Illuminate\Support\Str;
 
 trait TransformsProducts
 {
@@ -56,7 +58,7 @@ trait TransformsProducts
             $translations = is_array($metadata['translations'] ?? null) ? $metadata['translations'] : [];
             $localizedTitle = $translations[$locale]['title'] ?? null;
             $fullTitle = $localizedTitle ?: $variant->title;
-            $displayTitle = $this->resolveVariantDisplayTitle($variant, $fullTitle, $product->name);
+            $displayTitle = VariantLabel::display($this->resolveVariantDisplayTitle($variant, $fullTitle, $product->name));
             $variantImage = $homeBuilder->normalizeImage($this->resolveStorefrontVariantImage($variant));
             // Market-aware override: CI keeps the stored value untouched. UAE
             // replaces it with the computed price and never falls back to the
@@ -135,6 +137,8 @@ trait TransformsProducts
             'rating' => round($rating, 1),
             'rating_count' => $ratingCount,
             'variants' => $variantPayload,
+            // Raw option text => Arabic label. The options themselves stay raw: the picker matches on them.
+            'option_labels' => $locale === 'ar' ? VariantLabel::map(array_column($variantPayload, 'options')) : [],
             'default_variant_id' => $defaultVariant['id'] ?? null,
             'primary_variant_title' => $defaultVariant['title'] ?? null,
             'price' => $price,
@@ -159,6 +163,11 @@ trait TransformsProducts
             $data['specs'] = StorefrontSpecs::fromAttributes(is_array($product->attributes) ? $product->attributes : []);
             $data['meta_title'] = $product->meta_title;
             $data['meta_description'] = $product->meta_description;
+            if ($locale === 'ar' && $translation?->name) {
+                // The stored meta texts are English.
+                $data['meta_title'] = $translation->name . ' | SIMBAZU';
+                $data['meta_description'] = Str::limit(Str::squish(strip_tags(str_replace('<', ' <', (string) $translation->description))), 155);
+            }
         }
 
         return $this->presentForCurrentMarket($data);

@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\SearchLog;
 use App\Services\Search\TypesenseSearchService;
+use App\Support\SearchText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -370,8 +371,7 @@ class SearchController extends Controller
             ->filter(fn (string $term) => mb_strlen($term) >= 2)
             ->unique()
             ->map(function (string $term) {
-                $normalized = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $term);
-                return $normalized ?: $term;
+                return SearchText::normalize($term, keepOperators: true);
             })
             ->map(function (string $term) {
                 // Handle exact phrases with quotes

@@ -3,10 +3,10 @@
     <div v-for="group in optionGroups" :key="group.key" class="space-y-2.5">
       <div class="flex items-center justify-between">
         <label class="text-xs font-bold uppercase tracking-wide text-slate-500">
-          {{ group.label }}
+          {{ t(group.label) }}
         </label>
         <span v-if="selectedOptions[group.key]" class="text-sm font-semibold text-slate-900">
-          {{ selectedOptions[group.key] }}
+          {{ product.option_labels?.[selectedOptions[group.key]] ?? selectedOptions[group.key] }}
         </span>
       </div>
 
@@ -17,17 +17,18 @@
           type="button"
           class="relative h-9 w-9 rounded-full border-2 transition"
           :class="choiceClasses(choice)"
-          :style="{ backgroundColor: colorToHex(choice.label) }"
+          :style="{ backgroundColor: colorToHex(choice.value) }"
           :title="choice.label"
+          :aria-label="choice.label"
           :disabled="choice.disabled"
           @click="select(group.key, choice.value)"
         >
           <span
-            v-if="choice.label.toLowerCase().trim() === 'white' || colorToHex(choice.label) === '#FFFFFF'"
+            v-if="colorToHex(choice.value) === '#FFFFFF'"
             class="absolute inset-0 rounded-full border border-slate-200"
           />
           <span v-if="choice.selected" class="absolute inset-0 flex items-center justify-center">
-            <svg class="h-3.5 w-3.5" :class="isLightColor(choice.label) ? 'text-slate-900' : 'text-white'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+            <svg class="h-3.5 w-3.5" :class="isLightColor(choice.value) ? 'text-slate-900' : 'text-white'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
               <path d="M5 13l4 4L19 7"/>
             </svg>
           </span>

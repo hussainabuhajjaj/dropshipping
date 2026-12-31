@@ -3,6 +3,8 @@
 namespace App\Services\Search;
 
 use App\Models\Product;
+use App\Support\SearchText;
+use App\Support\StorefrontMarket;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,10 @@ class TypesenseSearchService
         ['name' => 'name_fr', 'type' => 'string', 'optional' => true, 'locale' => 'fr'],
         ['name' => 'name_ar', 'type' => 'string', 'optional' => true, 'locale' => 'ar'],
         ['name' => 'is_adult', 'type' => 'bool', 'optional' => true, 'facet' => true],
+        ['name' => 'description_ar', 'type' => 'string', 'optional' => true, 'locale' => 'ar'],
+        ['name' => 'keywords_ar', 'type' => 'string[]', 'optional' => true, 'locale' => 'ar'],
+        ['name' => 'available_ci', 'type' => 'bool', 'optional' => true, 'facet' => true],
+        ['name' => 'available_uae', 'type' => 'bool', 'optional' => true, 'facet' => true],
     ];
 
     /** Words in a product or category name, or a search, that mark it adult-only (English and French). */
@@ -116,9 +122,9 @@ class TypesenseSearchService
 
         // Adult products appear only when the shopper names them; everyday searches never show them.
         $params = [
-            'query_by' => 'name,name_fr,name_ar,code,variants,tags,keywords,category_name,description',
-            'query_by_weights' => '8,8,8,5,3,2,3,1,1',
-            'filter_by' => 'is_active:=true' . ($this->containsAdultTerm($query) ? '' : ' && is_adult:!=true'),
+            'query_by' => 'name,name_fr,name_ar,code,variants,tags,keywords,keywords_ar,category_name,description,description_ar',
+            'query_by_weights' => '8,8,8,5,3,2,3,3,1,1,1',
+            'filter_by' => 'is_active:=true' . ($this->containsAdultTerm($query) ? '' : ' && is_adult:!=true') . $this->marketFilter(),
             'per_page' => $perPage,
             'page' => $page,
             'highlight_fields' => 'name',
@@ -153,6 +159,16 @@ class TypesenseSearchService
         return $response;
     }
 
+    /** Only products sold in the shopper's country; otherwise the other country's products fill the result page. */
+    private function marketFilter(): string
+    {
+        return match (StorefrontMarket::contextMarket()) {
+            StorefrontMarket::UAE => ' && available_uae:=true',
+            StorefrontMarket::CI => ' && available_ci:!=false', // entries indexed before this field count as available
+            default => '',
+        };
+    }
+
     private function searchRequest(string $endpoint, array $params): \Illuminate\Http\Client\Response
     {
         $config = config('typesense');
@@ -182,12 +198,19 @@ class TypesenseSearchService
         $this->ensureCollection();
 
         $signals = $this->salesSignals((int) $product->id);
+        $arabic = $product->translationForLocale('ar');
+        $arabicKeywords = array_values(array_filter((array) ($product->seo_metadata['keywords_ar'] ?? []), 'is_string'));
 
         $doc = [
             'id' => (string) $product->id,
             'name' => (string) $product->name,
             'name_fr' => (string) ($product->translationForLocale('fr')?->name ?? ''),
-            'name_ar' => (string) ($product->translationForLocale('ar')?->name ?? ''),
+            'name_ar' => (string) ($arabic?->name ?? ''),
+            'description_ar' => strip_tags(str_replace('<', ' <', (string) ($arabic?->description ?? ''))),
+            // Plus the spellings shoppers type: احمر for أحمر, شنطه for شنطة.
+            'keywords_ar' => $arabic ? [...$arabicKeywords, SearchText::normalize($arabic->name . ' ' . implode(' ', $arabicKeywords))] : [],
+            'available_ci' => (bool) ($product->available_ci ?? true),
+            'available_uae' => (bool) ($product->available_uae ?? false),
             'is_adult' => $this->containsAdultTerm($product->name . ' ' . optional($product->category)->name),
             'code' => (string) ($product->code ?? ''),
             'description' => (string) ($product->description ?? ''),
