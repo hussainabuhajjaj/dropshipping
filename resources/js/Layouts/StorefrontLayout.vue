@@ -1692,7 +1692,8 @@ onBeforeUnmount(() => {
 
 .mobile-app-tab {
     display: inline-flex;
-    min-width: 4.2rem;
+    flex: 1 1 0;
+    min-width: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;

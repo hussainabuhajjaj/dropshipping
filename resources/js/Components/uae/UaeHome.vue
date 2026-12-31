@@ -61,7 +61,7 @@
             </TransitionGroup>
           </div>
 
-          <div v-if="slides.length > 1" class="absolute end-3 top-3 flex items-center gap-2 sm:bottom-3 sm:top-auto">
+          <div v-if="slides.length > 1" class="absolute bottom-3 end-3 flex items-center gap-2">
             <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#0F172A] shadow" :aria-label="t('Previous slide')" @click="go(-1)">
               <svg class="h-4 w-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
             </button>

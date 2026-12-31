@@ -13,7 +13,7 @@
         </button>
 
         <Link href="/" class="flex min-h-11 shrink-0 items-center" :aria-label="t('Simbazu home')">
-          <img v-if="logoSrc" :src="logoSrc" alt="" class="h-10 w-auto rounded-lg bg-white px-1.5 py-0.5 sm:h-11" translate="no">
+          <img v-if="logoSrc" :src="logoSrc" alt="" class="h-10 w-auto rounded-lg bg-[#0F172A] px-1.5 py-0.5 sm:h-11" translate="no">
           <span v-else class="text-xl font-black tracking-tight sm:text-2xl" translate="no">SIMBAZU</span>
         </Link>
 
