@@ -47,7 +47,7 @@
                     @error="markFailed(src)"
                   >
                 </span>
-                <span class="absolute inset-0 bg-gradient-to-e from-black/70 via-black/25 to-transparent" aria-hidden="true" />
+                <span class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
                 <span class="relative flex h-full max-w-[560px] flex-col justify-end gap-2 p-5 text-white sm:justify-center sm:gap-3 sm:p-10" :class="!usable(slide.image) && heroCollage.length ? 'lg:max-w-[54%]' : ''">
                   <span v-if="slide.badge" class="w-fit rounded-md bg-[#FFC93C] px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-[#0F172A]">{{ slide.badge }}</span>
                   <span class="text-2xl font-black leading-[1.05] tracking-tight [text-wrap:balance] sm:text-4xl lg:text-5xl">{{ slide.title }}</span>
