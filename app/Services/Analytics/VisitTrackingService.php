@@ -101,7 +101,7 @@ class VisitTrackingService
         $this->recordVisit([
             'channel' => 'app',
             'visitor_key' => $visitorKey,
-            'session_id' => $request->session()?->getId(),
+            'session_id' => $request->hasSession() ? $request->session()->getId() : null,
             'locale' => app()->getLocale(),
             'platform' => trim((string) ($payload['platform'] ?? 'mobile')) ?: 'mobile',
             'source_type' => 'app',

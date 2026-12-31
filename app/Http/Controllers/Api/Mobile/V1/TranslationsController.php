@@ -29,13 +29,11 @@ class TranslationsController extends ApiController
         $locale = $requested && in_array($requested, $supported, true) ? $requested : app()->getLocale();
         $fallback = (string) config('app.fallback_locale', 'en');
 
-        $fallbackMessages = $this->loadTranslations($fallback);
-        $localeMessages = $locale === $fallback ? [] : $this->loadTranslations($locale);
-
         return $this->success([
             'locale' => $locale,
             'fallback' => $fallback,
-            'translations' => array_merge($fallbackMessages, $localeMessages),
+            // The app shows its own English text for a missing key, never French.
+            'translations' => $this->loadTranslations($locale),
         ]);
     }
 

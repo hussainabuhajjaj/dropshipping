@@ -196,6 +196,24 @@ class MobileUaeStripeCheckoutTest extends TestCase
             ->assertJsonPath('data.translations.Cart', $arabic);
     }
 
+    public function test_english_app_text_never_falls_back_to_french(): void
+    {
+        config(['app.fallback_locale' => 'fr']);
+        $french = json_decode((string) file_get_contents(resource_path('lang/fr.json')), true);
+
+        $english = $this->getJson('/api/mobile/v1/translations?locale=en&country=AE')
+            ->assertOk()->assertJsonPath('data.locale', 'en')->json('data.translations');
+        $this->assertNotSame('Search', $french['Search']);
+        $this->assertNotContains($french['Search'], $english);
+    }
+
+    public function test_app_page_visits_are_recorded_without_a_session(): void
+    {
+        $this->postJson('/api/mobile/v1/analytics/visit?country=AE', ['visitor_key' => 'visitor-app-test', 'screen' => 'home'])
+            ->assertOk()
+            ->assertJsonPath('data.tracked', true);
+    }
+
     public function test_mobile_language_preferences_follow_the_market_and_keep_uae_apart_from_ci(): void
     {
         // CI first: App::setLocale() also rewrites config('app.locale') for later requests in this test.
