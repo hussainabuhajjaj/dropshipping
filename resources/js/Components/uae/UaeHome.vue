@@ -291,7 +291,7 @@ const slides = computed(() => {
       href: banner.primary?.href || banner.href || '/products',
       cta: banner.primary?.label || t('Shop now'),
     }))
-  const source = fromBanners.length ? fromBanners : props.heroSlides.map((slide, index) => ({
+  const source = [...fromBanners, ...props.heroSlides.map((slide, index) => ({
     key: slide.key || `slide-${index}`,
     badge: slide.badge || '',
     title: slide.title || '',
@@ -299,7 +299,7 @@ const slides = computed(() => {
     image: imageOf(slide.image),
     href: slide.primary?.href || '/products',
     cta: slide.primary?.label || t('Shop now'),
-  }))
+  }))]
   return source.filter((slide) => slide.title || slide.image).slice(0, 6)
 })
 
