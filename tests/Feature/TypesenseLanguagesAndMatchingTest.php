@@ -68,8 +68,10 @@ class TypesenseLanguagesAndMatchingTest extends TestCase
         $this->app->instance('request', $request = \Illuminate\Http\Request::create('/search'));
         $service = app(TypesenseSearchService::class);
 
-        foreach (['uae' => 'available_uae:=true', 'ci' => 'available_ci:!=false'] as $market => $filter) {
-            $request->attributes->set(\App\Http\Middleware\ResolveStorefrontMarket::REQUEST_ATTRIBUTE, ['market' => $market]);
+        foreach (['AE' => 'available_uae:=true', 'CI' => 'available_ci:!=false'] as $country => $filter) {
+            $request->attributes->set(\App\Http\Middleware\ResolveStorefrontMarket::REQUEST_ATTRIBUTE, [
+                'country' => $country, 'market' => \App\Support\StorefrontMarket::marketForCountry($country),
+            ]);
             $service->search('فستان', 5, 1);
             $this->assertStringEndsWith($filter, $this->searches()->last()['filter_by']);
         }
