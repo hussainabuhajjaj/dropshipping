@@ -12,14 +12,14 @@
           :href="item.href"
           class="breadcrumbs-link"
         >
-          {{ item.label }}
+          {{ t(item.label) }}
         </Link>
         <span
           v-else
           class="breadcrumbs-current"
           :aria-current="index === items.length - 1 ? 'page' : undefined"
         >
-          {{ item.label }}
+          {{ t(item.label) }}
         </span>
       </li>
     </ol>
@@ -29,6 +29,9 @@
 <script setup>
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
+import { useTranslations } from '@/i18n'
+
+const { t } = useTranslations()
 
 const props = defineProps({
   items: { type: Array, default: () => [] },

@@ -13,15 +13,18 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Customer;
 use App\Models\GiftCard;
+use App\Models\MarketSetting;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Checkout\CheckoutQuoteException;
 use App\Services\Checkout\CheckoutQuoteService;
 use App\Services\Checkout\OrderMoneySnapshot;
+use App\Support\StorefrontMarket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Tests\TestCase;
 
@@ -802,5 +805,26 @@ class CheckoutAuthoritativeQuoteTest extends TestCase
         $this->assertSame(17010.0, $quote->grandTotal);
         $this->assertSame('XOF', $quote->discountSnapshot['currency']);
         $this->assertSame(1890.0, (float) $quote->discountSnapshot['discount_total']);
+    }
+
+    public function test_uae_cart_shows_the_delivery_fee_checkout_charges(): void
+    {
+        config(['currency.rates.USD_AED' => 3.6725]);
+        MarketSetting::query()->updateOrCreate(['market' => 'uae'], ['shipping_flat_fee' => 2.7229, 'free_shipping_threshold' => 40.57]);
+        [$customer] = $this->returningCustomer();
+        [$product, $variant] = $this->productWithVariant(1);
+        $product->update(['uae_price' => 74.5]);
+        $item = $this->cartFor($customer, $product, $variant, 1, 1)->items->first();
+        $this->fakeCjFreight([['logisticName' => 'CJE', 'price' => 12.34]], 2);
+        $this->actingAs($customer, 'customer');
+
+        foreach ([1 => 10, 2 => 0] as $quantity => $fee) {
+            $item->update(['quantity' => $quantity]);
+            $this->app->forgetScopedInstances();
+            $this->withSession([StorefrontMarket::SESSION_KEY => 'AE'])->get('/cart')->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('shipping', $fee)
+                    ->where('free_shipping_threshold', 148.99));
+        }
     }
 }

@@ -137,6 +137,14 @@ class CartController extends Controller
             ?? ($missingUaeShippingOption ? 'Shipping is unavailable for this destination.' : null);
         $shipping = $shippingUnavailable ? null : (float) ($shippingQuote['total'] ?? 0);
         $subtotal = $cart->subTotal();
+        // Show the delivery fee checkout will charge, not the courier's cost. CI keeps its existing cart estimate.
+        $uaeSettings = $market === \App\Support\StorefrontMarket::UAE
+            ? app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings($market)
+            : null;
+        if ($uaeSettings !== null && $shipping !== null) {
+            $shipping = applyShippingRules($shipping, (float) $subtotal, (float) $finalDiscount, $uaeSettings);
+        }
+        $freeShippingFrom = $uaeSettings !== null ? (float) $uaeSettings->free_shipping_threshold : 50.0;
         $estimatedTotal = $shippingUnavailable
             ? null
             : max(0, round($subtotal - $finalDiscount + $shipping, 2));
@@ -195,7 +203,7 @@ class CartController extends Controller
             'appliedPromotions' => $appliedPromotions,
             'cartPromotions' => $cartPromotions,
             'minimum_cart_requirement' => $minimumRequirement,
-            'free_shipping_threshold' => $market !== null ? $money->tryConvertFromUsd(50.0, $market) : null,
+            'free_shipping_threshold' => $market !== null && $freeShippingFrom > 0 ? $money->tryConvertFromUsd($freeShippingFrom, $market) : null,
             'price_unavailable' => false,
             'price_unavailable_reason' => null,
             'shipping_unavailable' => $shippingUnavailable,

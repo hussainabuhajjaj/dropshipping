@@ -110,10 +110,10 @@
                         </p>
 
                         <!--             Applied Promotions (not just coupon) -->
-                        <div v-if="displayPromotions && displayPromotions.length" class="applied-promotions">
+                        <div v-if="appliedPromotions.length" class="applied-promotions">
                             <div class="text-xs font-semibold text-green-700 mb-1">{{ t('Promotions applied:') }}</div>
                             <ul class="space-y-1">
-                                <li v-for="promo in displayPromotions" :key="promo.id" class="text-xs text-slate-700">
+                                <li v-for="promo in appliedPromotions" :key="promo.id" class="text-xs text-slate-700">
                                     <span class="font-semibold">{{ promo.name }}</span>
                                     <span class="ms-1">({{
                                             promo.type === 'flash_sale' ? t('Flash Sale') : promo.type === 'bundle' ? t('Matching set') : t('Auto Discount')

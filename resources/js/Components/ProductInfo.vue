@@ -76,7 +76,7 @@
         <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9L12 3z"/>
         </svg>
-        {{ t('Ships in :days days', { days: product.lead_time_days ?? '7-21' }) }}
+        {{ usesMarketCopy && deliveryWindow ? t('Delivery in :window', { window: deliveryWindow }) : t('Ships in :days days', { days: product.lead_time_days ?? '7-21' }) }}
       </span>
     </div>
 
@@ -88,6 +88,9 @@ import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 import ProductPromotionBadge from '@/Components/ProductPromotionBadge.vue'
+import { useMarketDelivery } from '@/composables/useMarketDelivery'
+
+const { usesMarketCopy, deliveryWindow } = useMarketDelivery()
 
 const props = defineProps({
   product: { type: Object, required: true },
