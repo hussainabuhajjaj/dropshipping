@@ -221,6 +221,26 @@ class CheckoutAuthoritativeQuoteTest extends TestCase
         $this->assertSame('AED', $quote->fxSnapshot->quoteCurrency);
     }
 
+    public function test_uae_quote_takes_the_cheapest_service_within_the_promised_window(): void
+    {
+        [$customer] = $this->returningCustomer();
+        [$product, $variant] = $this->productWithVariant(1);
+        $cart = $this->cartFor($customer, $product, $variant, 1, 1);
+        $this->fakeCjFreight([
+            ['logisticName' => 'Slow', 'price' => 12.28, 'estimatedDays' => ['label' => '12-50']],
+            ['logisticName' => 'Fast', 'price' => 16.19, 'estimatedDays' => ['min' => 7, 'max' => 11]],
+            ['logisticName' => 'In window', 'price' => 12.56, 'estimatedDays' => ['label' => '8-15']],
+        ], 2);
+        $service = fn (): string => app(CheckoutQuoteService::class)
+            ->quote($cart->fresh(), ['country' => 'AE', 'city' => 'Dubai'])->shippingLines[0]['name'];
+
+        config(['markets.markets.uae.delivery.delivery_window' => '8 to 15 days']);
+        $this->assertSame('In window', $service());
+
+        config(['markets.markets.uae.delivery.delivery_window' => '1 to 2 days']);
+        $this->assertSame('Slow', $service());
+    }
+
     public function test_uae_shipping_failure_never_falls_back_to_zero(): void
     {
         config(['currency.rates.USD_AED' => 3.6725]);

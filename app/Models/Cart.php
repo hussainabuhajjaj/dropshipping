@@ -237,8 +237,15 @@ class Cart extends Model
             return ['line' => null, 'unavailable' => true, 'reason' => 'CJ shipping quote failed.'];
         }
 
-        // Select the cheapest option, mirroring existing application behavior.
-        $company = collect($options)->sortBy('price')->first();
+        // Cheapest service that keeps the delivery window we promise; cheapest overall if none does.
+        $lastNumber = fn ($text): int => (int) (preg_match('/(\d+)\D*$/', (string) $text, $match) ? $match[1] : 0);
+        $promisedDays = $lastNumber(config('markets.markets.uae.delivery.delivery_window'));
+        $options = collect($options)->sortBy('price');
+        $company = $options->first(function (array $option) use ($lastNumber, $promisedDays): bool {
+            $days = $lastNumber($option['estimatedDays']['max'] ?? $option['estimatedDays']['label'] ?? null);
+
+            return $days > 0 && $days <= $promisedDays;
+        }) ?? $options->first();
 
         if (! $company) {
             return ['line' => null, 'unavailable' => true, 'reason' => 'CJ returned no shipping options for one or more cart items.'];
