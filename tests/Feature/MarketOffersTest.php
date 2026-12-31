@@ -21,10 +21,10 @@ class MarketOffersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function shopFrom(string $country): void
+    private function shopFrom(string $country, string $path = '/cart'): void
     {
         $this->app->forgetScopedInstances();
-        $this->app->instance('request', $request = Request::create('/cart'));
+        $this->app->instance('request', $request = Request::create($path));
         $request->attributes->set(ResolveStorefrontMarket::REQUEST_ATTRIBUTE, [
             'country' => $country, 'market' => StorefrontMarket::marketForCountry($country),
         ]);
@@ -40,6 +40,12 @@ class MarketOffersTest extends TestCase
 
         $this->shopFrom('AE');
         $this->assertSame([false, true, true], array_map($works, ['OLDCI', 'ONLYUAE', 'BOTH']));
+
+        // Paying is the step that charges the money, so it must follow the same rule.
+        $this->shopFrom('AE', '/paystack/initialize');
+        $this->assertSame([false, true, true], array_map($works, ['OLDCI', 'ONLYUAE', 'BOTH']));
+        $this->shopFrom('AE', '/paystack/callback');
+        $this->assertNull(StorefrontMarket::contextMarket());
 
         $this->shopFrom('CI');
         $this->assertSame([true, false, true], array_map($works, ['OLDCI', 'ONLYUAE', 'BOTH']));

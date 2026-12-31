@@ -150,8 +150,9 @@ final class StorefrontMarket
         }
 
         // Historical views and payment callbacks must still load products an
-        // order was placed with, whatever market the visitor browses now.
-        if ($request->is(
+        // order was placed with, whatever market the visitor browses now. Starting
+        // a payment is not one of them: it prices the cart, codes and offers.
+        if (! $request->is('paystack/initialize') && $request->is(
             'orders', 'orders/*', '*/orders', '*/orders/*',
             'account', 'account/*', '*/account/*',
             'returns', 'returns/*', '*/returns', '*/returns/*',
