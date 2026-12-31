@@ -7,10 +7,14 @@ namespace App\Services;
 use App\Domain\Orders\Models\OrderItem;
 use App\Domain\Products\Models\Product;
 use App\Models\Customer;
+use App\Models\Promotion;
+use App\Services\Promotions\Concerns\BuildsActivePromotionQuery;
 use Illuminate\Support\Collection;
 
 class ProductRecommendationService
 {
+    use BuildsActivePromotionQuery;
+
     public function relatedProducts(Product $product, int $limit = 4): Collection
     {
         $query = Product::query()
@@ -36,6 +40,41 @@ class ProductRecommendationService
         }
 
         return $products->take($limit);
+    }
+
+    /**
+     * The active matching set this product belongs to, or null when any of its items is not on sale here.
+     *
+     * @return array{promotion: Promotion, products: Collection, variant_ids: Collection}|null
+     */
+    public function matchingSet(Product $product): ?array
+    {
+        $promotion = $this->activePromotionsQuery()
+            ->where('type', Promotion::TYPE_BUNDLE)
+            ->where('value_type', 'percentage')
+            ->whereHas('targets', fn ($query) => $query->where('target_type', 'product')->where('target_id', $product->id))
+            ->with('targets')
+            ->orderByDesc('priority')
+            ->first();
+
+        if (! $promotion) {
+            return null;
+        }
+
+        $variantIds = $promotion->targets->where('target_type', 'product')->pluck('product_variant_id', 'target_id');
+        $products = Product::query()
+            ->whereKey($variantIds->keys())
+            ->where('is_active', true)
+            ->with(['images', 'variants', 'category', 'translations'])
+            ->get()
+            ->sortBy(fn (Product $item) => $variantIds->keys()->search($item->id))
+            ->values();
+
+        if ($products->count() < 2 || $products->count() !== $variantIds->count()) {
+            return null;
+        }
+
+        return ['promotion' => $promotion, 'products' => $products, 'variant_ids' => $variantIds];
     }
 
     public function frequentlyBoughtTogether(Product $product, int $limit = 3): Collection

@@ -80,7 +80,7 @@ class ExpressCheckoutController extends Controller
         $discount = $discounts['amount'];
         $coupon = $discounts['coupon'] ?? null;
 
-        $settings = SiteSetting::query()->first();
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
         $taxTotal = $this->calculateTax(max(0, $subtotal - $discount), $settings);
         $taxIncluded = (bool) ($settings?->tax_included ?? false);
         
@@ -183,7 +183,7 @@ class ExpressCheckoutController extends Controller
                     $cart[0]['currency'] ?? 'USD'
                 );
                 
-                $settings = SiteSetting::query()->first();
+                $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
                 $shippingTotal = (float) ($shippingQuote['shipping_total'] ?? 0);
                 $taxTotal = $this->calculateTax(max(0, $subtotal - $discount), $settings);
                 $taxIncluded = (bool) ($settings?->tax_included ?? false);

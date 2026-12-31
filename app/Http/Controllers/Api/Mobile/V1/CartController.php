@@ -284,8 +284,8 @@ class CartController extends ApiController
                 : null;
             $line['price_unavailable'] = $priceResult['price'] === null;
             $line['price_unavailable_reason'] = $priceResult['reason'];
-            if ($market !== null && $priceResult['price'] !== null && $item->variant?->compare_at_price !== null) {
-                $line['compare_at_price'] = $money->tryConvertFromUsd((float) $item->variant->compare_at_price, $market);
+            if ($market !== null && $priceResult['price'] !== null && $line['compare_at_price'] !== null) {
+                $line['compare_at_price'] = $money->tryConvertFromUsd($line['compare_at_price'], $market);
             } else {
                 $line['compare_at_price'] = null;
             }

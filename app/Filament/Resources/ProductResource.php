@@ -141,6 +141,7 @@ class ProductResource extends BaseResource
                 ->schema([
                     Toggle::make('available_ci')->label("Côte d'Ivoire (XOF)")->default(true),
                     Toggle::make('available_uae')->label('United Arab Emirates (AED)')->default(false),
+                    TextInput::make('uae_price')->label('UAE price (AED)')->helperText('Options can have their own UAE price, which wins over this one.')->numeric()->minValue(0)->nullable(),
                 ])->columns(2),
             Section::make('SEO')
                 ->schema([

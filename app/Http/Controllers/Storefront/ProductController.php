@@ -350,6 +350,8 @@ class ProductController extends Controller
             ->frequentlyBoughtTogether($product, 3)
             ->map(fn (Product $bundleProduct) => $this->transformProduct($bundleProduct));
 
+        $matchingSet = $recommendationService->matchingSet($product);
+
         $customer = Auth::guard('customer')->user();
         $reviewableItems = [];
 
@@ -422,6 +424,14 @@ class ProductController extends Controller
             'reviewHighlights' => $reviewHighlights,
             'relatedProducts' => $related,
             'bundleProducts' => $bundleProducts,
+            'matchingSet' => $matchingSet ? [
+                'name' => $matchingSet['promotion']->localizedValue('name', $locale) ?? $matchingSet['promotion']->name,
+                'discount_percent' => $matchingSet['promotion']->value,
+                'items' => $matchingSet['products']->map(fn (Product $item) => [
+                    ...$this->transformProduct($item),
+                    'set_variant_id' => $matchingSet['variant_ids'][$item->id],
+                ])->all(),
+            ] : null,
             'personalizedProducts' => $personalized,
             'reviewableItems' => $reviewableItems,
         ]);

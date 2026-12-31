@@ -14,6 +14,7 @@ use App\Infrastructure\Fulfillment\Clients\CJDropshippingClient;
 use App\Models\LocalWareHouse;
 use App\Services\Api\ApiException;
 use App\Services\Api\ApiResponse;
+use App\Support\StorefrontMarket;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
@@ -86,28 +87,23 @@ class CJDropshippingFulfillmentStrategy implements FulfillmentStrategy
             ? $this->getCountryFromWarehouse($product->cj_warehouse_id)
             : ($providerSettings['from_country'] ?? 'CN');
 
-        $warehouse = $this->ensureDefaultWarehouse();
-        $shippingPhone = $warehouse->phone ?? $warehouse->shipping_company_name ?? null;
-        $recipientName = $warehouse->shipping_company_name ?? $warehouse->name ?? 'Simbazu Warehouse';
-
         $shippingRecord = $order->orderShippings
             ->where('fulfillment_provider_id', $data->provider?->id)
             ->first();
 
-        $shippingMethod = $shippingRecord?->name ?? $order->shipping_method ?? 'PostNL';
+        if ($order->isUaeOrder()) {
+            // UAE parcels go straight from CJ to the customer, with the CJ service they paid for.
+            $destination = $this->uaeCustomerDestination($order);
+            $shippingMethod = $shippingRecord?->name
+                ?: throw new FulfillmentException("UAE order {$order->number} has no CJ delivery service saved.");
+        } else {
+            $destination = $this->warehouseDestination();
+            $shippingMethod = $shippingRecord?->name ?? $order->shipping_method ?? 'PostNL';
+        }
 
         $payload = [
             'orderNumber' => $order->number,
-            'shippingZip' => $warehouse->postal_code,
-            'shippingCountry' => $warehouse->country,
-            'shippingCountryCode' => $warehouse->country,
-            'shippingProvince' => $warehouse->state,
-            'shippingCity' => $warehouse->city,
-            'shippingCounty' => null,
-            'shippingPhone' => $shippingPhone,
-            'shippingCustomerName' => $recipientName,
-            'shippingAddress' => $warehouse->line1,
-            'shippingAddress2' => $warehouse->line2,
+            ...$destination,
             'taxId' => null,
             'remark' => $order->delivery_notes ?? null,
             'email' => $order->email,
@@ -219,6 +215,59 @@ class CJDropshippingFulfillmentStrategy implements FulfillmentStrategy
             trackingUrl: $trackingUrl,
             rawResponse: $body ?? []
         );
+    }
+
+    /** @return array<string, ?string> */
+    private function warehouseDestination(): array
+    {
+        $warehouse = $this->ensureDefaultWarehouse();
+
+        return [
+            'shippingZip' => $warehouse->postal_code,
+            'shippingCountry' => $warehouse->country,
+            'shippingCountryCode' => $warehouse->country,
+            'shippingProvince' => $warehouse->state,
+            'shippingCity' => $warehouse->city,
+            'shippingCounty' => null,
+            'shippingPhone' => $warehouse->phone ?? $warehouse->shipping_company_name ?? null,
+            'shippingCustomerName' => $warehouse->shipping_company_name ?? $warehouse->name ?? 'Simbazu Warehouse',
+            'shippingAddress' => $warehouse->line1,
+            'shippingAddress2' => $warehouse->line2,
+        ];
+    }
+
+    /**
+     * Fails instead of falling back to the warehouse: a paid UAE parcel must never go to Guangzhou.
+     *
+     * @return array<string, ?string>
+     */
+    private function uaeCustomerDestination(Order $order): array
+    {
+        $address = $order->shippingAddress;
+
+        if (! StorefrontMarket::isUaeCountry($address?->country)) {
+            throw new FulfillmentException("UAE order {$order->number} has no UAE delivery address.");
+        }
+
+        foreach (['name', 'phone', 'line1', 'city'] as $field) {
+            if (blank($address->{$field})) {
+                throw new FulfillmentException("UAE order {$order->number} is missing the customer's {$field}.");
+            }
+        }
+
+        return [
+            // The UAE has no postal codes, but CJ expects a value.
+            'shippingZip' => $address->postal_code ?: '00000',
+            'shippingCountry' => 'United Arab Emirates',
+            'shippingCountryCode' => 'AE',
+            'shippingProvince' => $address->state ?: $address->city,
+            'shippingCity' => $address->city,
+            'shippingCounty' => null,
+            'shippingPhone' => $address->phone,
+            'shippingCustomerName' => $address->name,
+            'shippingAddress' => $address->line1,
+            'shippingAddress2' => $address->line2,
+        ];
     }
 
     private function ensureDefaultWarehouse(): LocalWareHouse

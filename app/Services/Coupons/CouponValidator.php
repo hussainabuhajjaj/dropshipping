@@ -113,7 +113,7 @@ class CouponValidator
                 $productId = $line->product_id ?? null;
                 $categoryId = $line->product?->category_id ?? null;
                 $price = method_exists($line, 'getSinglePrice') ? $line->getSinglePrice() : ($line->price ?? null);
-                $compareAt = $line->variant?->compare_at_price ?? null;
+                $compareAt = app(\App\Services\Pricing\MarketPriceContext::class)->compareAtPrice($line->variant?->compare_at_price);
                 $isOnSale = $compareAt !== null && $price !== null && (float) $compareAt > (float) $price;
             }
 

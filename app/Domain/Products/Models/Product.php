@@ -79,6 +79,7 @@ class Product extends Model
         'searchable_text',
         'available_ci',
         'available_uae',
+        'uae_price',
     ];
 
     protected $casts = [
@@ -454,9 +455,12 @@ SQL;
             $this->meta_description,
             $this->code,
             $this->category?->name,
+            // Translated names/descriptions and curated keywords so every locale and synonym is searchable.
+            $this->exists ? $this->translations()->get(['name', 'description'])->flatMap(fn ($t) => [$t->name, $t->description])->implode(' ') : null,
+            implode(' ', (array) ($this->seo_metadata['keywords'] ?? [])),
         ]);
 
-        $text = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', implode(' ', $parts));
+        $text = Str::ascii(implode(' ', $parts)); // portable: iconv TRANSLIT turns é into 'e on non-glibc
         $text = preg_replace('/[^a-zA-Z0-9\s]/', ' ', $text);
         $text = preg_replace('/\s+/', ' ', $text);
 

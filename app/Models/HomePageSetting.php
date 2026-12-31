@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\StorefrontMarket;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
@@ -41,8 +42,11 @@ class HomePageSetting extends Model
      */
     public static function clearHomePageCache(): void
     {
-        foreach (['fr', 'en', ''] as $locale) {
-            Cache::forget('home:page:' . $locale);
+        // Same key as HomeController::index().
+        foreach (StorefrontMarket::all() as $market) {
+            foreach (['fr', 'en', 'ar', ''] as $locale) {
+                Cache::forget("home:page:{$locale}:{$market}");
+            }
         }
     }
 

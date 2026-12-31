@@ -534,7 +534,7 @@ class Cart extends Model
 
         if ($unavailableLine !== null) {
             $market = $marketContext->market();
-            $settings = SiteSetting::query()->first();
+            $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
 
             return $this->unavailableSummary(
                 $market,
@@ -553,7 +553,7 @@ class Cart extends Model
         if ($shippingQuote['unavailable']) {
             return $this->unavailableSummary(
                 $marketContext->market(),
-                SiteSetting::query()->first(),
+                app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market()),
                 false,
                 null,
                 true,
@@ -567,7 +567,7 @@ class Cart extends Model
         $discount = @$discounts['amount']??0;
         $promotionDiscounts = @$discounts['promotion_discounts'] ?? [];
 
-        $settings = SiteSetting::query()->first();
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
 
         $shippingTotal = applyShippingRules($shipping, $subtotal, $discount, $settings, (bool) ($discounts['free_shipping'] ?? false));
         $taxTotal = calculateTaxFromSettings(max(0, $subtotal - $discount), $settings);

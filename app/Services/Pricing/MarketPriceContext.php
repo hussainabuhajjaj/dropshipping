@@ -67,6 +67,15 @@ final class MarketPriceContext
         return $this->market() === StorefrontMarket::UAE;
     }
 
+    /**
+     * Stored compare-at ("was") prices are built from CI prices, so the UAE shows none
+     * rather than a discount that never existed there.
+     */
+    public function compareAtPrice(mixed $stored): ?float
+    {
+        return is_numeric($stored) && ! $this->isUae() ? (float) $stored : null;
+    }
+
     public function priceForProduct(Product $product): float
     {
         $country = $this->requireCountry();

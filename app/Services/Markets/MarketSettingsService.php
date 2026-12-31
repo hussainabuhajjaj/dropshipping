@@ -44,6 +44,39 @@ final class MarketSettingsService
     }
 
     /**
+     * Global site settings with this market's non-null checkout overrides applied
+     * (tax, handling fee, free-shipping threshold, cart minimum). Unknown market or
+     * no overrides returns the site settings unchanged, so CI behaviour is preserved.
+     */
+    public function checkoutSettings(?string $market): ?SiteSetting
+    {
+        $site = Schema::hasTable('site_settings') ? SiteSetting::query()->first() : null;
+        $row = $this->row($market);
+        if ($row === null) {
+            return $site;
+        }
+
+        $settings = $site ? clone $site : new SiteSetting();
+        foreach (MarketSetting::CHECKOUT_OVERRIDES as $field) {
+            if ($row->getAttribute($field) !== null) {
+                $settings->setAttribute($field, $row->getAttribute($field));
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Prepared seam for market-specific ship-to warehouse resolution: the configured
+     * warehouse id, or null to keep the current default-warehouse behaviour. Not yet
+     * used by cart/fulfilment routing (UAE routing stays inactive).
+     */
+    public function shipFromWarehouseId(?string $market): ?int
+    {
+        return $this->row($market)?->ship_from_warehouse_id;
+    }
+
+    /**
      * Market-specific legal page HTML for a locale (falling back to English),
      * or null so the caller keeps the site-wide SiteSetting text.
      */

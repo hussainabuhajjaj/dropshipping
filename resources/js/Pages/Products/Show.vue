@@ -84,6 +84,8 @@
               />
             </div>
 
+            <CompleteTheLook v-if="matchingSet" :key="product.id" :set="matchingSet" :product-id="product.id" :current-variant-id="selectedVariantId" />
+
             <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
               <ProductDetailTabs
                 :active-tab="activeTab"
@@ -228,6 +230,8 @@
               @whatsapp="orderViaWhatsApp"
             />
 
+            <CompleteTheLook v-if="matchingSet" :key="product.id" :set="matchingSet" :product-id="product.id" :current-variant-id="selectedVariantId" />
+
             <ProductConfidencePanel :lead-time-days="product.lead_time_days ?? 7" />
 
             <ProductDetailTabs
@@ -346,6 +350,7 @@ import ProductAddToCart from '@/Components/ProductAddToCart.vue'
 import ProductConfidencePanel from '@/Components/ProductConfidencePanel.vue'
 import ProductDetailTabs from '@/Components/ProductDetailTabs.vue'
 import ProductCard from '@/Components/ProductCard.vue'
+import CompleteTheLook from '@/Components/CompleteTheLook.vue'
 import ProductStickyBar from '@/Components/ProductStickyBar.vue'
 import LoginRequiredModal from '@/Components/LoginRequiredModal.vue'
 import { useRecentlyViewed } from '@/composables/useRecentlyViewed.js'
@@ -366,6 +371,7 @@ const props = defineProps({
   reviewHighlights: { type: Array, default: () => [] },
   relatedProducts: { type: Array, default: () => [] },
   bundleProducts: { type: Array, default: () => [] },
+  matchingSet: { type: Object, default: null },
   reviewableItems: { type: Array, default: () => [] },
   breadcrumbs: { type: Array, default: () => [] },
 })

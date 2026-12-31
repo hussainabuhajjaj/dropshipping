@@ -21,7 +21,10 @@ class OrderCostBreakdownService
         $currencyConverter = app(CurrencyConversionService::class);
         $orderCurrency = (string) ($order->currency ?? config('currency.base', 'USD'));
 
-        $itemBreakdown = $order->orderItems->map(fn (OrderItem $item) => $this->buildItemBreakdown($item, $orderCurrency, $currencyConverter));
+        // UAE parcels go straight from CJ to the customer, so they never carry the warehouse leg.
+        $usesWarehouse = ! $order->isUaeOrder();
+
+        $itemBreakdown = $order->orderItems->map(fn (OrderItem $item) => $this->buildItemBreakdown($item, $orderCurrency, $currencyConverter, $usesWarehouse));
 
         $productCostTotal = round((float) $itemBreakdown->sum('product_cost_total'), 2);
         $externalShippingTotal = round((float) $itemBreakdown->sum('external_shipping_total'), 2);
@@ -53,7 +56,7 @@ class OrderCostBreakdownService
         return $order->fresh();
     }
 
-    private function buildItemBreakdown(OrderItem $item, string $orderCurrency, CurrencyConversionService $currencyConverter): array
+    private function buildItemBreakdown(OrderItem $item, string $orderCurrency, CurrencyConversionService $currencyConverter, bool $usesWarehouse): array
     {
         $variant = $item->productVariant;
         $product = $variant?->product;
@@ -63,10 +66,12 @@ class OrderCostBreakdownService
             ?? $this->normalizeMoney($product?->cost_price)
             ?? 0.0;
 
-        $unitExternalShipping = $this->normalizeMoney(data_get($variant?->metadata, 'pricing_meta.external_shipping'))
+        $unitExternalShipping = ! $usesWarehouse ? 0.0 : (
+            $this->normalizeMoney(data_get($variant?->metadata, 'pricing_meta.external_shipping'))
             ?? $this->normalizeMoney(data_get($variant?->metadata, 'external_shipping'))
             ?? $this->normalizeMoney(data_get($product?->pricing_meta, 'external_shipping'))
-            ?? 0.0;
+            ?? 0.0
+        );
 
         $costCurrency = $this->resolveCostCurrency($item);
         $productCostUnitInOrderCurrency = $this->convertCostToOrderCurrency($unitProductCost, $costCurrency, $orderCurrency, $currencyConverter);

@@ -402,7 +402,8 @@ class CjProductImportService
             && (! $product || ! $product->exists || $forceReprice);
 
         $payload = [
-            'name' => $name,
+            // Locked products keep their curated (e.g. AI-rewritten) name, like the description.
+            'name' => $lockDescription && $product?->name ? $product->name : $name,
             'category_id' => $category?->id,
             'description' => $description,
             'selling_price' => $useNewPricingEngine

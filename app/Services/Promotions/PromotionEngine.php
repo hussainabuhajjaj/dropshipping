@@ -29,7 +29,11 @@ class PromotionEngine
         $subtotal = (float) ($cart['subtotal'] ?? 0);
         $userId = $cart['user_id'] ?? null;
 
-        return $promotions->filter(function ($promotion) use ($productIds, $categoryIds, $subtotal, $userId) {
+        return $promotions->filter(function ($promotion) use ($lines, $productIds, $categoryIds, $subtotal, $userId) {
+            if ($promotion->type === Promotion::TYPE_BUNDLE && $this->bundleSubtotal($promotion, $lines) <= 0) {
+                return false;
+            }
+
             $targets = $promotion->targets ?? collect();
             if ($targets->count() > 0) {
                 $matched = $targets->contains(function ($target) use ($productIds, $categoryIds) {
@@ -77,7 +81,12 @@ class PromotionEngine
         $discounts = [];
         $totalDiscount = 0;
 
-        $discountForPromotion = function ($promotion) use ($subtotal): float {
+        $lines = collect($cart['lines'] ?? []);
+
+        $discountForPromotion = function ($promotion) use ($subtotal, $lines): float {
+            if ($promotion->type === Promotion::TYPE_BUNDLE && $promotion->value_type === 'percentage') {
+                return round($this->bundleSubtotal($promotion, $lines) * ($promotion->value / 100), 2);
+            }
             if ($promotion->value_type === 'percentage') {
                 return $subtotal * ($promotion->value / 100);
             }
@@ -118,6 +127,26 @@ class PromotionEngine
             'discounts' => $discounts,
             'total_discount' => $totalDiscount,
         ];
+    }
+
+    /**
+     * Value of the complete sets in the cart; 0 when any item of the set is missing.
+     * shortcut: a product in two active sets is discounted by both, give each product one set.
+     */
+    private function bundleSubtotal(Promotion $promotion, Collection $lines): float
+    {
+        $items = $promotion->targets
+            ->where('target_type', 'product')
+            ->map(fn ($target) => $lines->where('product_id', $target->target_id));
+
+        if ($items->count() < 2) {
+            return 0.0;
+        }
+
+        $sets = $items->min(fn (Collection $itemLines) => (int) $itemLines->sum('quantity'));
+
+        // Several sizes or colours of one item can be in the cart: discount the cheapest.
+        return $sets * (float) $items->sum(fn (Collection $itemLines) => (float) $itemLines->min('price'));
     }
 
     private function applyMaxDiscount(Promotion $promotion, float $discount): float

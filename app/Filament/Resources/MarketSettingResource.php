@@ -106,6 +106,59 @@ class MarketSettingResource extends BaseResource
                             ->content('Shown on the website and app legal pages for this market. Leave a page empty to use the site-wide text from Site Settings. If the Arabic text is empty, English is shown.')
                     )->values()->all()
                 ),
+                Tabs\Tab::make('Checkout overrides')->schema([
+                    Forms\Components\Placeholder::make('checkout_help')
+                        ->hiddenLabel()
+                        ->columnSpanFull()
+                        ->content('Leave a field empty to use the global value from Site Settings (shown as the placeholder). Amounts use the same base unit as Site Settings (USD); checkout converts them to this market\'s currency.'),
+                    Forms\Components\TextInput::make('tax_rate')
+                        ->label('Tax rate (%)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->suffix('%')
+                        ->nullable()
+                        ->placeholder(fn () => 'Global: '.self::globalValue('tax_rate')),
+                    Forms\Components\Select::make('tax_included')
+                        ->label('Prices include tax')
+                        ->options([1 => 'Yes', 0 => 'No'])
+                        ->placeholder(fn () => 'Global: '.(self::globalValue('tax_included') === '1' ? 'Yes' : 'No'))
+                        ->nullable(),
+                    Forms\Components\TextInput::make('shipping_handling_fee')
+                        ->label('Handling fee (USD base)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100000)
+                        ->nullable()
+                        ->placeholder(fn () => 'Global: '.self::globalValue('shipping_handling_fee')),
+                    Forms\Components\TextInput::make('shipping_flat_fee')
+                        ->label('Flat delivery fee (USD base)')
+                        ->helperText('Charged instead of the courier price and handling fee. Empty = courier price.')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(100000)
+                        ->nullable(),
+                    Forms\Components\TextInput::make('free_shipping_threshold')
+                        ->label('Free shipping threshold (USD base)')
+                        ->helperText('0 disables free shipping by threshold for this market.')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(1000000)
+                        ->nullable()
+                        ->placeholder(fn () => 'Global: '.self::globalValue('free_shipping_threshold')),
+                    Forms\Components\TextInput::make('min_cart_total')
+                        ->label('Minimum cart subtotal (USD base)')
+                        ->numeric()
+                        ->minValue(0)
+                        ->maxValue(1000000)
+                        ->nullable()
+                        ->placeholder(fn () => 'Global: '.self::globalValue('min_cart_total')),
+                    Forms\Components\Select::make('min_cart_total_enabled')
+                        ->label('Enforce minimum cart subtotal')
+                        ->options([1 => 'Yes', 0 => 'No'])
+                        ->placeholder(fn () => 'Global: '.(self::globalValue('min_cart_total_enabled') === '0' ? 'No' : 'Yes'))
+                        ->nullable(),
+                ])->columns(2),
                 Tabs\Tab::make('Storefront content')->key('content')->schema([
                     Forms\Components\Placeholder::make('content_help')
                         ->hiddenLabel()
@@ -142,5 +195,17 @@ class MarketSettingResource extends BaseResource
             'index' => Pages\ListMarketSettings::route('/'),
             'edit' => Pages\EditMarketSetting::route('/{record}/edit'),
         ];
+    }
+
+    /** Global Site Settings value shown as the "inherit" placeholder. */
+    private static function globalValue(string $field): string
+    {
+        $value = \App\Models\SiteSetting::query()->value($field);
+
+        return match (true) {
+            $value === null => 'not set',
+            is_bool($value) => $value ? '1' : '0',
+            default => (string) $value, // ints 0/1 from boolean columns become '0'/'1'
+        };
     }
 }

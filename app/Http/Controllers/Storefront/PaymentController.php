@@ -133,7 +133,7 @@ class PaymentController extends Controller
             ->orderBy('id')
             ->get() ?? collect();
 
-        $settings = SiteSetting::query()->first();
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
 
         return Inertia::render('Payments/Index', [
             'customer' => $customer,

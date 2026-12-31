@@ -105,7 +105,7 @@ class CheckoutController extends ApiController
 
         $couponModel = $quote->couponCode ? Coupon::query()->where('code', $quote->couponCode)->first() : null;
 
-        $settings = SiteSetting::query()->first();
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
         $taxIncluded = (bool) ($settings?->tax_included ?? false);
 
         [$order, $payment] = DB::transaction(function () use (
@@ -499,8 +499,8 @@ class CheckoutController extends ApiController
         $couponValidator = app(CouponValidator::class);
         $couponModel = $couponValidator->resolveFromSession($coupon);
         $shippingQuote = $cart->quoteShippingForItems($cartItems, false, $destination);
-        $settings = SiteSetting::query()->first();
-        $shippingTotal = $this->applyShippingRules((float) ($shippingQuote['total'] ?? 0), $subtotal, $discount, $settings, (bool) ($discounts['free_shipping'] ?? false));
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
+        $shippingTotal = applyShippingRules((float) ($shippingQuote['total'] ?? 0), $subtotal, $discount, $settings, (bool) ($discounts['free_shipping'] ?? false));
         $taxTotal = $this->calculateTax(max(0, $subtotal - $discount), $settings);
         $taxIncluded = (bool) ($settings?->tax_included ?? false);
         $total = $subtotal + $shippingTotal - $discount + ($taxIncluded ? 0 : $taxTotal);
@@ -648,27 +648,6 @@ class CheckoutController extends ApiController
         string $targetCurrency
     ): float {
         return $currencyConverter->convertAmount($amount, $sourceCurrency, $targetCurrency) ?? $amount;
-    }
-
-    private function applyShippingRules(float $shippingTotal, float $subtotal, float $discount, ?SiteSetting $settings, bool $freeShipping = false): float
-    {
-        if ($freeShipping) {
-            return 0.0;
-        }
-
-        $eligibleTotal = max(0, $subtotal - $discount);
-        $threshold = (float) ($settings?->free_shipping_threshold ?? 0);
-        $handlingFee = (float) ($settings?->shipping_handling_fee ?? 0);
-
-        if ($threshold > 0 && $eligibleTotal >= $threshold) {
-            return 0.0;
-        }
-
-        if ($handlingFee > 0 && $shippingTotal > 0) {
-            return round($shippingTotal + $handlingFee, 2);
-        }
-
-        return $shippingTotal;
     }
 
     private function calculateTax(float $taxableAmount, ?SiteSetting $settings): float

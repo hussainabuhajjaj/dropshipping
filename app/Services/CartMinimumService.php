@@ -65,7 +65,7 @@ class CartMinimumService
     protected function settings(): SiteSetting
     {
         if (!$this->settings) {
-            $this->settings = SiteSetting::query()->first() ?? new SiteSetting();
+            $this->settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market()) ?? new SiteSetting();
         }
 
         return $this->settings;

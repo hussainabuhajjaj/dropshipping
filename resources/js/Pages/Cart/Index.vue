@@ -116,7 +116,7 @@
                                 <li v-for="promo in displayPromotions" :key="promo.id" class="text-xs text-slate-700">
                                     <span class="font-semibold">{{ promo.name }}</span>
                                     <span class="ms-1">({{
-                                            promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount')
+                                            promo.type === 'flash_sale' ? t('Flash Sale') : promo.type === 'bundle' ? t('Matching set') : t('Auto Discount')
                                         }})</span>
                                     <span class="ms-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
                                     <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{

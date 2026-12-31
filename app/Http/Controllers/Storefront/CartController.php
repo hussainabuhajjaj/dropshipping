@@ -25,8 +25,10 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Support\Carbon;
@@ -299,6 +301,41 @@ class CartController extends Controller
             'quantity' => ['nullable', 'integer', 'min:1'],
         ]);
 
+        $cart = $this->cart();
+        if ($error = $this->addToCart($cart, $data)) {
+            return back()->withErrors(['cart' => $error]);
+        }
+
+        $this->captureAbandonedCart($cart);
+
+        return back()->with('cart_notice', 'Added to cart');
+    }
+
+    /** Add a matching set: every item goes in, or none. */
+    public function storeSet(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:2', 'max:6'],
+            'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
+            'items.*.variant_id' => ['nullable', 'integer'],
+        ]);
+
+        DB::transaction(function () use ($data): void {
+            foreach ($data['items'] as $item) {
+                if ($error = $this->addToCart($this->cart(), $item)) {
+                    throw ValidationException::withMessages(['cart' => $error]);
+                }
+            }
+        });
+
+        $this->captureAbandonedCart($this->cart());
+
+        return back()->with('cart_notice', 'Added to cart');
+    }
+
+    /** @return string|null the reason the item could not be added */
+    private function addToCart($cart, array $data): ?string
+    {
         $product = Product::query()
             ->where('is_active', true)
             ->with(['images', 'variants', 'defaultFulfillmentProvider'])
@@ -309,27 +346,23 @@ class CartController extends Controller
         $selectedVariant = $variant ?? $product->variants->first();
 
         if (!$this->validateCJVariant($product, $selectedVariant, $variantId)) {
-            return back()->withErrors(['cart' => 'Selected variant is no longer available. Please choose another variant.']);
+            return 'Selected variant is no longer available. Please choose another variant.';
         }
 
-        $cart = $this->cart();
         $existing = $this->findExistingCartItem($cart, $product->id, $variant?->id);
         $incomingQty = (int) ($data['quantity'] ?? 1);
 
         if (!$this->canAddToCart($existing, $incomingQty, $variant)) {
-            return back()->withErrors(['cart' => 'Insufficient stock for this item.']);
+            return 'Insufficient stock for this item.';
         }
 
         if ($existing) {
             $existing->update(['quantity' => $existing['quantity'] + $incomingQty]);
         } else {
-            $line = $this->buildLine($product, $selectedVariant, $incomingQty);
-            CartItem::query()->create($line);
+            CartItem::query()->create($this->buildLine($product, $selectedVariant, $incomingQty));
         }
 
-        $this->captureAbandonedCart($cart);
-
-        return back()->with('cart_notice', 'Added to cart');
+        return null;
     }
 
     private function findVariant(Product $product, ?int $variantId): ?ProductVariant

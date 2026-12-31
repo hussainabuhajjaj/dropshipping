@@ -93,6 +93,12 @@ function applyShippingRules(float $shippingTotal, float $subtotal, float $discou
         return 0.0;
     }
 
+    // A market with a flat fee charges that instead of the courier's price.
+    $flatFee = (float) ($settings?->shipping_flat_fee ?? 0);
+    if ($flatFee > 0 && $shippingTotal > 0) {
+        return $flatFee;
+    }
+
     if ($handlingFee > 0 && $shippingTotal > 0) {
         return round($shippingTotal + $handlingFee, 2);
     }

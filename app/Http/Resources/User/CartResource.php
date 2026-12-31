@@ -41,7 +41,7 @@ class CartResource extends JsonResource
             'price' => $marketPrice['price'],
             'price_unavailable' => $marketPrice['price'] === null,
             'price_unavailable_reason' => $marketPrice['reason'],
-            'compare_at_price' => $variant?->compare_at_price !== null ? (float) $variant->compare_at_price : null,
+            'compare_at_price' => app(\App\Services\Pricing\MarketPriceContext::class)->compareAtPrice($variant?->compare_at_price),
             'currency' => $market !== null
                 ? app(\App\Services\Currency\MarketMoneyService::class)->currencyForMarket($market)
                 : null,

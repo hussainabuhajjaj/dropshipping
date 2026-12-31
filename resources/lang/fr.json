@@ -685,5 +685,12 @@
     "Type your email address to confirm": "Saisissez votre adresse e-mail pour confirmer",
     "Delete my account": "Supprimer mon compte",
     "Delete your account permanently?": "Supprimer définitivement votre compte ?",
-    "The email address does not match your account.": "L'adresse e-mail ne correspond pas à votre compte."
+    "The email address does not match your account.": "L'adresse e-mail ne correspond pas à votre compte.",
+    "Complete the look": "Complétez le look",
+    "Save :percent% when you buy the set": "Économisez :percent% en achetant l'ensemble",
+    "This item": "Cet article",
+    "Choose an option": "Choisir une option",
+    "Buy the set": "Acheter l'ensemble",
+    "Matching set": "Ensemble assorti",
+    "Choose a size or colour for each item first.": "Choisissez d'abord une taille ou une couleur pour chaque article."
 }

@@ -7,6 +7,7 @@ namespace App\Services\Pricing;
 use App\Domain\Products\Models\Product;
 use App\Domain\Products\Models\ProductVariant;
 use App\Domain\Products\Services\PricingService;
+use App\Services\Currency\MarketMoneyService;
 use App\Support\StorefrontMarket;
 use Illuminate\Support\Facades\Log;
 
@@ -24,14 +25,19 @@ use Illuminate\Support\Facades\Log;
  *       separately via CJFreightService (CN -> AE), so it must never be
  *       double-counted into the product price.
  *
+ *       An approved AED price (uae_price on the variant, else on the
+ *       product) always wins over this calculation.
+ *
  * If a UAE price cannot be computed safely, this resolver FAILS EXPLICITLY
  * (throws) — callers must not silently fall back to the CI price, because
  * the CI price embeds CI shipping and would misprice UAE orders.
  */
 class MarketPriceResolver
 {
-    public function __construct(private readonly PricingService $pricingService)
-    {
+    public function __construct(
+        private readonly PricingService $pricingService,
+        private readonly MarketMoneyService $money,
+    ) {
     }
 
     /**
@@ -98,6 +104,12 @@ class MarketPriceResolver
      */
     public function uaePrice(Product $product, ?ProductVariant $variant = null): float
     {
+        $approved = $this->positiveFloat($variant?->uae_price) ?? $this->positiveFloat($product->uae_price);
+        if ($approved !== null) {
+            // Left unrounded so converting back to AED gives the approved price exactly.
+            return $approved / $this->money->fxSnapshotForMarket(StorefrontMarket::UAE)->rate;
+        }
+
         $meta = is_array($product->pricing_meta ?? null) ? $product->pricing_meta : [];
 
         $cost = $this->positiveFloat($variant?->cost_price) ?? $this->positiveFloat($product->cost_price);

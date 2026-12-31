@@ -45,6 +45,7 @@ class PromotionResource extends BaseResource
                     ->options([
                         'flash_sale' => 'Flash Sale',
                         'auto_discount' => 'Automatic Discount',
+                        Promotion::TYPE_BUNDLE => 'Matching set (all products needed, use a percentage)',
                     ])->required(),
                 Forms\Components\Select::make('value_type')
                     ->options([

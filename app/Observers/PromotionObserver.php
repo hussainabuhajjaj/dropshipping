@@ -16,7 +16,7 @@ class PromotionObserver
 
     public function created(Promotion $promotion): void
     {
-        if ($promotion->is_active) {
+        if ($promotion->is_active && $promotion->type !== Promotion::TYPE_BUNDLE) {
             $this->notifications->broadcastPromotion($promotion);
         }
     }
@@ -25,7 +25,7 @@ class PromotionObserver
     {
         $changes = $promotion->getChanges();
 
-        if (array_key_exists('is_active', $changes) && $promotion->is_active) {
+        if (array_key_exists('is_active', $changes) && $promotion->is_active && $promotion->type !== Promotion::TYPE_BUNDLE) {
             Log::info('Promotion activated; broadcasting push', [
                 'promotion_id' => $promotion->id,
             ]);

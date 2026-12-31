@@ -23,6 +23,7 @@ class ProductVariant extends Model
         'sku',
         'title',
         'price',
+        'uae_price',
         'compare_at_price',
         'cost_price',
         'currency',

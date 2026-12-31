@@ -21,7 +21,7 @@ const writeMetaCsrfToken = (token) => {
   document.head.appendChild(meta)
 }
 
-const refreshCsrfToken = async () => {
+export const refreshCsrfToken = async () => {
   if (typeof window === 'undefined') {
     return ''
   }

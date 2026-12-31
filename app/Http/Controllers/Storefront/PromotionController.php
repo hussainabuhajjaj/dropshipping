@@ -26,6 +26,7 @@ class PromotionController extends Controller
     {
         $now = now();
         $promotions = Promotion::where('is_active', true)
+            ->where('type', '!=', Promotion::TYPE_BUNDLE)
             ->where(function ($q) use ($now) {
                 $q->whereNull('start_at')->orWhere('start_at', '<=', $now);
             })
@@ -155,6 +156,7 @@ class PromotionController extends Controller
     private function activePromotions()
     {
         return $this->activePromotionsQuery()
+            ->where('type', '!=', Promotion::TYPE_BUNDLE)
             ->with(['targets', 'conditions']);
     }
 

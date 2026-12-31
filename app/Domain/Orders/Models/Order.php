@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use App\Services\Currency\CurrencyConversionService;
+use App\Support\StorefrontMarket;
 
 class Order extends Model
 {
@@ -201,6 +202,12 @@ class Order extends Model
     public function lastMileDelivery(): HasOne
     {
         return $this->hasOne(LastMileDelivery::class);
+    }
+
+    public function isUaeOrder(): bool
+    {
+        return $this->market === StorefrontMarket::UAE
+            || StorefrontMarket::isUaeCountry($this->shippingAddress?->country);
     }
 
     public function shippingAddress(): BelongsTo

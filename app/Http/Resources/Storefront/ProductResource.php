@@ -50,7 +50,7 @@ class ProductResource extends JsonResource
             if ($isUae) {
                 $price = app(MarketPriceContext::class)->tryPriceForVariant($variant, $product);
             }
-            $compareAt = $variant->compare_at_price !== null ? (float) $variant->compare_at_price : null;
+            $compareAt = app(MarketPriceContext::class)->compareAtPrice($variant->compare_at_price);
             $referencePrice = $this->compareAtService()->referencePrice(
                 $price,
                 $isCi && ! $isUae ? ($product->selling_price !== null ? (float) $product->selling_price : null) : null

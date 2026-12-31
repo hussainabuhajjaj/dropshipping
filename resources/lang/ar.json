@@ -1259,5 +1259,12 @@
     "Type your email address to confirm": "اكتب بريدك الإلكتروني للتأكيد",
     "Delete my account": "حذف حسابي",
     "Delete your account permanently?": "هل تريد حذف حسابك نهائيًا؟",
-    "The email address does not match your account.": "البريد الإلكتروني لا يطابق حسابك."
+    "The email address does not match your account.": "البريد الإلكتروني لا يطابق حسابك.",
+    "Complete the look": "أكمل الإطلالة",
+    "Save :percent% when you buy the set": "وفّر :percent% عند شراء الطقم",
+    "This item": "هذا المنتج",
+    "Choose an option": "اختر خيارًا",
+    "Buy the set": "اشترِ الطقم كاملًا",
+    "Matching set": "طقم متناسق",
+    "Choose a size or colour for each item first.": "اختر المقاس أو اللون لكل منتج أولًا."
 }

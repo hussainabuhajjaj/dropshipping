@@ -122,7 +122,7 @@ final class CheckoutQuoteService
             ? $discounts['coupon']
             : ($couponModel?->serializeCoupon());
 
-        $settings = SiteSetting::query()->first();
+        $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings($market);
         $shippingBase = applyShippingRules(
             $shippingBase,
             $subtotalBase,

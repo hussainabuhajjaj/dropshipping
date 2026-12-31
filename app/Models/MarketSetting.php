@@ -37,7 +37,26 @@ class MarketSetting extends Model
         'social_links',
         'seo',
         'legal_pages',
+        'tax_rate',
+        'tax_included',
+        'shipping_handling_fee',
+        'shipping_flat_fee',
+        'free_shipping_threshold',
+        'min_cart_total',
+        'min_cart_total_enabled',
+        'ship_from_warehouse_id',
         'updated_by',
+    ];
+
+    /** site_settings checkout fields a market row may override (null = inherit). */
+    public const CHECKOUT_OVERRIDES = [
+        'tax_rate',
+        'tax_included',
+        'shipping_handling_fee',
+        'shipping_flat_fee',
+        'free_shipping_threshold',
+        'min_cart_total',
+        'min_cart_total_enabled',
     ];
 
     protected $casts = [
@@ -46,6 +65,14 @@ class MarketSetting extends Model
         'social_links' => 'array',
         'seo' => 'array',
         'legal_pages' => 'array',
+        'tax_rate' => 'float',
+        'tax_included' => 'boolean',
+        'shipping_handling_fee' => 'float',
+        'shipping_flat_fee' => 'float',
+        'free_shipping_threshold' => 'float',
+        'min_cart_total' => 'float',
+        'min_cart_total_enabled' => 'boolean',
+        'ship_from_warehouse_id' => 'integer',
     ];
 
     protected static function booted(): void

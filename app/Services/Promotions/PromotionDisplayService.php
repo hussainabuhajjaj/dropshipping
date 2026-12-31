@@ -26,6 +26,8 @@ class PromotionDisplayService
         $displayEnabled = (bool) (config('promotions.display.enabled') ?? true);
 
         $promotions = $this->activePromotionsQuery()
+            // A set's discount needs every item, so it must not badge or discount single products.
+            ->where('type', '!=', Promotion::TYPE_BUNDLE)
             ->when(! $displayEnabled && $placement === 'home', fn ($q) => $q->whereIn('type', ['flash_sale', 'auto_discount']))
             ->with(['targets', 'conditions'])
             ->withCount('usages')

@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Promotion extends Model
 {
     use \App\Models\Concerns\ScopedToMarket;
+
+    /** A matching set: discounts its target products only when all of them are in the cart. */
+    public const TYPE_BUNDLE = 'bundle';
+
     protected $fillable = [
         'name',
         'description',
