@@ -81,7 +81,9 @@ final class CheckoutQuoteService
             $price = $item->marketPriceResult();
             if ($price['price'] === null) {
                 throw new CheckoutQuoteException(
-                    'Pricing is unavailable for one or more cart items ('.$price['reason'].').',
+                    $price['reason'] === 'product_unavailable_in_market'
+                        ? __("Some items aren't available in this country. Remove them to continue.")
+                        : 'Pricing is unavailable for one or more cart items ('.$price['reason'].').',
                     0,
                     new CartItemPriceUnavailable((string) $price['reason'])
                 );
