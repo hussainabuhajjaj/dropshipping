@@ -207,6 +207,20 @@ class MobileUaeStripeCheckoutTest extends TestCase
         $this->assertNotContains($french['Search'], $english);
     }
 
+    public function test_welcome_slides_follow_the_shopping_country(): void
+    {
+        foreach (['fr' => 'Bonjour', 'en' => 'Hello', 'en-ae' => 'Hello UAE', 'ar' => 'هلا'] as $locale => $title) {
+            \App\Models\MobileOnboardingSetting::query()->create([
+                'locale' => $locale, 'enabled' => true, 'slides' => [['key' => 'a', 'title' => $title, 'body' => 'x']],
+            ]);
+        }
+
+        foreach ([['en', 'AE', 'Hello UAE'], ['ar', 'AE', 'هلا'], ['fr', 'CI', 'Bonjour'], ['en', 'CI', 'Hello']] as [$locale, $country, $title]) {
+            $this->getJson("/api/mobile/v1/onboarding?locale={$locale}&country={$country}")
+                ->assertOk()->assertJsonPath('data.slides.0.title', $title);
+        }
+    }
+
     public function test_app_page_visits_are_recorded_without_a_session(): void
     {
         $this->postJson('/api/mobile/v1/analytics/visit?country=AE', ['visitor_key' => 'visitor-app-test', 'screen' => 'home'])

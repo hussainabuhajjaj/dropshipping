@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Models\MobileOnboardingSetting;
 use App\Services\Storefront\HomeBuilderService;
+use App\Support\StorefrontMarket;
 use Illuminate\Http\JsonResponse;
 
 class OnboardingController extends ApiController
@@ -15,15 +16,14 @@ class OnboardingController extends ApiController
         $locale = app()->getLocale();
         $fallback = (string) config('app.fallback_locale', 'en');
 
+        // "en-ae" holds the slides for one country; "en" is for everywhere else.
+        $country = strtolower((string) StorefrontMarket::resolveCountry(request()));
+        $wanted = array_values(array_unique([$locale . '-' . $country, $locale, $fallback]));
         $setting = MobileOnboardingSetting::query()
-            ->where('locale', $locale)
+            ->whereIn('locale', $wanted)
+            ->get()
+            ->sortBy(fn (MobileOnboardingSetting $row): int => (int) array_search($row->locale, $wanted, true))
             ->first();
-
-        if (! $setting && $fallback !== $locale) {
-            $setting = MobileOnboardingSetting::query()
-                ->where('locale', $fallback)
-                ->first();
-        }
 
         if (! $setting) {
             return $this->success([

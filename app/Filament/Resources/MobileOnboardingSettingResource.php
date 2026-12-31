@@ -35,6 +35,8 @@ class MobileOnboardingSettingResource extends BaseResource
                         ->required()
                         ->options([
                             'en' => 'English',
+                            'en-ae' => 'English (UAE)',
+                            'ar' => 'Arabic (UAE)',
                             'fr' => 'French',
                         ])
                         ->native(false)
