@@ -2006,5 +2006,11 @@
     "Use code:": "استخدم الرمز:",
     "To receive order updates and offers, allow notifications for the app in your device settings.": "لاستلام تحديثات الطلبات والعروض، اسمح بإشعارات التطبيق من إعدادات جهازك.",
     "Get order updates, restock alerts, and flash sale reminders right on your phone.": "استلم تحديثات طلباتك وتنبيهات التوفر والعروض على هاتفك.",
-    "Unable to load preferences.": "تعذر تحميل التفضيلات."
+    "Unable to load preferences.": "تعذر تحميل التفضيلات.",
+    "Secure payments": "دفع آمن",
+    "Your payment details are encrypted and protected.": "بيانات الدفع مشفّرة ومحمية.",
+    "Online payment": "دفع إلكتروني",
+    "Need help? Contact us by chat or email.": "تحتاج مساعدة؟ راسلنا عبر المحادثة أو البريد.",
+    "Delivery usually takes 8 to 15 days. You see the estimate before you pay.": "يستغرق التوصيل عادة من 8 إلى 15 يوماً، وتظهر لك المدة قبل الدفع.",
+    "Some parcels may be charged customs duty. See our shipping policy for details.": "قد تُطبَّق رسوم جمركية على بعض الشحنات. تجد التفاصيل في سياسة الشحن."
 }
