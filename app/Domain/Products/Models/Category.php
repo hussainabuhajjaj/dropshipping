@@ -97,6 +97,23 @@ class Category extends Model
         return $query->where('is_active', true);
     }
 
+    /** The UAE store sells few products, so a featured category with none there stays hidden. */
+    public static function hidesEmptyFeatured(): bool
+    {
+        return \App\Support\StorefrontMarket::contextMarket() === \App\Support\StorefrontMarket::UAE;
+    }
+
+    /** Has an active product in this market, up to three levels down. */
+    public function scopeStocked($query)
+    {
+        $active = fn ($products) => $products->where('is_active', true);
+
+        return $query->where(fn ($q) => $q
+            ->whereHas('products', $active)
+            ->orWhereHas('children.products', $active)
+            ->orWhereHas('children.children.products', $active));
+    }
+
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);

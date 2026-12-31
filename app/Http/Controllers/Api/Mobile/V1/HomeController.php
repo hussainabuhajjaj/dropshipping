@@ -288,6 +288,7 @@ class HomeController extends ApiController
             $query = Category::query()
                 ->where('is_active', true)
                 ->where($flagColumn, true)
+                ->when(Category::hidesEmptyFeatured(), fn ($q) => $q->stocked())
                 ->select(['id', 'name', 'slug', 'hero_image', 'parent_id', 'created_at', "{$flagColumn} as is_featured"])
                 ->with(['translations' => fn ($q) => $q->where('locale', $locale)]);
 

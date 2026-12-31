@@ -25,7 +25,7 @@ trait FormatsCategories
         $hasProducts = (int) ($category->active_products_count ?? 0) > 0;
 
         // Keep featured categories even if they don't yet have direct products/children
-        $isFeatured = (bool) ($category->is_featured ?? false);
+        $isFeatured = (bool) ($category->is_featured ?? false) && ! Category::hidesEmptyFeatured();
 
         if ($featuredOnly && ! $isFeatured && empty($children)) {
             return [];

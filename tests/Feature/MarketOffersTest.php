@@ -88,4 +88,28 @@ class MarketOffersTest extends TestCase
         $this->assertSame([1, 1, 1], [$counts[$top->id], $counts[$middle->id], $counts[$leaf->id]]);
         $this->assertSame($product->id, $latest[$top->id]);
     }
+
+    public function test_uae_menu_hides_featured_categories_without_uae_products(): void
+    {
+        $empty = Category::factory()->create(['parent_id' => null, 'is_active' => true, 'is_featured' => true]);
+        $sold = Category::factory()->create(['parent_id' => null, 'is_active' => true, 'is_featured' => true]);
+        $child = Category::factory()->create(['parent_id' => $sold->id, 'is_active' => true]);
+        Product::factory()->create(['category_id' => $empty->id, 'is_active' => true]);
+        Product::factory()->create(['category_id' => $child->id, 'is_active' => true, 'available_uae' => true]);
+        $menu = new class {
+            use \App\Http\Controllers\Storefront\Concerns\FormatsCategories;
+
+            public function ids(): array
+            {
+                return array_column($this->rootCategoriesTree(['children', 'children.children']), 'id');
+            }
+        };
+
+        $this->shopFrom('AE');
+        $this->assertSame([$sold->id], $menu->ids());
+        $this->assertSame([$sold->id], Category::query()->featured()->stocked()->pluck('id')->all());
+
+        $this->shopFrom('CI');
+        $this->assertEqualsCanonicalizing([$empty->id, $sold->id], $menu->ids());
+    }
 }
