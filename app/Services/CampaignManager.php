@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Customer;
+use App\Support\StorefrontMarket;
 use Illuminate\Support\Facades\Auth;
 
 class CampaignManager
@@ -25,6 +26,10 @@ class CampaignManager
         $promoLabel = collect($promoDiscounts)->pluck('label')->filter()->implode(' + ');
         $hasShippingSupport = collect($promoDiscounts)->contains(fn ($d) => ($d['intent'] ?? null) === 'shipping_support');
 
+        $market = StorefrontMarket::contextMarket();
+        $automatic = ! $hasShippingSupport
+            && ($market === null || in_array($market, (array) config('promotions.automatic_markets', ['ci']), true));
+
         $candidates = array_filter([
             $promoTotal > 0 ? [
                 'amount' => $promoTotal,
@@ -32,8 +37,8 @@ class CampaignManager
                 'source' => 'promotion',
                 'promotion_discounts' => $promoDiscounts,
             ] : null,
-            $hasShippingSupport ? null : $this->firstOrderDiscount($customer, $subtotal),
-            $hasShippingSupport ? null : $this->highValueThreshold($subtotal),
+            $automatic ? $this->firstOrderDiscount($customer, $subtotal) : null,
+            $automatic ? $this->highValueThreshold($subtotal) : null,
         ]);
 
         if (empty($candidates)) {

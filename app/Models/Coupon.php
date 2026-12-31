@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Domain\Affiliates\Models\Affiliate;
 use App\Domain\Orders\Models\Order;
+use App\Support\StorefrontMarket;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Coupon extends Model
 {
+    use \App\Models\Concerns\ScopedToMarket;
     use HasFactory;
 
     protected $fillable = [
@@ -86,6 +89,15 @@ class Coupon extends Model
         }
 
         return false;
+    }
+
+    /** Account pages see every market's rows, so lists of usable codes must ask for the shopper's own. */
+    public function scopeForShopper(Builder $query): Builder
+    {
+        return $query->whereIn($query->qualifyColumn('market'), [
+            StorefrontMarket::currentMarket() ?? StorefrontMarket::CI,
+            self::MARKET_ALL,
+        ]);
     }
 
     public function isFreeShipping(): bool

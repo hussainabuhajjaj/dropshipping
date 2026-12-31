@@ -30,7 +30,7 @@ class UpdateProfileRequest extends BaseRequest
                 'nullable',
                 'string',
                 'max:40',
-                'regex:/^(?:\\+?225)?(?:01|05|07|21|25|27)\\d{8}$/',
+                'regex:/^(?:(?:\\+?225)?(?:01|05|07|21|25|27)\\d{8}|\\+?9710?5\\d{8})$/',
             ],
             'avatar' => ['nullable', 'string'],
             'marketing_opt_in' => ['nullable', 'boolean'],

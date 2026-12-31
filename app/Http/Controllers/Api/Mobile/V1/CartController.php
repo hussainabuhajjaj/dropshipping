@@ -159,7 +159,7 @@ class CartController extends ApiController
             ->first();
 
         if (! $coupon) {
-            return $this->error('Coupon not found or inactive.', 404);
+            return $this->error(__('Coupon not found or inactive.'), 404);
         }
 
         $cart = $this->resolveCart($request);

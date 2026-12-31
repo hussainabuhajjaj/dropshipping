@@ -33,6 +33,11 @@ class CouponResource extends BaseResource
         return $schema->schema([
             Section::make('Basic Information')
                 ->schema([
+                    Forms\Components\Select::make('market')
+                        ->options(Coupon::marketOptions())
+                        ->default('ci')
+                        ->required()
+                        ->native(false),
                     Forms\Components\TextInput::make('code')
                         ->required()
                         ->unique('coupons', 'code', ignoreRecord: true)
@@ -161,6 +166,9 @@ class CouponResource extends BaseResource
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),
+                Tables\Columns\TextColumn::make('market')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => strtoupper((string) $state)),
                 Tables\Columns\TextColumn::make('description')
                     ->searchable()
                     ->toggleable(),

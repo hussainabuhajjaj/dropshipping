@@ -162,31 +162,17 @@ class HomeController extends ApiController
         $locale = app()->getLocale();
 
         return Cache::remember("home:categories:{$locale}:".\App\Support\StorefrontMarket::contextMarket(), now()->addMinutes(10), function () use ($homeBuilder, $locale) {
-            $childIdsSubquery = Category::query()
-                ->select('id')
-                ->whereColumn('parent_id', 'categories.id');
-
-            $productsCountSubquery = Product::query()
-                ->selectRaw('COUNT(*)')
-                ->where('is_active', true)
-                ->where(function ($query) use ($childIdsSubquery) {
-                    $query->whereColumn('category_id', 'categories.id')
-                        ->orWhereIn('category_id', $childIdsSubquery);
-                });
+            [$counts, $latestIds] = $this->categoryTreeProducts();
 
             $parents = Category::query()
-                ->select('categories.*')
-                ->addSelect(['products_count' => $productsCountSubquery])
                 ->with(['translations' => fn ($q) => $q->where('locale', $locale)])
                 ->whereNull('parent_id')
                 ->where('is_active', true)
-                ->having('products_count', '>', 0)
-                ->orderByDesc('products_count')
-                ->orderByDesc('updated_at')
+                ->whereIn('id', array_keys($counts))
+                ->get()
+                ->each(fn (Category $category) => $category->setAttribute('products_count', $counts[$category->id]))
+                ->sortByDesc('products_count')
                 ->take(10)
-                ->get();
-
-            $parents = $parents
                 ->sortBy(fn (Category $category) => [
                     $this->pinnedCategoryPriority($category, $locale),
                     -1 * (int) ($category->products_count ?? 0),
@@ -201,21 +187,14 @@ class HomeController extends ApiController
             $children = Category::query()
                 ->whereIn('parent_id', $parents->pluck('id'))
                 ->where('is_active', true)
+                ->whereIn('id', array_keys($counts))
                 ->with(['translations' => fn ($q) => $q->where('locale', $locale)])
                 ->orderByDesc('view_count')
                 ->orderByDesc('updated_at')
                 ->get()
                 ->groupBy('parent_id');
 
-            $childIds = $children->flatten()->pluck('id')->unique();
-            $latestProductIdsByCategory = $childIds->isEmpty()
-                ? collect()
-                : Product::query()
-                    ->whereIn('category_id', $childIds)
-                    ->where('is_active', true)
-                    ->selectRaw('MAX(id) as id, category_id')
-                    ->groupBy('category_id')
-                    ->pluck('id', 'category_id');
+            $latestProductIdsByCategory = collect($latestIds)->only($children->flatten()->pluck('id')->all());
 
             $productImages = $latestProductIdsByCategory->isEmpty()
                 ? collect()
@@ -255,6 +234,35 @@ class HomeController extends ApiController
                 ->values()
                 ->all();
         });
+    }
+
+    /**
+     * Products hang three levels deep, so each category counts everything below it.
+     *
+     * @return array{0: array<int, int>, 1: array<int, int>} products per category, newest product per category
+     */
+    private function categoryTreeProducts(): array
+    {
+        $parentOf = Category::query()->where('is_active', true)->pluck('parent_id', 'id');
+        $rows = Product::query()
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->selectRaw('category_id, COUNT(*) as aggregate, MAX(id) as latest_id')
+            ->groupBy('category_id')
+            ->toBase()
+            ->get();
+
+        $counts = $latest = [];
+        foreach ($rows as $row) {
+            $seen = [];
+            for ($id = (int) $row->category_id; $id && $parentOf->has($id) && ! isset($seen[$id]); $id = (int) $parentOf[$id]) {
+                $seen[$id] = true;
+                $counts[$id] = ($counts[$id] ?? 0) + (int) $row->aggregate;
+                $latest[$id] = max($latest[$id] ?? 0, (int) $row->latest_id);
+            }
+        }
+
+        return [$counts, $latest];
     }
 
     private function featuredCategoriesForHome(string $locale): array
@@ -340,10 +348,10 @@ class HomeController extends ApiController
 
             return [
                 'id' => $slide['id'] ?? 'hero-' . $index,
-                'kicker' => $slide['kicker'] ?? 'Featured',
+                'kicker' => $slide['kicker'] ?? $slide['badge'] ?? __('Featured'),
                 'title' => $slide['title'] ?? '',
                 'subtitle' => $slide['subtitle'] ?? '',
-                'cta' => $slide['primary_label'] ?? 'Shop now',
+                'cta' => $slide['primary_label'] ?? __('Shop now'),
                 'href' => $slide['primary_href'] ?? '/products',
                 'image' => $image,
                 'tone' => $this->toneForIndex($index),
@@ -500,16 +508,16 @@ class HomeController extends ApiController
         $strip = $homeContent?->top_strip ?? [];
         if (! is_array($strip) || empty($strip)) {
             return [
-                ['icon' => 'zap', 'title' => 'Flash deals daily', 'subtitle' => 'New drops every 24h.'],
-                ['icon' => 'check-circle', 'title' => 'Verified stock', 'subtitle' => 'We check suppliers for you.'],
-                ['icon' => 'truck', 'title' => 'Fast delivery', 'subtitle' => 'Clear ETAs at checkout.'],
+                ['icon' => 'zap', 'title' => __('Flash deals daily'), 'subtitle' => __('New drops every 24h.')],
+                ['icon' => 'check-circle', 'title' => __('Verified stock'), 'subtitle' => __('We check suppliers for you.')],
+                ['icon' => 'truck', 'title' => __('Fast delivery'), 'subtitle' => __('Clear ETAs at checkout.')],
             ];
         }
 
         return collect($strip)->map(fn (array $item) => [
             'icon' => (string) ($item['icon'] ?? 'zap'),
-            'title' => $item['title'] ?? 'Flash deals daily',
-            'subtitle' => $item['subtitle'] ?? 'New drops every 24h.',
+            'title' => $item['title'] ?? __('Flash deals daily'),
+            'subtitle' => $item['subtitle'] ?? __('New drops every 24h.'),
         ])->values()->all();
     }
 
@@ -715,16 +723,16 @@ class HomeController extends ApiController
     {
         return [
             [
-                'title' => 'Fast dispatch',
-                'body' => 'Suppliers confirm within 24-48 hours.',
+                'title' => __('Fast dispatch'),
+                'body' => __('Suppliers confirm within 24-48 hours.'),
             ],
             [
-                'title' => 'Easy returns',
-                'body' => 'Refunds if your item has issues.',
+                'title' => __('Easy returns'),
+                'body' => __('Refunds if your item has issues.'),
             ],
             [
-                'title' => 'Live support',
-                'body' => 'Chat with us 24/7 for order help.',
+                'title' => __('Live support'),
+                'body' => __('Chat with us 24/7 for order help.'),
             ],
         ];
     }

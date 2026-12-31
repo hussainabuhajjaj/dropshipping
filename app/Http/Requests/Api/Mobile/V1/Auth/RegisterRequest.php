@@ -27,7 +27,7 @@ class RegisterRequest extends BaseRequest
                 'required',
                 'string',
                 'max:40',
-                'regex:/^(?:\\+?225)?(?:01|05|07|21|25|27)\\d{8}$/',
+                'regex:/^(?:(?:\\+?225)?(?:01|05|07|21|25|27)\\d{8}|\\+?9710?5\\d{8})$/',
             ],
             'password' => ['required', 'string', 'min:6'],
             'device_name' => ['nullable', 'string', 'max:255'],

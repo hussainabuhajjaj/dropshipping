@@ -504,7 +504,7 @@ class CartController extends Controller
             ->first();
 
         if (!$coupon) {
-            return back()->withErrors(['code' => 'Coupon not found or inactive.'])->withInput();
+            return back()->withErrors(['code' => __('Coupon not found or inactive.')])->withInput();
         }
 
         $cart = $this->getCart();
@@ -528,14 +528,14 @@ class CartController extends Controller
 
         $this->captureAbandonedCart($this->cart());
 
-        return back()->with('cart_notice', 'Coupon applied.');
+        return back()->with('cart_notice', __('Coupon applied.'));
     }
 
     public function removeCoupon(): RedirectResponse
     {
         session()->forget('cart_coupon');
         $this->captureAbandonedCart($this->cart());
-        return back()->with('cart_notice', 'Coupon removed.');
+        return back()->with('cart_notice', __('Coupon removed.'));
     }
 
     public function abandon(Request $request): JsonResponse

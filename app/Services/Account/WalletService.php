@@ -34,6 +34,7 @@ class WalletService
             ->all();
 
         $availableCoupons = Coupon::query()
+            ->forShopper()
             ->where('is_active', true)
             ->where(function ($query) {
                 $now = now();

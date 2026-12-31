@@ -135,6 +135,7 @@ class AccountController extends Controller
             ->all();
 
         $availableCoupons = Coupon::query()
+            ->forShopper()
             ->where('is_active', true)
             ->where(function ($query) {
                 $now = Carbon::now();
@@ -415,6 +416,7 @@ class AccountController extends Controller
 
         $now = Carbon::now();
         $coupon = Coupon::query()
+            ->forShopper()
             ->where('code', $data['code'])
             ->where('is_active', true)
             ->where(fn($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', $now))

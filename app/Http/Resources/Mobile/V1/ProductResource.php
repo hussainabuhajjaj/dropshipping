@@ -7,6 +7,7 @@ namespace App\Http\Resources\Mobile\V1;
 use App\Http\Resources\Mobile\V1\Concerns\WithoutSuccessWrapper;
 use App\Models\Customer;
 use App\Models\WishlistItem;
+use App\Support\VariantLabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -33,11 +34,14 @@ class ProductResource extends \App\Http\Resources\Storefront\ProductResource
             : null;
         $primaryImage = is_array($data['media'] ?? null) ? ($data['media'][0] ?? null) : null;
         $summarySource = $localizedMarketing['description'] ?? $data['description'] ?? null;
-        $summary = trim(strip_tags((string) $summarySource));
+        $summary = trim((string) preg_replace('/\s+/u', ' ', strip_tags(str_replace('<', ' <', (string) $summarySource))));
 
         $data['primary_image'] = $primaryImage;
         $data['subtitle'] = $localizedMarketing['title'] ?? $data['category'] ?? null;
         $data['short_description'] = $summary !== '' ? Str::limit($summary, 140) : null;
+        $data['option_labels'] = $locale === 'ar'
+            ? (object) VariantLabel::map(array_column($data['variants'] ?? [], 'options'))
+            : null;
         $data['stock_on_hand'] = $stockOnHand;
         $data['inventory_status'] = $this->inventoryStatus($stockOnHand);
         $data['inventory_label'] = $this->inventoryLabel($stockOnHand);
@@ -47,7 +51,7 @@ class ProductResource extends \App\Http\Resources\Storefront\ProductResource
         $data['savings_amount'] = $discount['savings_amount'];
         $data['delivery'] = [
             'lead_time_days' => $leadTimeDays,
-            'label' => $leadTimeDays !== null ? "Ships in {$leadTimeDays} days" : null,
+            'label' => $leadTimeDays !== null ? __('Ships in :days days', ['days' => $leadTimeDays]) : null,
         ];
         $data['is_in_wishlist'] = $data['is_in_wishlist'] || $this->isInWishlist($request, (int) $product->id);
 
@@ -126,10 +130,10 @@ class ProductResource extends \App\Http\Resources\Storefront\ProductResource
     private function inventoryLabel(?int $stockOnHand): string
     {
         return match ($this->inventoryStatus($stockOnHand)) {
-            'out_of_stock' => 'Out of stock',
-            'low_stock' => 'Low stock',
-            'in_stock' => 'In stock',
-            default => 'Stock updates soon',
+            'out_of_stock' => __('Out of stock'),
+            'low_stock' => __('Low stock'),
+            'in_stock' => __('In stock'),
+            default => __('Stock updates soon'),
         };
     }
 

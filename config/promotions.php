@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    // Markets where the built-in first-order and high-value discounts run. Other markets only use
+    // the promotions and coupons switched on in the admin.
+    'automatic_markets' => ['ci'],
     'display' => [
         'enabled' => true,
     ],

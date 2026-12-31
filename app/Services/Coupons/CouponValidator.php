@@ -31,11 +31,11 @@ class CouponValidator
     public function validateForCart(Coupon $coupon, iterable $cartLines, float $subtotal, ?Customer $customer): ?string
     {
         if (! $coupon->isCurrentlyValid()) {
-            return 'Coupon not found or inactive.';
+            return __('Coupon not found or inactive.');
         }
 
         if ($coupon->min_order_total && $subtotal < (float) $coupon->min_order_total) {
-            return 'Coupon requires a higher order total.';
+            return __('Coupon requires a higher order total.');
         }
 
         if ($coupon->is_one_time_per_customer && $customer) {
@@ -46,7 +46,7 @@ class CouponValidator
                 ->exists();
 
             if ($alreadyRedeemed) {
-                return 'Coupon already redeemed.';
+                return __('Coupon already redeemed.');
             }
         }
 
@@ -55,7 +55,7 @@ class CouponValidator
             $eligibleProductIds = $coupon->products()->pluck('products.id')->all();
             $hasMatch = collect($lines)->contains(fn ($line) => in_array($line['product_id'], $eligibleProductIds, true));
             if (! $hasMatch) {
-                return 'Coupon does not apply to items in your cart.';
+                return __('Coupon does not apply to items in your cart.');
             }
         }
 
@@ -63,12 +63,12 @@ class CouponValidator
             $eligibleCategoryIds = $coupon->categories()->pluck('categories.id')->all();
             $hasMatch = collect($lines)->contains(fn ($line) => in_array($line['category_id'], $eligibleCategoryIds, true));
             if (! $hasMatch) {
-                return 'Coupon does not apply to items in your cart.';
+                return __('Coupon does not apply to items in your cart.');
             }
         }
 
         if ($coupon->exclude_on_sale && $this->hasSaleItems($lines)) {
-            return 'Coupon cannot be used on sale items.';
+            return __('Coupon cannot be used on sale items.');
         }
 
         return null;
