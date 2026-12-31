@@ -50,6 +50,11 @@ return [
             'label' => 'United Arab Emirates',
             'countries' => ['AE'],
             'currency' => 'AED',
+            // As printed on the Dubai E-Trader licence; shown in the footer and on the contact page.
+            'business' => [
+                'name' => ['en' => 'SIMBAZU FOR ONLINE SELLING', 'ar' => 'سيمبازو للبيع عبر الإنترنت'],
+                'licence' => '1605161',
+            ],
             // UAE prices are computed at runtime from persisted pricing inputs,
             // WITHOUT the CI external_shipping component. Checkout freight is a
             // separate CN -> AE CJ quote (see CJFreightService).

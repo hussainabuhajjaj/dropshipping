@@ -14,6 +14,7 @@ use App\Events\Orders\RefundProcessed;
 use App\Infrastructure\Fulfillment\Clients\CJDropshippingClient;
 use App\Infrastructure\Payments\Paystack\PaystackRefundService;
 use App\Infrastructure\Payments\Paystack\PaystackService;
+use App\Infrastructure\Payments\Stripe\StripeRefundService;
 use App\Models\Payment;
 use App\Notifications\Orders\OrderPendingPaymentNotification;
 use App\Notifications\Orders\OrderPaymentLinkNotification;
@@ -260,6 +261,8 @@ class ViewOrder extends ViewRecord
                     ->label('Initiate Refund')
                     ->icon('heroicon-o-banknotes')
                     ->color('danger')
+                    // Only marks the order refunded and moves no money, so Stripe orders use the real refund below.
+                    ->visible(fn (Order $record): bool => ! $record->payments()->where('provider', 'stripe')->where('status', 'paid')->exists())
                     ->schema([
                         TextInput::make('amount')->numeric()->required(),
                         TextInput::make('currency')->default(fn (Order $record) => $record->currency)->required(),
@@ -298,20 +301,17 @@ class ViewOrder extends ViewRecord
 
                         Event::dispatch(new RefundProcessed($record, (float) $data['amount'], $data['currency'], $data['reason']));
                     }),
-                Actions\Action::make('processPaystackRefund')
-                    ->label('Process Paystack Refund')
+                Actions\Action::make('processCardRefund')
+                    ->label('Refund Customer')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
                     ->visible(function (Order $record) {
-                        $payment = $record->payments()
-                            ->where('provider', 'paystack')
-                            ->where('status', 'paid')
-                            ->first();
+                        $payment = self::refundablePayment($record);
                         return $payment && ($payment->refunded_amount < $payment->amount);
                     })
                     ->requiresConfirmation()
-                    ->modalHeading('Process Paystack Refund')
-                    ->modalDescription('This will process a real refund through Paystack API.')
+                    ->modalHeading('Refund Customer')
+                    ->modalDescription('This sends real money back to the customer. It does not cancel the order with CJ.')
                     ->schema([
                         TextInput::make('amount')
                             ->label('Refund Amount')
@@ -319,11 +319,11 @@ class ViewOrder extends ViewRecord
                             ->required()
                             ->prefix(function (Order $record): string { return $record->currency; })
                             ->default(function (Order $record): float {
-                                $payment = $record->payments()->where('provider', 'paystack')->where('status', 'paid')->first();
+                                $payment = self::refundablePayment($record);
                                 return $payment ? ($payment->amount - $payment->refunded_amount) : 0;
                             })
                             ->helperText(function (Order $record): string {
-                                $payment = $record->payments()->where('provider', 'paystack')->where('status', 'paid')->first();
+                                $payment = self::refundablePayment($record);
                                 if ($payment) {
                                     $available = $payment->amount - $payment->refunded_amount;
                                     return "Available to refund: {$available} {$payment->currency}";
@@ -338,16 +338,13 @@ class ViewOrder extends ViewRecord
                     ])
                     ->action(function (Order $record, array $data): void {
                     try {
-                        $payment = $record->payments()
-                            ->where('provider', 'paystack')
-                            ->where('status', 'paid')
-                            ->first();
-                        
+                        $payment = self::refundablePayment($record);
+
                         if (!$payment) {
-                            throw new \RuntimeException('No Paystack payment found for this order.');
+                            throw new \RuntimeException('No refundable card payment found for this order.');
                         }
 
-                        $refundService = app(PaystackRefundService::class);
+                        $refundService = app($payment->provider === 'stripe' ? StripeRefundService::class : PaystackRefundService::class);
                         $refundService->refund(
                             $payment,
                             (float) $data['amount'],
@@ -358,7 +355,7 @@ class ViewOrder extends ViewRecord
                         OrderAuditLog::create([
                             'order_id' => $record->id,
                             'user_id' => auth()->id(),
-                            'action' => 'paystack_refund_processed',
+                            'action' => $payment->provider.'_refund_processed',
                             'note' => $data['reason'],
                             'payload' => [
                                 'amount' => $data['amount'],
@@ -371,13 +368,13 @@ class ViewOrder extends ViewRecord
                             'refund',
                             'refunded',
                             $data['reason'],
-                            ['amount' => $data['amount'], 'provider' => 'paystack']
+                            ['amount' => $data['amount'], 'provider' => $payment->provider]
                         );
 
                         Notification::make()
                             ->success()
                             ->title('Refund Processed')
-                            ->body("Paystack refund of {$data['amount']} {$payment->currency} processed successfully.")
+                            ->body("Refund of {$data['amount']} {$payment->currency} processed successfully.")
                             ->send();
                             
                     } catch (\Exception $e) {
@@ -541,5 +538,13 @@ class ViewOrder extends ViewRecord
         }
 
         return $total;
+    }
+
+    private static function refundablePayment(Order $record): ?\App\Domain\Payments\Models\Payment
+    {
+        return $record->payments()
+            ->whereIn('provider', ['paystack', 'stripe'])
+            ->where('status', 'paid')
+            ->first();
     }
 }

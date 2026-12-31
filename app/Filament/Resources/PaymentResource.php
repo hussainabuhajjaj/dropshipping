@@ -20,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use App\Infrastructure\Payments\Paystack\PaystackRefundService;
+use App\Infrastructure\Payments\Stripe\StripeRefundService;
 use Illuminate\Support\Facades\Auth;
 
 class PaymentResource extends BaseResource
@@ -82,7 +83,7 @@ class PaymentResource extends BaseResource
                     ->color('danger')
                     ->visible(fn (Payment $record) => 
                         $record->status === 'paid' && 
-                        $record->provider === 'paystack' &&
+                        in_array($record->provider, ['paystack', 'stripe'], true) &&
                         ($record->refunded_amount < $record->amount)
                     )
                     ->requiresConfirmation()
@@ -112,7 +113,7 @@ class PaymentResource extends BaseResource
                     ])
                     ->action(function (Payment $record, array $data) {
                         try {
-                            $refundService = app(PaystackRefundService::class);
+                            $refundService = app($record->provider === 'stripe' ? StripeRefundService::class : PaystackRefundService::class);
                             $refundService->refund(
                                 $record,
                                 (float) $data['amount'],

@@ -345,9 +345,9 @@ class OrderResource extends BaseResource
                     ->label('Refund')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
-                    ->requiresConfirmation()
                     ->visible(fn(Order $record) => $record->payment_status === 'paid' && $record->status !== 'refunded')
-                    ->action(fn(Order $record) => $record->refund()),
+                    // The order page asks for the amount and reason and sends the money back.
+                    ->url(fn(Order $record) => static::getUrl('view', ['record' => $record])),
 
                 ActionsAction::make('mark_fulfilled')
                     ->label('Mark as Fulfilled')
@@ -411,13 +411,6 @@ class OrderResource extends BaseResource
                         ->color('success')
                         ->requiresConfirmation()
                         ->action(fn($records) => $records->each->markAsFulfilled()),
-
-                    ActionsBulkAction::make('bulk_refund')
-                        ->label('Refund')
-                        ->icon('heroicon-o-arrow-uturn-left')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->action(fn($records) => $records->each->refund()),
                 ]),
             ]);
     }

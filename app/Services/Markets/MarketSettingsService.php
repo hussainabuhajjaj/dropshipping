@@ -176,7 +176,7 @@ final class MarketSettingsService
     }
 
     /**
-     * @return array{whatsapp:?string,whatsapp_digits:?string,whatsapp_url:?string,phone:?string,email:?string,address:?string,
+     * @return array{whatsapp:?string,whatsapp_digits:?string,whatsapp_url:?string,phone:?string,email:?string,address:?string,business_name:?string,licence:?string,
      *     country:?string,maps_url:?string,hours:?string,social_links:array}
      */
     public function contact(?string $market, ?string $locale = null): array
@@ -201,6 +201,8 @@ final class MarketSettingsService
             'phone' => $row?->support_phone ?: $site?->support_phone,
             'email' => $row?->support_email ?: $site?->support_email,
             'address' => $row?->business_address,
+            'business_name' => config("markets.markets.{$market}.business.name.".($locale === 'ar' ? 'ar' : 'en')),
+            'licence' => config("markets.markets.{$market}.business.licence"),
             'country' => $row?->country_name ?: config("markets.markets.{$market}.label"),
             'maps_url' => $row?->maps_url,
             'hours' => $hours ?: $site?->support_hours,

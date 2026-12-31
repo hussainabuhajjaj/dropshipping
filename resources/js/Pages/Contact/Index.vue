@@ -97,6 +97,12 @@
           </div>
         </div>
 
+        <!-- Licensed business (market-specific) -->
+        <div v-if="page.props.marketContact?.licence" class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+          <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ page.props.marketContact.business_name }}</h3>
+          <p class="text-slate-600">{{ t('Trade licence no. :number', { number: page.props.marketContact.licence }) }}</p>
+        </div>
+
         <!-- Address (market-specific) -->
         <div v-if="businessAddress" class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
           <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ t('Address') }}</h3>

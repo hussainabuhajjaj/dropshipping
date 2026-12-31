@@ -479,6 +479,7 @@
                 <div
                     class="container-base flex flex-col gap-2 py-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
                     <span>{{ copyrightText }} (c) {{ new Date().getFullYear() }}</span>
+                    <span v-if="page.props.marketContact?.licence">{{ page.props.marketContact.business_name }} · {{ t('Trade licence no. :number', {number: page.props.marketContact.licence}) }}</span>
                     <span>{{ deliveryNotice }}</span>
                 </div>
             </div>
