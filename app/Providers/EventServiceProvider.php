@@ -39,8 +39,6 @@ use App\Models\Promotion;
 use App\Observers\CouponObserver;
 use App\Observers\ProductObserver;
 use App\Observers\PromotionObserver;
-use Illuminate\Auth\Events\Registered;
-use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -54,9 +52,6 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Login::class => [
             LogAdminLogin::class,
-        ],
-        Registered::class => [
-            SendEmailVerificationNotification::class,
         ],
         OrderPlaced::class => [
             MaterializeLinehaulShipment::class,
@@ -101,6 +96,11 @@ class EventServiceProvider extends ServiceProvider
             LinkAffiliateReferralToCustomer::class,
         ],
     ];
+
+    /** Laravel's own event provider already sends the sign-up verification email. */
+    protected function configureEmailVerification(): void
+    {
+    }
 
     public function boot(): void
     {
