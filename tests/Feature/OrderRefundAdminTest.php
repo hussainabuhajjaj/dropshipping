@@ -86,6 +86,7 @@ class OrderRefundAdminTest extends TestCase
             $names = array_map(fn ($listener) => str_replace('@handle', '', $listener), array_filter($listeners, 'is_string'));
             $this->assertSame(array_values(array_unique($names)), array_values($names), "{$event} runs a listener twice.");
         }
+        $this->assertTrue(app('events')->hasListeners(\Illuminate\Auth\Events\Registered::class));
     }
 
     private function assertEmailed(string $money): void
