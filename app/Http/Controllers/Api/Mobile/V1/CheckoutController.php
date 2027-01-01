@@ -144,18 +144,7 @@ class CheckoutController extends ApiController
             return [$order, $payment];
         });
 
-        $selectedItemIds = $cartItems->modelKeys();
-        $cart->items()->whereIn('id', $selectedItemIds)->delete();
-        $cart->unsetRelation('items');
-        $remainingItems = $cart->items()->with(['product.images', 'variant'])->get();
-        if ($remainingItems->isEmpty()) {
-            $cart->shippings()->delete();
-            $cart->delete();
-        } else {
-            $cart->setRelation('items', $remainingItems);
-            $cart->calculateShippingFees();
-        }
-
+        // The cart stays until the order is paid (ClearCustomerCartOnOrderPaid), so a cancelled payment loses nothing.
         return $this->created(new CheckoutConfirmResource([
             'order_number' => $order->number,
             'payment_reference' => $payment->provider_reference,

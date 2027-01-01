@@ -703,5 +703,6 @@
     "Your location is outside the country you are shopping in. Please type the address.": "Votre position est en dehors du pays où vous achetez. Veuillez saisir l'adresse.",
     "We could not find your address. Please type it.": "Nous n'avons pas trouvé votre adresse. Veuillez la saisir.",
     "Check the address and add your building and flat number.": "Vérifiez l'adresse et ajoutez le bâtiment et l'appartement.",
-    "Name, phone, address and city are required.": "Le nom, le téléphone, l'adresse et la ville sont obligatoires."
+    "Name, phone, address and city are required.": "Le nom, le téléphone, l'adresse et la ville sont obligatoires.",
+    "Remove this item from your cart?": "Retirer cet article de votre panier ?"
 }

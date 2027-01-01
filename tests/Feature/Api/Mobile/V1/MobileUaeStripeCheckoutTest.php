@@ -133,6 +133,8 @@ class MobileUaeStripeCheckoutTest extends TestCase
 
         $payment = Payment::query()->where('order_id', $order->id)->sole();
         $this->assertSame('cs_test_mobile', $payment->provider_reference);
+        $this->get(route('stripe.checkout.mobile-return', ['cancelled' => 1]))->assertRedirect();
+        $this->assertSame(1, Cart::query()->where('user_id', $customer->id)->sole()->items()->count());
         Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://api.stripe.com/v1/checkout/sessions')
             && str_starts_with((string) $request['success_url'], route('stripe.checkout.mobile-return').'?session_id=')
             && $request['line_items[0][price_data][currency]'] === 'aed');
@@ -159,6 +161,7 @@ class MobileUaeStripeCheckoutTest extends TestCase
         $this->assertStringContainsString('order_number='.$order->number, $location);
         $this->assertSame('paid', $payment->refresh()->status);
         $this->assertSame('paid', $order->refresh()->payment_status);
+        $this->assertFalse(Cart::query()->where('user_id', $customer->id)->exists());
 
         $this->postJson('/api/mobile/v1/payments/verify?country=AE', [
             'reference' => 'cs_test_mobile',
