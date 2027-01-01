@@ -273,15 +273,18 @@ class MultiMarketSeparationTest extends TestCase
 
         $this->withSession($session)->get('/locale/en')->assertRedirect();
 
-        $props = $this->get('/products')->assertOk()->viewData('page')['props'];
-        $this->assertSame('en', $props['locale']);
-        $this->assertSame('ltr', $props['direction']);
-        $this->assertSame('uae', $props['market']['id']);
+        // The choice must last beyond the first page.
+        foreach (range(1, 3) as $visit) {
+            $props = $this->get('/products')->assertOk()->viewData('page')['props'];
+            $this->assertSame('en', $props['locale']);
+            $this->assertSame('ltr', $props['direction']);
+            $this->assertSame('uae', $props['market']['id']);
+        }
     }
 
     public function test_ci_localization_is_unchanged_and_never_arabic(): void
     {
-        $this->withSession([StorefrontMarket::SESSION_KEY => 'AE', 'locale.uae' => 'ar']);
+        $this->withSession([StorefrontMarket::SESSION_KEY => 'AE', 'market_locale.uae' => 'ar']);
 
         $props = $this->withSession([StorefrontMarket::SESSION_KEY => 'CI', 'locale' => 'fr'])
             ->get('/products')->assertOk()->viewData('page')['props'];

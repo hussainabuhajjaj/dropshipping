@@ -167,7 +167,8 @@ final class MarketSettingsService
 
     public static function localeSessionKey(string $market): string
     {
-        return "locale.{$market}";
+        // Not under "locale": SetLocale stores a plain string there and would erase it.
+        return "market_locale.{$market}";
     }
 
     public static function isRtl(string $locale): bool
