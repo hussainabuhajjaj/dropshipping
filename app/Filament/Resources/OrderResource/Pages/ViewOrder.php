@@ -258,15 +258,16 @@ class ViewOrder extends ViewRecord
                         );
                     }),
                 Actions\Action::make('refund')
-                    ->label('Initiate Refund')
+                    ->label('Mark as Refunded')
                     ->icon('heroicon-o-banknotes')
                     ->color('danger')
-                    // Only marks the order refunded and moves no money, so Stripe orders use the real refund below.
-                    ->visible(fn (Order $record): bool => ! $record->payments()->where('provider', 'stripe')->where('status', 'paid')->exists())
+                    // Moves no money, so orders paid by card use the real refund below.
+                    ->visible(fn (Order $record): bool => $record->status !== 'refunded' && ! self::refundablePayment($record))
+                    ->modalDescription('This sends no money. Use it only after you have paid the customer back another way: they are emailed that the refund is done.')
                     ->schema([
                         TextInput::make('amount')->numeric()->required(),
                         TextInput::make('currency')->default(fn (Order $record) => $record->currency)->required(),
-                        Textarea::make('reason')->rows(3)->required(),
+                        Textarea::make('reason')->rows(3)->required()->helperText('The customer sees this in their email.'),
                         Toggle::make('force')->label('Force after delivery')->default(false),
                     ])
                     ->action(function (Order $record, array $data): void {
@@ -334,6 +335,7 @@ class ViewOrder extends ViewRecord
                             ->label('Refund Reason')
                             ->required()
                             ->rows(3)
+                            ->helperText('The customer sees this in their email.')
                             ->placeholder('Customer request, damaged goods, etc.'),
                     ])
                     ->action(function (Order $record, array $data): void {
@@ -376,6 +378,9 @@ class ViewOrder extends ViewRecord
                             ->title('Refund Processed')
                             ->body("Refund of {$data['amount']} {$payment->currency} processed successfully.")
                             ->send();
+
+                        // The money has gone: a failed email must not look like a failed refund.
+                        rescue(fn () => event(new RefundProcessed($record, (float) $data['amount'], $payment->currency, $data['reason'])));
                             
                     } catch (\Exception $e) {
                         Notification::make()

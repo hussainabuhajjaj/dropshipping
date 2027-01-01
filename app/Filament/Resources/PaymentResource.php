@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
+use App\Events\Orders\RefundProcessed;
 use App\Filament\Resources\PaymentResource\Pages;
 use App\Filament\Resources\PaymentResource\RelationManagers\PaymentEventsRelationManager;
 use App\Filament\Resources\PaymentResource\RelationManagers\PaymentWebhooksRelationManager;
@@ -109,6 +110,7 @@ class PaymentResource extends BaseResource
                             ->label('Refund Reason')
                             ->required()
                             ->rows(3)
+                            ->helperText('The customer sees this in their email.')
                             ->placeholder('Explain why this payment is being refunded...'),
                     ])
                     ->action(function (Payment $record, array $data) {
@@ -126,6 +128,9 @@ class PaymentResource extends BaseResource
                                 ->title('Refund Processed')
                                 ->body("Refund of {$data['amount']} {$record->currency} has been processed successfully.")
                                 ->send();
+
+                            // The money has gone: a failed email must not look like a failed refund.
+                            rescue(fn () => $record->order && event(new RefundProcessed($record->order, (float) $data['amount'], $record->currency, $data['reason'])));
                         } catch (\Exception $e) {
                             Notification::make()
                                 ->danger()
