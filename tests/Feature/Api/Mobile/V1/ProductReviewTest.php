@@ -35,7 +35,7 @@ class ProductReviewTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('meta.total', 1);
 
-        $customer = Customer::factory()->create();
+        $customer = Customer::factory()->create(['email_verified_at' => now()]);
         Sanctum::actingAs($customer);
 
         $address = Address::factory()->create(['customer_id' => $customer->id]);
@@ -90,7 +90,7 @@ class ProductReviewTest extends TestCase
 
     public function test_review_rating_validation(): void
     {
-        $customer = Customer::factory()->create();
+        $customer = Customer::factory()->create(['email_verified_at' => now()]);
         $product = Product::factory()->create(['is_active' => true]);
 
         Sanctum::actingAs($customer);
