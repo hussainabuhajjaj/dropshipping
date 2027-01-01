@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domain\Common\Models\Address;
 use App\Domain\Fulfillment\Services\CJFreightService;
 use App\Http\Middleware\TrackStorefrontVisit;
+use App\Infrastructure\Payments\Paystack\PaystackService;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Customer;
@@ -67,6 +68,10 @@ class GuestCheckoutUaeTest extends TestCase
         $freight = Mockery::mock(CJFreightService::class);
         $freight->shouldReceive('quote')->andReturn([['logisticName' => 'CJE', 'price' => 12.34]]);
         $this->app->instance(CJFreightService::class, $freight);
+
+        $paystack = Mockery::mock(PaystackService::class);
+        $paystack->shouldNotReceive('initializeTransaction');
+        $this->app->instance(PaystackService::class, $paystack);
     }
 
     public function test_guest_pays_gets_the_email_and_tracks_the_order(): void
