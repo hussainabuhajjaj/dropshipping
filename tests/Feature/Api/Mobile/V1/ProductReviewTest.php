@@ -72,6 +72,8 @@ class ProductReviewTest extends TestCase
             'delivered_at' => now(),
         ]);
 
+        $this->getJson('/api/mobile/v1/orders/DS-1002')->assertOk()->assertJsonPath('data.items.0.reviewSlug', $product->slug);
+
         $create = $this->postJson('/api/mobile/v1/products/' . $product->slug . '/reviews', [
             'order_item_id' => $orderItem->id,
             'rating' => 5,
@@ -82,6 +84,8 @@ class ProductReviewTest extends TestCase
         $create->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.rating', 5);
+
+        $this->getJson('/api/mobile/v1/orders/DS-1002')->assertOk()->assertJsonPath('data.items.0.reviewSlug', null);
     }
 
     public function test_review_rating_validation(): void

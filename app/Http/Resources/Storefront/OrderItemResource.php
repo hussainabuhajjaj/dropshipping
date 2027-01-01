@@ -54,6 +54,19 @@ class OrderItemResource extends JsonResource
             'price' => (float) $this->resource->unit_price,
             'currency' => (string) ($this->resource->currency ?? $this->resource->order?->currency ?? 'USD'),
             'image' => $image,
+            'reviewSlug' => $this->reviewable() ? $product?->slug : null,
         ];
+    }
+
+    /** The same rules ProductReviewService applies when a review is sent. */
+    private function reviewable(): bool
+    {
+        $item = $this->resource;
+
+        return $item->order?->customer_id !== null
+            && $item->order->status === 'fulfilled'
+            && $item->fulfillment_status === 'fulfilled'
+            && $item->shipments->contains(fn ($shipment) => $shipment->delivered_at !== null)
+            && ! $item->review;
     }
 }

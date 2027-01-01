@@ -866,5 +866,16 @@
     "No account needed. Already have one?": "Pas besoin de compte. Vous en avez déjà un ?",
     "This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.": "Ce code a déjà été utilisé avec cet e-mail ou ce numéro de téléphone, nous l'avons donc retiré. Vérifiez le nouveau total et payez à nouveau.",
     "Promo code or gift card": "Code promo ou carte cadeau",
-    "Your payment is encrypted and processed securely.": "Votre paiement est chiffré et traité en toute sécurité."
+    "Your payment is encrypted and processed securely.": "Votre paiement est chiffré et traité en toute sécurité.",
+    "No internet connection. Check it and try again.": "Pas de connexion Internet. Vérifiez-la et réessayez.",
+    "Something went wrong. Please try again.": "Une erreur s'est produite. Veuillez réessayer.",
+    "Your details": "Vos coordonnées",
+    "Email for order updates": "E-mail pour le suivi de la commande",
+    "Have an account? Log in": "Vous avez un compte ? Connectez-vous",
+    "What did you like or dislike?": "Qu'avez-vous aimé ou moins aimé ?",
+    "Choose a rating and write a few words.": "Choisissez une note et écrivez quelques mots.",
+    "Thank you. Your review was sent.": "Merci. Votre avis a été envoyé.",
+    "Write a review": "Écrire un avis",
+    "Enter a valid email address.": "Saisissez une adresse e-mail valide.",
+    "Sending...": "Envoi..."
 }

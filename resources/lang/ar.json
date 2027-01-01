@@ -2200,5 +2200,13 @@
     "No account needed. Already have one?": "لا تحتاج إلى حساب. لديك حساب بالفعل؟",
     "This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.": "استُخدم هذا الرمز من قبل بهذا البريد الإلكتروني أو رقم الهاتف، لذلك أزلناه. راجع المجموع الجديد ثم ادفع مرة أخرى.",
     "Promo code or gift card": "رمز القسيمة أو بطاقة هدايا",
-    "Your payment is encrypted and processed securely.": "دفعتك مشفرة وتتم معالجتها بأمان."
+    "Your payment is encrypted and processed securely.": "دفعتك مشفرة وتتم معالجتها بأمان.",
+    "No internet connection. Check it and try again.": "لا يوجد اتصال بالإنترنت. تحقق من الاتصال وحاول مرة أخرى.",
+    "Something went wrong. Please try again.": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "Your details": "بياناتك",
+    "Email for order updates": "البريد الإلكتروني لمتابعة الطلب",
+    "Have an account? Log in": "لديك حساب؟ سجّل الدخول",
+    "What did you like or dislike?": "ما الذي أعجبك أو لم يعجبك؟",
+    "Choose a rating and write a few words.": "اختر تقييماً واكتب بضع كلمات.",
+    "Thank you. Your review was sent.": "شكراً لك. تم إرسال مراجعتك."
 }
