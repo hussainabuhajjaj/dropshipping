@@ -79,7 +79,9 @@ jobs:
               print('::error title=part '+p+' crashed::'+open('out.txt').read()[-3000:].replace('%','%25').replace('\n','%0A'))
           else:
               c=list(E.parse('junit.xml').iter('testcase'));b=[(t,q) for t in c for q in t if q.tag in('failure','error')]
-              s=['%d tests, %d failed'%(len(c),len(b))]+['%s::%s | %s'%(t.get('class','').split('.')[-1],t.get('name'),' '.join((q.text or '').split())[:900]) for t,q in b]
+              s=['%d tests, %d failed'%(len(c),len(b))]+['%s::%s | %s'%(t.get('class','').split('.')[-1],t.get('name'),' '.join((q.text or '').split())[:230]) for t,q in b]
+              for t,q in b:
+                  if 'GuestCheckoutUae' in t.get('class',''): print('::notice title=guest::GUEST '+' '.join((q.text or '').split())[:1800].replace('%','%25'))
               for n in range(0,len(s),12):print('::notice title=part '+p+'::'+'%0A'.join(z.replace('%','%25') for z in s[n:n+12]))
           P
           exit $code
