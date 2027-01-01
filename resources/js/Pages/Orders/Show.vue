@@ -8,7 +8,7 @@
                 <!-- HEADER -->
                 <section class="flex justify-between items-start">
                     <div>
-                        <h1 class="text-2xl font-bold text-slate-900">{{ t('Order') }} <span dir="ltr">#{{ order.number }}</span></h1>
+                        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Order') }} <span dir="ltr">#{{ order.number }}</span></h1>
 
                         <div class="flex gap-2 mt-2">
               <span :class="statusBadge(order.status)">

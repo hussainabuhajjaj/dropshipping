@@ -3,7 +3,7 @@
     <article class="mx-auto max-w-3xl space-y-8">
       <header class="space-y-2">
         <p class="text-xs font-semibold text-slate-400">{{ t('Customs') }}</p>
-        <h1 class="text-3xl font-semibold text-slate-900">{{ t('Customs Disclaimer') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Customs Disclaimer') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('What to expect during customs clearance for shipments to Cote d\'Ivoire.') }}
         </p>

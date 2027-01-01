@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <div class="mx-auto max-w-2xl space-y-6 text-center">
       <p class="text-xs font-semibold text-slate-400">{{ t('Order placed') }}</p>
-      <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('Thank you') }}</h1>
+      <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Thank you') }}</h1>
       <p v-if="page.props.flash?.status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
         {{ page.props.flash.status }}
       </p>

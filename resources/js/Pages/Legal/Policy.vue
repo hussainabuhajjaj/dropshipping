@@ -5,7 +5,7 @@
         <p class="text-xs font-semibold text-slate-400">
           {{ pageTitle }}
         </p>
-        <h1 class="text-3xl font-semibold text-slate-900">
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
           {{ pageTitle }}
         </h1>
         <p v-if="pageDescription" class="text-sm text-slate-600">

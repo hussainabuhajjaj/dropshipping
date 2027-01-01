@@ -3,7 +3,7 @@
     <section class="space-y-10">
       <header class="space-y-2">
         <p class="text-xs font-semibold text-slate-400">{{ t('Collections') }}</p>
-        <h1 class="text-3xl font-semibold text-slate-900">{{ t('Seasonal drops & curated collections') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Seasonal drops & curated collections') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('Browse themed edits, seasonal drops, and buyer guides curated by our team.') }}
         </p>

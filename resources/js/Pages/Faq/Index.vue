@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-4xl space-y-8">
       <header class="space-y-2">
         <p class="text-xs font-semibold text-slate-400">{{ t('FAQ') }}</p>
-        <h1 class="text-3xl font-semibold text-slate-900">{{ t('Answers to common questions') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Answers to common questions') }}</h1>
         <p class="text-sm text-slate-600">
           {{ marketDelivery.usesMarketCopy.value && !marketDelivery.customsApplies.value
             ? t('Delivery timelines and payment information for your orders.')

@@ -3,7 +3,7 @@
     <div class="max-w-5xl mx-auto py-10 space-y-8">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold">{{ t('Deals') }}</h1>
+          <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Deals') }}</h1>
           <p class="text-slate-500 text-sm">{{ t('Automatic discounts applied on qualifying orders.') }}</p>
         </div>
         <Link href="/promotions/flash-sales" class="text-sm text-accent-ink font-semibold">

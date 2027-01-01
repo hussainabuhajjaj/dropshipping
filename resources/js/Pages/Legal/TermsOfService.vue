@@ -3,7 +3,7 @@
     <article class="mx-auto max-w-3xl space-y-8">
       <header class="space-y-2">
         <p class="text-xs font-semibold text-slate-400">{{ t('Terms') }}</p>
-        <h1 class="text-3xl font-semibold text-slate-900">{{ t('Terms of Service') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Terms of Service') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('The conditions for using our site and services. Please read carefully before ordering.') }}
         </p>

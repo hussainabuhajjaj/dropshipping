@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-3xl space-y-6">
       <div class="space-y-3 text-center">
         <p class="text-xs font-semibold text-slate-400">{{ t('Track') }}</p>
-        <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('Order tracking') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Order tracking') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('Enter your order number and email to see delivery status. Tracking updates appear once the supplier ships.') }}
         </p>

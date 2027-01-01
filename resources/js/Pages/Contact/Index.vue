@@ -3,7 +3,7 @@
     <div class="mx-auto max-w-4xl px-4 py-8">
       <!-- Header -->
       <header class="mb-12 text-center">
-        <h1 class="text-4xl font-bold text-slate-900 mb-4">
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl mb-4">
           {{ pageTitle }}
         </h1>
         <p class="text-lg text-slate-600">

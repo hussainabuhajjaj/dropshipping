@@ -10,7 +10,7 @@
           {{ collection.hero_kicker || t('Collection') }}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ collection.title }}</h1>
+          <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ collection.title }}</h1>
           <p class="max-w-xl text-sm text-slate-500">
             {{ collection.hero_subtitle || collection.description || t('Curated products picked for this collection.') }}
           </p>

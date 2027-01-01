@@ -3,7 +3,7 @@
     <article class="mx-auto max-w-3xl space-y-8">
       <header class="space-y-2">
         <p class="text-xs font-semibold text-slate-400">{{ t('Policy') }}</p>
-        <h1 class="text-3xl font-semibold text-slate-900">{{ t('Privacy Policy') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Privacy Policy') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('How we collect, use, and protect your data when you shop with us.') }}
         </p>

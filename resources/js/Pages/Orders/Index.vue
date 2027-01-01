@@ -1,10 +1,9 @@
 <template>
   <StorefrontLayout>
     <div class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ t('My orders') }}</h1>
+      <PageHeader :title="t('My orders')">
         <Link href="/products" class="btn-ghost">{{ t('Continue shopping') }}</Link>
-      </div>
+      </PageHeader>
 
       <div v-if="orders.length" class="space-y-3">
         <div
@@ -91,6 +90,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue'
 import { useOrderLabels } from '@/composables/useOrderLabels.js'
 
 const { orderStatusLabel, paymentStatusLabel } = useOrderLabels()

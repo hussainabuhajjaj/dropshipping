@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <div class="mx-auto max-w-5xl space-y-6">
       <div class="space-y-2 border-b-2 border-ink pb-5">
-        <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('We are here to help') }}</h1>
+        <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('We are here to help') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('For order issues, customs questions, or delivery updates, reach out and we will respond quickly.') }}
         </p>

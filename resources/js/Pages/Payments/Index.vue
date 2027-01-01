@@ -2,7 +2,7 @@
     <StorefrontLayout>
         <div class="max-w-7xl mx-auto">
             <div class="flex justify-between items-center mb-8">
-                <h1 class="text-3xl font-bold text-slate-900">{{ t('Payment') }}</h1>
+                <h1 class="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{{ t('Payment') }}</h1>
             </div>
 
             <FreeShippingBar
