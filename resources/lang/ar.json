@@ -2182,5 +2182,19 @@
     "Your session timed out for security. Refresh the page and try again.": "انتهت الجلسة لحمايتك. حدّث الصفحة وحاول مرة أخرى.",
     "We could not complete that request.": "لم نتمكن من إكمال الطلب.",
     "Added to cart": "تمت الإضافة إلى السلة",
-    "Your card payment is processed securely by Stripe.": "تتم معالجة الدفع بالبطاقة بأمان عبر Stripe."
+    "Your card payment is processed securely by Stripe.": "تتم معالجة الدفع بالبطاقة بأمان عبر Stripe.",
+    "Order received": "تم استلام الطلب",
+    "Issue detected": "يوجد إشكال في الطلب",
+    "Payment confirmed. Your order is being prepared.": "تم تأكيد الدفع ونجهّز طلبك الآن.",
+    "We have your order and are waiting for your payment.": "استلمنا طلبك وننتظر إتمام الدفع.",
+    "We are preparing your shipment from the supplier.": "نجهّز شحنتك من المورّد.",
+    "Your order has been shipped from the warehouse.": "خرج طلبك من المستودع.",
+    "Your package is on the way to your country.": "شحنتك في الطريق إلى بلدك.",
+    "Your package is out for delivery today.": "شحنتك خرجت للتوصيل اليوم.",
+    "Your order has been delivered. Thank you!": "تم توصيل طلبك. شكراً لك!",
+    "There is an issue with your order. Our team will contact you shortly.": "يوجد إشكال في طلبك وسيتواصل معك فريقنا قريباً.",
+    "This order has been refunded.": "تم رد مبلغ هذا الطلب.",
+    "This order was cancelled.": "تم إلغاء هذا الطلب.",
+    "Your order is being processed.": "نعمل على تجهيز طلبك.",
+    "Placed": "تاريخ الطلب"
 }

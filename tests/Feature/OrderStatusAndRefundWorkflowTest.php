@@ -106,4 +106,17 @@ class OrderStatusAndRefundWorkflowTest extends TestCase
             $this->assertNotEmpty($explanation, "No explanation for status: $status");
         }
     }
+
+    public function test_cancelled_and_unpaid_orders_do_not_claim_a_refund_or_payment(): void
+    {
+        $cancelled = new \App\Domain\Orders\Models\Order(['status' => 'cancelled', 'customer_status' => 'cancelled']);
+        $this->assertSame('Cancelled', $cancelled->getCustomerStatusLabel());
+        $this->assertSame('This order was cancelled.', $cancelled->getCustomerStatusExplanation());
+
+        $unpaid = new \App\Domain\Orders\Models\Order(['status' => 'pending', 'payment_status' => 'unpaid']);
+        $this->assertStringContainsString('waiting for your payment', $unpaid->getCustomerStatusExplanation());
+
+        $paid = new \App\Domain\Orders\Models\Order(['status' => 'paid', 'payment_status' => 'paid']);
+        $this->assertStringContainsString('Payment confirmed', $paid->getCustomerStatusExplanation());
+    }
 }

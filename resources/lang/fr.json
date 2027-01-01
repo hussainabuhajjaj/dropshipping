@@ -845,5 +845,22 @@
     "We could not complete that request.": "Nous n'avons pas pu traiter cette demande.",
     "Back to home": "Retour à l'accueil",
     "Added to cart": "Ajouté au panier",
-    "Your card payment is processed securely by Stripe.": "Votre paiement par carte est traité en toute sécurité par Stripe."
+    "Your card payment is processed securely by Stripe.": "Votre paiement par carte est traité en toute sécurité par Stripe.",
+    "Order received": "Commande reçue",
+    "Processing": "En préparation",
+    "Dispatched": "Expédiée",
+    "Out for delivery": "En cours de livraison",
+    "Issue detected": "Problème détecté",
+    "Payment confirmed. Your order is being prepared.": "Paiement confirmé. Votre commande est en préparation.",
+    "We have your order and are waiting for your payment.": "Nous avons votre commande et attendons votre paiement.",
+    "We are preparing your shipment from the supplier.": "Nous préparons votre colis chez le fournisseur.",
+    "Your order has been shipped from the warehouse.": "Votre commande a quitté l'entrepôt.",
+    "Your package is on the way to your country.": "Votre colis est en route vers votre pays.",
+    "Your package is out for delivery today.": "Votre colis est en cours de livraison aujourd'hui.",
+    "Your order has been delivered. Thank you!": "Votre commande a été livrée. Merci !",
+    "There is an issue with your order. Our team will contact you shortly.": "Il y a un problème avec votre commande. Notre équipe vous contactera bientôt.",
+    "This order has been refunded.": "Cette commande a été remboursée.",
+    "This order was cancelled.": "Cette commande a été annulée.",
+    "Your order is being processed.": "Votre commande est en cours de traitement.",
+    "Placed": "Passée le"
 }

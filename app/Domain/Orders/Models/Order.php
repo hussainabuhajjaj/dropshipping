@@ -255,7 +255,8 @@ class Order extends Model
             'out_for_delivery' => 'Out for delivery',
             'delivered' => 'Delivered',
             'issue_detected' => 'Issue detected',
-            'refunded', 'cancelled' => 'Refunded',
+            'refunded' => 'Refunded',
+            'cancelled' => 'Cancelled',
             default => 'Processing',
         };
     }
@@ -266,14 +267,17 @@ class Order extends Model
     public function getCustomerStatusExplanation(): string
     {
         return match ($this->customer_status ?? $this->status) {
-            'received', 'pending', 'paid' => 'Payment confirmed. Your order is being prepared.',
+            'received', 'pending', 'paid' => $this->payment_status === 'paid'
+                ? 'Payment confirmed. Your order is being prepared.'
+                : 'We have your order and are waiting for your payment.',
             'processing', 'fulfilling', 'fulfilled' => 'We are preparing your shipment from the supplier.',
             'dispatched' => 'Your order has been shipped from the warehouse.',
             'in_transit' => 'Your package is on the way to your country.',
             'out_for_delivery' => 'Your package is out for delivery today.',
             'delivered' => 'Your order has been delivered. Thank you!',
             'issue_detected' => 'There is an issue with your order. Our team will contact you shortly.',
-            'refunded', 'cancelled' => 'This order has been refunded.',
+            'refunded' => 'This order has been refunded.',
+            'cancelled' => 'This order was cancelled.',
             default => 'Your order is being processed.',
         };
     }
