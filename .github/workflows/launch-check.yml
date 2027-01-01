@@ -1,0 +1,85 @@
+name: Launch check
+on:
+  push:
+    branches: [ "ci/**" ]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: mbstring, xml, bcmath, gd, intl, zip, pcntl
+          ini-values: post_max_size=256M, memory_limit=2G
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+
+      - name: Get Composer
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/database/testing.sqlite
+        run: |
+          cp .env.example .env; mkdir -p database storage/framework/{cache/data,sessions,views,testing} storage/logs bootstrap/cache; touch database/testing.sqlite
+          composer install --no-progress --prefer-dist --no-interaction > c.txt 2>&1; code=$?
+          tail -c 1500 c.txt
+          if [ $code -ne 0 ]; then python3 -c "print('::error title=part composer::'+open('c.txt').read()[-1800:].replace('%','%25').replace(chr(10),'%0A'))"; fi
+          exit $code
+        shell: bash {0}
+
+      - name: Build site
+        run: npm ci --no-audit --no-fund && npm run build
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+        env:
+          APP_ENV: testing
+
+      - name: Prepare SQLite DB
+        run: |
+          mkdir -p database
+          php -r "file_exists('database/testing.sqlite') || touch('database/testing.sqlite');"
+
+      - name: Run migrations
+        run: |
+          php artisan migrate --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Tests, part ${{ matrix.part }} of 4
+        run: |
+          set +e
+          find tests/Feature tests/Unit -name '*Test.php' | sort | awk 'NR%4==(${{ matrix.part }}-1)' > files.txt
+          python3 - <<'P'
+          x=open('phpunit.xml').read()
+          import re
+          f=''.join('<file>%s</file>'%l.strip() for l in open('files.txt'))
+          open('phpunit.part.xml','w').write(re.sub(r'<testsuites>.*?</testsuites>','<testsuites><testsuite name="part">'+f+'</testsuite></testsuites>',x,flags=re.S))
+          P
+          php -d memory_limit=2G vendor/bin/phpunit -c phpunit.part.xml --log-junit junit.xml > out.txt 2>&1; code=$?
+          tail -60 out.txt
+          python3 - <<'P'
+          import xml.etree.ElementTree as E,os
+          p='${{ matrix.part }}'
+          if not os.path.exists('junit.xml') or not os.path.getsize('junit.xml'):
+              print('::error title=part '+p+' crashed::'+open('out.txt').read()[-3000:].replace('%','%25').replace('\n','%0A'))
+          else:
+              c=list(E.parse('junit.xml').iter('testcase'));b=[(t,q) for t in c for q in t if q.tag in('failure','error')]
+              s=['%d tests, %d failed'%(len(c),len(b))]+['%s::%s | %s'%(t.get('class','').split('.')[-1],t.get('name'),' '.join((q.text or '').split())[:230]) for t,q in b]
+              for n in range(0,len(s),12):print('::notice title=part '+p+'::'+'%0A'.join(z.replace('%','%25') for z in s[n:n+12]))
+          P
+          exit $code
