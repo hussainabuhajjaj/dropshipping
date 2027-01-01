@@ -2021,5 +2021,11 @@
     "Your style, your price": "ستايلك بالسعر اللي يناسبك",
     "Fashion, bags, shoes and watches, delivered to your door.": "أزياء وشنط وأحذية وساعات توصلك لين باب بيتك.",
     "Please choose": "اختر من فضلك",
-    "Name, phone, address and city are required.": "الاسم ورقم الهاتف والعنوان والمدينة مطلوبة."
+    "Name, phone, address and city are required.": "الاسم ورقم الهاتف والعنوان والمدينة مطلوبة.",
+    "Use my location": "استخدم موقعي",
+    "Finding your address...": "جارٍ تحديد عنوانك...",
+    "Allow location for Simbazu in your phone settings, or type the address.": "اسمح لـ Simbazu بالوصول إلى الموقع من إعدادات الهاتف، أو اكتب العنوان.",
+    "Your location is outside the country you are shopping in. Please type the address.": "موقعك خارج البلد الذي تتسوق منه. يرجى كتابة العنوان.",
+    "We could not find your address. Please type it.": "لم نتمكن من تحديد عنوانك. يرجى كتابته.",
+    "Check the address and add your building and flat number.": "راجع العنوان وأضف رقم المبنى والشقة."
 }

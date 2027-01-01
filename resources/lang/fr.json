@@ -696,5 +696,12 @@
     "Choose a size or colour for each item first.": "Choisissez d'abord une taille ou une couleur pour chaque article.",
     "Your style, your price": "Votre style, à votre prix",
     "Fashion, bags, shoes and watches, delivered to your door.": "Mode, sacs, chaussures et montres, livrés à votre porte.",
-    "Please choose": "Veuillez choisir"
+    "Please choose": "Veuillez choisir",
+    "Use my location": "Utiliser ma position",
+    "Finding your address...": "Recherche de votre adresse...",
+    "Allow location for Simbazu in your phone settings, or type the address.": "Autorisez la localisation pour Simbazu dans les réglages du téléphone, ou saisissez l'adresse.",
+    "Your location is outside the country you are shopping in. Please type the address.": "Votre position est en dehors du pays où vous achetez. Veuillez saisir l'adresse.",
+    "We could not find your address. Please type it.": "Nous n'avons pas trouvé votre adresse. Veuillez la saisir.",
+    "Check the address and add your building and flat number.": "Vérifiez l'adresse et ajoutez le bâtiment et l'appartement.",
+    "Name, phone, address and city are required.": "Le nom, le téléphone, l'adresse et la ville sont obligatoires."
 }
