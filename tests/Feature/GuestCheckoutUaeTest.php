@@ -16,14 +16,13 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Notifications\OrderStatusChanged;
+use App\Notifications\Orders\InTransitNotification;
 use App\Services\Analytics\VisitTrackingService;
 use App\Support\StorefrontMarket;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
@@ -233,10 +232,6 @@ class GuestCheckoutUaeTest extends TestCase
 
     public function test_uae_guests_are_emailed_delivery_updates_and_ivory_coast_guests_are_not(): void
     {
-        // The app code writes this column, but no migration in the repository creates it.
-        if (! Schema::hasColumn('orders', 'customer_status')) {
-            Schema::table('orders', fn (Blueprint $table) => $table->string('customer_status')->nullable());
-        }
         Notification::fake();
 
         $this->earlierOrder(['market' => 'ci', 'currency' => 'XOF'], 'CI')->updateCustomerStatus('dispatched');
@@ -249,6 +244,17 @@ class GuestCheckoutUaeTest extends TestCase
 
             return $notifiable->routes['mail'] === self::EMAIL;
         });
+
+        // The supplier repeats its messages: each step is emailed once and the status never goes back.
+        foreach (['in_transit', 'dispatched', 'in_transit'] as $status) {
+            $order->updateCustomerStatus($status);
+        }
+        $this->assertSame('in_transit', $order->refresh()->customer_status);
+        Notification::assertSentOnDemandTimes(OrderStatusChanged::class, 1);
+        Notification::assertSentOnDemandTimes(InTransitNotification::class, 1);
+
+        $order->updateCustomerStatus('delivered');
+        Notification::assertSentOnDemandTimes(OrderStatusChanged::class, 2);
     }
 
     private function shopFrom(string $country): static

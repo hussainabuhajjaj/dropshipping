@@ -173,8 +173,8 @@ class CJWebhookController extends Controller
                 // Auto-refund disabled for now - requires proper enum definition
                 /** @noinspection PhpUndefinedClassInspection */
                 \Log::warning('CJ fulfillment failed for order ' . $order->id . ': ' . $job->last_error);
-            } elseif ($job->status === 'succeeded') {
-                // CJ confirmed the order
+            } elseif ($job->status === 'succeeded' && ! $trackingNumber) {
+                // CJ confirmed the order; with a tracking number it goes straight to in_transit below
                 $order->updateCustomerStatus('dispatched');
             }
         }

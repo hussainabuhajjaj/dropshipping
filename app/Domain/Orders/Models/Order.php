@@ -256,7 +256,7 @@ class Order extends Model
         return match ($this->customer_status ?? $this->status) {
             'received', 'pending', 'paid' => 'Order received',
             'processing', 'fulfilling', 'fulfilled' => 'Processing',
-            'dispatched' => 'Dispatched',
+            'dispatched', 'shipped' => 'Dispatched',
             'in_transit' => 'In transit',
             'out_for_delivery' => 'Out for delivery',
             'delivered' => 'Delivered',
@@ -277,7 +277,7 @@ class Order extends Model
                 ? 'Payment confirmed. Your order is being prepared.'
                 : 'We have your order and are waiting for your payment.',
             'processing', 'fulfilling', 'fulfilled' => 'We are preparing your shipment from the supplier.',
-            'dispatched' => 'Your order has been shipped from the warehouse.',
+            'dispatched', 'shipped' => 'Your order has been shipped from the warehouse.',
             'in_transit' => 'Your package is on the way to your country.',
             'out_for_delivery' => 'Your package is out for delivery today.',
             'delivered' => 'Your order has been delivered. Thank you!',
@@ -334,6 +334,13 @@ class Order extends Model
 
         if ($previousStatus === $newStatus) {
             return; // No change, skip notification
+        }
+
+        // Suppliers repeat their messages and send them out of order: only move forward, so each step is emailed once.
+        $steps = ['received', 'processing', 'dispatched', 'shipped', 'in_transit', 'out_for_delivery', 'delivered'];
+        $to = array_search($newStatus, $steps, true);
+        if ($to !== false && $to < array_search($previousStatus, $steps, true)) {
+            return;
         }
 
         $this->update(['customer_status' => $newStatus]);
