@@ -843,5 +843,7 @@
     "Session expired": "Session expirée",
     "Your session timed out for security. Refresh the page and try again.": "Votre session a expiré par sécurité. Actualisez la page et réessayez.",
     "We could not complete that request.": "Nous n'avons pas pu traiter cette demande.",
-    "Back to home": "Retour à l'accueil"
+    "Back to home": "Retour à l'accueil",
+    "Added to cart": "Ajouté au panier",
+    "Your card payment is processed securely by Stripe.": "Votre paiement par carte est traité en toute sécurité par Stripe."
 }

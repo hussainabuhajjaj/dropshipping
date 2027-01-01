@@ -3,20 +3,12 @@
     <div
       v-for="item in resolvedItems"
       :key="item.title"
-      :class="[
-        'rounded-lg border border-slate-200 bg-white',
-        compact ? 'flex items-center gap-2 p-2' : 'flex items-center gap-2 p-2',
-        tone === 'muted' ? 'bg-slate-50/80' : '',
-      ]"
+      class="flex items-center gap-3 text-sm text-ink"
     >
-      <div :class="['flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700', compact ? 'h-6 w-6' : 'h-7 w-7']">
-        <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path stroke-linecap="round" stroke-linejoin="round" :d="icons[item.icon] || icons.shield" />
-        </svg>
-      </div>
-      <div>
-        <p :class="['font-medium text-slate-900', compact ? 'text-xs' : 'text-xs']">{{ item.title }}</p>
-      </div>
+      <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" :d="icons[item.icon] || icons.shield" />
+      </svg>
+      {{ item.title }}
     </div>
   </div>
 </template>
@@ -31,7 +23,6 @@ const props = defineProps({
   items: { type: Array, default: null },
   compact: { type: Boolean, default: false },
   columns: { type: Number, default: 0 },
-  tone: { type: String, default: 'default' },
 })
 
 const { t } = useTranslations()

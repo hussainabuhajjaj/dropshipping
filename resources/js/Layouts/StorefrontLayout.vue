@@ -385,14 +385,14 @@
             leave-from-class="opacity-100 translate-y-0"
             leave-to-class="opacity-0 -translate-y-1"
         >
-            <div v-if="notices.length" class="container-base">
+            <div v-if="notices.length" class="container-base sticky top-2 z-[60]" role="status">
                 <div class="space-y-2">
                     <div
                         v-for="notice in notices"
                         :key="notice.key"
-                        class="rounded-xl border border-slate-200 bg-white/90 p-3 text-xs font-semibold text-slate-700 shadow-sm"
+                        class="rounded-lg bg-ink px-4 py-3 text-sm font-semibold text-white"
                     >
-                        {{ notice.message }}
+                        {{ t(notice.message) }}
                     </div>
                 </div>
             </div>

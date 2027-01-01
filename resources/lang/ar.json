@@ -2180,5 +2180,7 @@
     "You do not have permission to view this page. Sign in with the correct account or return home.": "هذه الصفحة غير متاحة لحسابك. سجّل الدخول بالحساب الصحيح أو ارجع إلى الرئيسية.",
     "Session expired": "انتهت الجلسة",
     "Your session timed out for security. Refresh the page and try again.": "انتهت الجلسة لحمايتك. حدّث الصفحة وحاول مرة أخرى.",
-    "We could not complete that request.": "لم نتمكن من إكمال الطلب."
+    "We could not complete that request.": "لم نتمكن من إكمال الطلب.",
+    "Added to cart": "تمت الإضافة إلى السلة",
+    "Your card payment is processed securely by Stripe.": "تتم معالجة الدفع بالبطاقة بأمان عبر Stripe."
 }

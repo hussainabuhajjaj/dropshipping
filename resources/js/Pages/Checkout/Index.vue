@@ -32,7 +32,7 @@
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 class="text-sm font-semibold text-slate-900">{{ t('Payment method') }}</h2>
-                <p class="mt-1 text-xs leading-5 text-slate-500">{{ t('Choose the option that is easiest for you. Secure card and mobile money payments are processed by Paystack when available.') }}</p>
+                <p class="mt-1 text-xs leading-5 text-slate-500">{{ marketDelivery.usesMarketCopy.value ? t('Your card payment is processed securely by Stripe.') : t('Choose the option that is easiest for you. Secure card and mobile money payments are processed by Paystack when available.') }}</p>
               </div>
               <span class="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
                 {{ t('Secure') }}
