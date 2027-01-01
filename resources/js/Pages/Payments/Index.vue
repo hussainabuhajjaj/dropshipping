@@ -71,13 +71,13 @@
                             <p v-if="voucherSuccess" class="mt-1 text-xs text-emerald-600">{{ voucherSuccess }}</p>
                         </div>
                         <div v-if="giftCard" class="mt-3 flex items-center justify-between text-sm">
-                            <span class="text-purple-700 font-medium">{{ t('Carte cadeau') }}: {{ giftCard.code }}</span>
+                            <span class="text-purple-700 font-medium">{{ t('Gift card') }}: {{ giftCard.code }}</span>
                             <button type="button" @click="removeGiftCard" :disabled="giftCardRemoving" class="text-xs text-rose-600 hover:text-rose-700 underline disabled:opacity-50">
-                                {{ giftCardRemoving ? '...' : t('Retirer') }}
+                                {{ giftCardRemoving ? '...' : t('Remove') }}
                             </button>
                         </div>
                         <div v-if="couponApplied" class="mt-3 flex items-center justify-between text-sm">
-                            <span class="text-green-700 font-medium">{{ t('Code promo') }}: {{ couponCode }}</span>
+                            <span class="text-green-700 font-medium">{{ t('Coupon code') }}: {{ couponCode }}</span>
                         </div>
                     </div>
 
