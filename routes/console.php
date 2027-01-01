@@ -155,6 +155,8 @@ Schedule::command('cj:fix-product-details --limit=500 --with-variants --with-med
     ->runInBackground();
 
 Schedule::command('cj:webhooks-cleanup')->dailyAt('03:15');
+// CJ switches its messages off after two hours of failed deliveries and does not say so: switch them on again every day.
+Schedule::command('cj:webhooks-enable')->dailyAt('03:20');
 $translationLocales = implode(',', (array) config('services.translation_locales'));
 Schedule::command("categories:translate --locales={$translationLocales} --source=en --queue")->dailyAt('01:30');
 Schedule::command("products:translate --locales={$translationLocales} --source=en --queue")->dailyAt('03:40');
