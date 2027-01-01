@@ -13,11 +13,11 @@ const visibleCategories = computed(() => props.categories.slice(0, 12))
 </script>
 
 <template>
-  <section v-if="visibleCategories.length" class="rounded-lg border border-[#eee6da] bg-white p-4 shadow-sm sm:p-5">
+  <section v-if="visibleCategories.length" class="rounded-lg border border-line bg-white p-4 shadow-sm sm:p-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-[0.66rem] font-black uppercase tracking-[0.2em] text-[#d97706]">{{ t('Departments') }}</p>
-        <h2 class="mt-1 text-xl font-black text-slate-950 sm:text-2xl">{{ t('Shop by category') }}</h2>
+        <p class="text-xs font-bold text-accent-ink">{{ t('Departments') }}</p>
+        <h2 class="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">{{ t('Shop by category') }}</h2>
         <p class="mt-1 max-w-2xl text-sm font-medium leading-6 text-slate-600">
           {{ t('Jump into the most useful departments for today, this season, and everyday essentials.') }}
         </p>
@@ -32,7 +32,7 @@ const visibleCategories = computed(() => props.categories.slice(0, 12))
         v-for="category in visibleCategories"
         :key="category.id || category.slug || category.name"
         :href="category.href"
-        class="group rounded-lg border border-[#eee6da] bg-[#faf7f2] p-2 transition hover:border-[#f3c56e] hover:bg-white hover:shadow-sm active:scale-[0.99]"
+        class="group rounded-lg border border-line bg-surface p-2 transition hover:border-line hover:bg-white hover:shadow-sm active:scale-[0.99]"
       >
         <div class="overflow-hidden rounded-md bg-white">
           <img
@@ -42,12 +42,12 @@ const visibleCategories = computed(() => props.categories.slice(0, 12))
             class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
             loading="lazy"
           />
-          <div v-else class="flex aspect-square items-center justify-center bg-[#fff4df] text-xl font-black text-[#d97706]">
+          <div v-else class="flex aspect-square items-center justify-center bg-surface text-xl font-bold text-accent-ink">
             {{ category.short }}
           </div>
         </div>
-        <p class="mt-2 line-clamp-2 min-h-9 text-sm font-black leading-tight text-slate-900">{{ category.name }}</p>
-        <p class="mt-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-400">{{ t(season.badge) }}</p>
+        <p class="mt-2 line-clamp-2 min-h-9 text-sm font-bold leading-tight text-slate-900">{{ category.name }}</p>
+        <p class="mt-1 text-xs font-bold text-slate-400">{{ t(season.badge) }}</p>
       </Link>
     </div>
   </section>

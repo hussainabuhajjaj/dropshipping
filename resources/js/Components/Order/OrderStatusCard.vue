@@ -1,8 +1,8 @@
 <template>
-  <div class="bg-white rounded-lg shadow p-6 border-s-4" :class="statusBorderClass">
+  <div class="bg-white rounded-lg border border-line p-6 border-s-4" :class="statusBorderClass">
     <div class="flex items-start justify-between mb-4">
       <div>
-        <p class="text-sm font-medium text-gray-500 uppercase tracking-wide">Order Status</p>
+        <p class="text-sm font-medium text-gray-500">Order Status</p>
         <h3 class="text-2xl font-bold text-gray-900 mt-1">{{ statusLabel }}</h3>
       </div>
       <div class="text-3xl" :class="statusIconClass">{{ statusIcon }}</div>
@@ -11,7 +11,7 @@
     <p class="text-gray-600 leading-relaxed mb-6">{{ statusExplanation }}</p>
 
     <div v-if="showTrackingInfo" class="pt-4 border-t border-gray-200">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Tracking Info</p>
+      <p class="text-xs font-semibold text-gray-500 mb-2">Tracking Info</p>
       <div class="bg-gray-50 rounded px-3 py-2">
         <p v-if="trackingNumber" class="font-mono text-sm text-gray-900">{{ trackingNumber }}</p>
         <a
@@ -27,7 +27,7 @@
     </div>
 
     <div v-if="showRefundInfo" class="pt-4 border-t border-gray-200">
-      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Refund Status</p>
+      <p class="text-xs font-semibold text-gray-500 mb-2">Refund Status</p>
       <div class="bg-amber-50 rounded px-3 py-2 border border-amber-200">
         <p class="text-sm text-amber-900 font-medium">
           {{ refundAmount ? `Refund: ${displayRefundAmount}` : 'Refund pending' }}
@@ -140,11 +140,11 @@ const statusBorderClass = computed(() => {
   const classes = {
     received: 'border-blue-400',
     dispatched: 'border-purple-400',
-    in_transit: 'border-orange-400',
+    in_transit: 'border-accent',
     out_for_delivery: 'border-green-400',
     delivered: 'border-green-500',
     issue_detected: 'border-red-400',
-    refunded: 'border-amber-400',
+    refunded: 'border-accent',
     cancelled: 'border-gray-400',
   }
   return classes[statusKey.value] || 'border-gray-400'
@@ -154,11 +154,11 @@ const statusIconClass = computed(() => {
   const classes = {
     received: 'text-blue-500',
     dispatched: 'text-purple-500',
-    in_transit: 'text-orange-500',
+    in_transit: 'text-accent-ink',
     out_for_delivery: 'text-green-500',
     delivered: 'text-green-600',
     issue_detected: 'text-red-500',
-    refunded: 'text-amber-500',
+    refunded: 'text-accent-ink',
     cancelled: 'text-gray-500',
   }
   return classes[statusKey.value] || 'text-gray-500'

@@ -26,10 +26,19 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Manrope', ...defaultTheme.fontFamily.sans],
-                heading: ['Syne', 'sans-serif'],
+                sans: ['IBM Plex Sans Arabic', ...defaultTheme.fontFamily.sans],
+                heading: ['IBM Plex Sans Arabic', ...defaultTheme.fontFamily.sans],
             },
+            // Storefront direction (Swiss): square edges, hairlines instead of shadows.
+            borderRadius: { DEFAULT: '2px', sm: '2px', md: '2px', lg: '4px', xl: '4px', '2xl': '4px', '3xl': '4px' },
+            boxShadow: { sm: 'none', DEFAULT: 'none', md: 'none' },
             colors: {
+                ink: '#0A0A0A',
+                accent: '#FF4F00',
+                // The accent darkened until small text on white passes 4.5:1.
+                'accent-ink': '#C93A00',
+                line: '#E2E2E5',
+                surface: '#F7F7F8',
                 brand: {
                     primary: '#0F172A',
                     accent: '#EF4444',

@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <div class="mx-auto max-w-3xl space-y-6">
       <div class="space-y-3 text-center">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Track') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('Track') }}</p>
         <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('Order tracking') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('Enter your order number and email to see delivery status. Tracking updates appear once the supplier ships.') }}
@@ -24,12 +24,12 @@
       <div v-if="tracking" class="space-y-4">
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="card-muted p-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Order status') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Order status') }}</p>
             <p class="mt-2 text-lg font-semibold text-slate-900">{{ tracking.status }}</p>
             <p class="text-xs text-slate-500">{{ t('Payment: :status', { status: tracking.payment_status }) }}</p>
           </div>
           <div class="card-muted p-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Tracking numbers') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Tracking numbers') }}</p>
             <div class="mt-2 flex flex-wrap gap-2">
               <span
                 v-for="shipment in tracking.shipments ?? []"

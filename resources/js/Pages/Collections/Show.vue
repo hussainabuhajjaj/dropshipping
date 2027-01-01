@@ -6,7 +6,7 @@
 
     <section class="space-y-8">
       <div class="space-y-3">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+        <p class="text-xs font-semibold text-slate-400">
           {{ collection.hero_kicker || t('Collection') }}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -17,17 +17,17 @@
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
           <span>{{ productsPager.total ?? products.length }} {{ t('items') }}</span>
-          <span class="rounded-full bg-slate-100 px-3 py-1">{{ typeLabel }}</span>
+          <span class="rounded-lg bg-slate-100 px-3 py-1">{{ typeLabel }}</span>
           <span
-            class="rounded-full px-3 py-1 font-semibold"
+            class="rounded-lg px-3 py-1 font-semibold"
             :class="collection.is_live ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'"
           >
             {{ collection.is_live ? t('Live now') : t('Upcoming') }}
           </span>
-          <span v-if="collection.starts_at" class="rounded-full bg-slate-100 px-3 py-1">
+          <span v-if="collection.starts_at" class="rounded-lg bg-slate-100 px-3 py-1">
             {{ t('Starts') }} {{ formatDate(collection.starts_at) }}
           </span>
-          <span v-if="collection.ends_at" class="rounded-full bg-slate-100 px-3 py-1">
+          <span v-if="collection.ends_at" class="rounded-lg bg-slate-100 px-3 py-1">
             {{ t('Ends') }} {{ formatDate(collection.ends_at) }}
           </span>
         </div>
@@ -35,7 +35,7 @@
 
       <div
         v-if="!collection.is_live"
-        class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
       >
         {{ t('This collection is scheduled and visible early. Products and details can still change before the live date.') }}
       </div>
@@ -45,7 +45,7 @@
           <span
             v-for="pill in activeFilterPills"
             :key="pill"
-            class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600"
+            class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600"
           >
             {{ pill }}
           </span>
@@ -54,33 +54,33 @@
 
       <div class="grid gap-8 lg:grid-cols-[260px,1fr]">
         <aside class="card hidden h-fit space-y-4 p-5 lg:block">
-          <div v-if="collection.hero_image" class="overflow-hidden rounded-2xl border border-slate-100 bg-slate-100">
+          <div v-if="collection.hero_image" class="overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
             <img :src="collection.hero_image" :alt="collection.title" class="h-44 w-full object-cover" />
           </div>
           <div class="space-y-2">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Collection details') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Collection details') }}</p>
             <p class="text-sm text-slate-600">{{ collection.description || t('Products attached to this storefront collection.') }}</p>
           </div>
           <div class="space-y-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Search') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Search') }}</p>
             <input v-model="searchTerm" type="search" :placeholder="t('Search within this collection')" class="input-base" />
           </div>
           <div class="space-y-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Price range') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Price range') }}</p>
             <div class="flex gap-2">
               <input v-model="minPrice" type="number" min="0" :placeholder="t('Min')" class="input-base" />
               <input v-model="maxPrice" type="number" min="0" :placeholder="t('Max')" class="input-base" />
             </div>
           </div>
           <div v-if="colorOptions.length" class="space-y-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Color') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Color') }}</p>
             <select v-model="selectedColor" class="input-base">
               <option value="">{{ t('All colors') }}</option>
               <option v-for="option in colorOptions" :key="option" :value="option">{{ option }}</option>
             </select>
           </div>
           <div v-if="sizeOptions.length" class="space-y-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Size') }}</p>
+            <p class="text-xs font-semibold text-slate-400">{{ t('Size') }}</p>
             <select v-model="selectedSize" class="input-base">
               <option value="">{{ t('All sizes') }}</option>
               <option v-for="option in sizeOptions" :key="option" :value="option">{{ option }}</option>
@@ -95,7 +95,7 @@
         </aside>
 
         <div>
-          <div class="mb-4 grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden">
+          <div class="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden">
             <input v-model="searchTerm" type="search" :placeholder="t('Search within this collection')" class="input-base" />
             <div class="grid gap-3 sm:grid-cols-2">
               <input v-model="minPrice" type="number" min="0" :placeholder="t('Min price')" class="input-base" />

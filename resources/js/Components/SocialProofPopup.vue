@@ -9,11 +9,11 @@
   >
     <div
       v-if="visible && currentNotification"
-      class="fixed bottom-36 start-4 end-4 z-[125] max-w-xs animate-slide-up rounded-2xl border border-slate-200/80 bg-white/95 px-4 py-3 shadow-[0_12px_40px_rgba(15,23,42,0.15)] backdrop-blur sm:bottom-28 sm:start-auto sm:end-20 sm:max-w-sm"
+      class="fixed bottom-36 start-4 end-4 z-[125] max-w-xs animate-slide-up rounded-xl border border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-28 sm:start-auto sm:end-20 sm:max-w-sm"
       @click.self="dismiss"
     >
       <div class="flex items-start gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#dcfce7]">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface">
           <svg class="h-5 w-5 text-[#128C49]" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
           </svg>
@@ -25,7 +25,7 @@
           <p class="mt-0.5 text-xs text-slate-500">
             {{ currentNotification.action }}
           </p>
-          <p class="mt-0.5 text-[0.65rem] font-medium text-[#128C49]">
+          <p class="mt-0.5 text-xs font-medium text-[#128C49]">
             {{ currentNotification.time }}
           </p>
         </div>

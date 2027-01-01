@@ -12,7 +12,7 @@
           </slot>
         </div>
         <div class="space-y-1">
-          <p v-if="eyebrow" class="text-[0.7rem] font-semibold uppercase tracking-[0.35em] text-slate-400">
+          <p v-if="eyebrow" class="text-xs font-semibold text-slate-400">
             {{ eyebrow }}
           </p>
           <h2 class="text-2xl font-semibold tracking-tight text-slate-900">

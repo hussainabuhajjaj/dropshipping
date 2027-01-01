@@ -7,14 +7,14 @@
                 <p class="mt-5 max-w-xl leading-7 text-slate-600">{{ t("Eligible orders attributed to your referral can generate commissions according to your assigned account terms. Commissions move through the program's review process before becoming available.") }}</p>
                 <ul class="mt-7 space-y-4 text-sm text-slate-700">
                     <li v-for="item in benefits" :key="item" class="flex gap-3">
-                        <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm bg-[#f59e0b]" aria-hidden="true"></span>
+                        <span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm bg-accent" aria-hidden="true"></span>
                         <span>{{ t(item) }}</span>
                     </li>
                 </ul>
-                <Link :href="joinUrl" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-md bg-[#0f172a] px-6 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{{ t(joinLabel) }}</Link>
+                <Link :href="joinUrl" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-md bg-ink px-6 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{{ t(joinLabel) }}</Link>
             </div>
 
-            <div class="border border-slate-200 bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.08)] sm:p-7">
+            <div class="border border-slate-200 bg-white p-5 sm:p-7">
                 <div class="flex items-center justify-between border-b border-slate-200 pb-4">
                     <div>
                         <p class="text-xs font-semibold uppercase text-blue-700">{{ t('Affiliate portal') }}</p>

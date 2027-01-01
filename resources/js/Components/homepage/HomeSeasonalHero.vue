@@ -51,28 +51,28 @@ const heroImageSizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 1280
 const themeClasses = computed(() => {
   const themes = {
     amber: {
-      background: 'bg-[#f6efe4]',
-      badge: 'bg-[#fff4d8] text-[#9a5b00] ring-[#f3d38a]',
-      cta: 'bg-[#f59e0b] text-slate-950 hover:bg-[#d97706]',
-      accent: 'text-[#d97706]',
+      background: 'bg-surface',
+      badge: 'bg-surface text-accent-ink ring-line',
+      cta: 'bg-accent text-slate-950 hover:bg-accent',
+      accent: 'text-accent-ink',
     },
     blue: {
-      background: 'bg-[#edf4fb]',
-      badge: 'bg-[#e3f0ff] text-[#155e9f] ring-[#bad8f5]',
+      background: 'bg-surface',
+      badge: 'bg-surface text-[#155e9f] ring-line',
       cta: 'bg-[#0f5f93] text-white hover:bg-[#0b4a73]',
       accent: 'text-[#0f5f93]',
     },
     emerald: {
-      background: 'bg-[#edf7ee]',
-      badge: 'bg-[#ddf7e6] text-[#17633a] ring-[#bde8ca]',
+      background: 'bg-surface',
+      badge: 'bg-surface text-[#17633a] ring-line',
       cta: 'bg-[#177245] text-white hover:bg-[#105a35]',
       accent: 'text-[#177245]',
     },
     rose: {
-      background: 'bg-[#fbefef]',
-      badge: 'bg-[#ffe7e7] text-[#9f3535] ring-[#f1c7c7]',
-      cta: 'bg-[#b23b45] text-white hover:bg-[#922f38]',
-      accent: 'text-[#b23b45]',
+      background: 'bg-surface',
+      badge: 'bg-surface text-accent-ink ring-line',
+      cta: 'bg-accent text-white hover:bg-accent',
+      accent: 'text-accent-ink',
     },
   }
 
@@ -112,7 +112,7 @@ const prevSlide = () => {
 
       <div class="relative z-10 flex flex-col justify-between p-4 sm:p-6 lg:p-8">
         <div class="max-w-2xl py-6 sm:py-8">
-          <h1 class="max-w-xl text-2xl font-black leading-tight text-white sm:text-3xl lg:text-4xl xl:text-5xl">
+          <h1 class="max-w-xl text-2xl font-bold leading-tight text-white sm:text-3xl lg:text-4xl xl:text-5xl">
             {{ t(currentSlide.title) }}
           </h1>
           <p class="mt-3 max-w-xl text-sm font-medium leading-5 text-white/78 sm:text-base lg:text-lg">
@@ -122,7 +122,7 @@ const prevSlide = () => {
           <div class="mt-5 flex flex-wrap gap-2">
             <Link
               :href="currentSlide.primary?.href || season.href"
-              class="inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-black transition active:scale-95"
+              class="inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-bold transition active:scale-95"
               :class="themeClasses.cta"
             >
               {{ t(currentSlide.primary?.label || season.primaryLabel) }}
@@ -138,16 +138,16 @@ const prevSlide = () => {
 
           <div class="mt-6 grid max-w-xl grid-cols-3 gap-2 text-start">
             <div class="border-s border-white/30 ps-2.5">
-              <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Currency') }}</p>
-              <p class="mt-1 text-xs font-black text-white">{{ currency || t('Choose market') }}</p>
+              <p class="text-xs font-bold text-white/55">{{ t('Currency') }}</p>
+              <p class="mt-1 text-xs font-bold text-white">{{ currency || t('Choose market') }}</p>
             </div>
             <div class="border-s border-white/30 ps-2.5">
-              <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('Checkout') }}</p>
-              <p class="mt-1 text-xs font-black text-white">{{ t('Secure payment') }}</p>
+              <p class="text-xs font-bold text-white/55">{{ t('Checkout') }}</p>
+              <p class="mt-1 text-xs font-bold text-white">{{ t('Secure payment') }}</p>
             </div>
             <div class="border-s border-white/30 ps-2.5">
-              <p class="text-[0.58rem] font-bold uppercase tracking-[0.14em] text-white/55">{{ t('After purchase') }}</p>
-              <p class="mt-1 text-xs font-black text-white">{{ t('Order tracking') }}</p>
+              <p class="text-xs font-bold text-white/55">{{ t('After purchase') }}</p>
+              <p class="mt-1 text-xs font-bold text-white">{{ t('Order tracking') }}</p>
             </div>
           </div>
         </div>
@@ -155,7 +155,7 @@ const prevSlide = () => {
         <div v-if="displaySlides.length > 1" class="absolute bottom-4 end-4 flex gap-2">
           <button
             type="button"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-slate-900 shadow-sm transition hover:bg-white active:scale-95"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-slate-900 border border-line transition hover:bg-white active:scale-95"
             :aria-label="t('Previous slide')"
             @click="prevSlide"
           >
@@ -165,7 +165,7 @@ const prevSlide = () => {
           </button>
           <button
             type="button"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-slate-900 shadow-sm transition hover:bg-white active:scale-95"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/92 text-slate-900 border border-line transition hover:bg-white active:scale-95"
             :aria-label="t('Next slide')"
             @click="nextSlide"
           >

@@ -21,10 +21,10 @@ const visibleDeals = computed(() => props.deals.slice(0, 8))
     <div class="grid gap-4 p-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:p-5">
       <div class="flex flex-col justify-between gap-5">
         <div>
-          <p class="inline-flex rounded-full bg-[#f59e0b] px-3 py-1 text-[0.66rem] font-black uppercase tracking-[0.18em] text-slate-950">
+          <p class="inline-flex rounded-lg bg-accent px-3 py-1 text-xs font-bold text-slate-950">
             {{ t('Flash deals') }}
           </p>
-          <h2 class="mt-3 text-2xl font-black leading-tight">{{ t('Limited-time savings') }}</h2>
+          <h2 class="mt-3 text-2xl font-bold leading-tight">{{ t('Limited-time savings') }}</h2>
           <p class="mt-2 text-sm font-medium leading-6 text-white/68">
             {{ t('Short-time offers, useful markdowns, and quick picks before the day ends.') }}
           </p>
@@ -32,15 +32,15 @@ const visibleDeals = computed(() => props.deals.slice(0, 8))
 
         <div class="grid grid-cols-2 gap-2">
           <div class="rounded-lg border border-white/10 bg-white/8 p-3">
-            <p class="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-white/50">{{ t('Timer') }}</p>
-            <p class="mt-1 text-sm font-black text-[#fbbf24]">{{ countdown || t('Today only') }}</p>
+            <p class="text-xs font-bold text-white/50">{{ t('Timer') }}</p>
+            <p class="mt-1 text-sm font-bold text-accent">{{ countdown || t('Today only') }}</p>
           </div>
           <Link
             :href="viewAllHref"
-            class="rounded-lg bg-white p-3 text-slate-950 transition hover:bg-[#fff4df] active:scale-[0.99]"
+            class="rounded-lg bg-white p-3 text-slate-950 transition hover:bg-surface active:scale-[0.99]"
           >
-            <p class="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-400">{{ t('Deal zone') }}</p>
-            <p class="mt-1 text-sm font-black">{{ t('View all') }}</p>
+            <p class="text-xs font-bold text-slate-400">{{ t('Deal zone') }}</p>
+            <p class="mt-1 text-sm font-bold">{{ t('View all') }}</p>
           </Link>
         </div>
       </div>

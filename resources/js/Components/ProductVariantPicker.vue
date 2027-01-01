@@ -2,7 +2,7 @@
   <div v-if="useGroupedVariantPicker" class="space-y-5">
     <div v-for="group in optionGroups" :key="group.key" class="space-y-2.5">
       <div class="flex items-center justify-between">
-        <label class="text-xs font-bold uppercase tracking-wide text-slate-500">
+        <label class="text-sm font-bold text-ink">
           {{ t(group.label) }}
         </label>
         <span v-if="selectedOptions[group.key]" class="text-sm font-semibold text-slate-900">
@@ -15,7 +15,7 @@
           v-for="choice in getChoices(group.key)"
           :key="`${group.key}-${choice.value}`"
           type="button"
-          class="relative h-9 w-9 rounded-full border-2 transition"
+          class="relative h-11 w-11 rounded-full border-2 transition"
           :class="choiceClasses(choice)"
           :style="{ backgroundColor: colorToHex(choice.value) }"
           :title="choice.label"
@@ -54,12 +54,12 @@
             />
             <div
               v-else
-              class="flex h-full items-center justify-center px-2 text-center text-[0.6rem] font-semibold text-slate-500"
+              class="flex h-full items-center justify-center px-2 text-center text-xs font-semibold text-slate-500"
             >
               {{ choice.label }}
             </div>
           </div>
-          <div class="border-t border-slate-100 px-2 py-1.5 text-[0.6rem] font-semibold text-slate-800">
+          <div class="border-t border-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-800">
             {{ choice.label }}
           </div>
         </button>
@@ -70,7 +70,7 @@
           v-for="choice in getChoices(group.key)"
           :key="`${group.key}-${choice.value}`"
           type="button"
-          class="rounded-lg border px-4 py-2 text-sm font-semibold transition min-w-[3rem] text-center"
+          class="min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold transition min-w-[3rem] text-center"
           :class="choicePillClasses(choice)"
           :disabled="choice.disabled"
           @click="select(group.key, choice.value)"
@@ -98,7 +98,7 @@
   </div>
 
   <div v-else-if="product.variants?.length" class="space-y-2.5">
-    <label class="text-xs font-bold uppercase tracking-wide text-slate-500">
+    <label class="text-sm font-bold text-ink">
       {{ t('Variant') }}
     </label>
     <div class="flex flex-wrap gap-2">
@@ -106,7 +106,7 @@
         v-for="variant in product.variants"
         :key="variant.id"
         type="button"
-        class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+        class="min-h-11 rounded-lg border px-4 py-1.5 text-sm font-semibold transition"
         :class="variant.id === selectedVariantId ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-800 hover:border-slate-300'"
         @click="$emit('select-variant', variant.id)"
       >

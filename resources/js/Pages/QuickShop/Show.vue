@@ -65,23 +65,23 @@ const goToPage = (targetPage) => {
       <link v-if="productsPaginator.next_page_url" rel="next" :href="productsPaginator.next_page_url" />
     </Head>
 
-    <main class="min-h-screen bg-[#f7f4ef] pb-28">
+    <main class="min-h-screen bg-surface pb-28">
       <Breadcrumbs v-if="breadcrumbs.length" :items="breadcrumbs" class="px-4" />
 
       <div class="mx-auto max-w-7xl space-y-6 px-4 py-5 sm:py-7">
         <section
           class="overflow-hidden rounded-lg shadow-sm"
-          :class="isSaleLane ? 'bg-slate-950 text-white' : 'bg-white text-slate-950 ring-1 ring-[#eee6da]'"
+          :class="isSaleLane ? 'bg-slate-950 text-white' : 'bg-white text-slate-950 ring-1 ring-line'"
         >
           <div class="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
             <div>
               <p
-                class="text-[0.68rem] font-black uppercase tracking-[0.2em]"
-                :class="isSaleLane ? 'text-[#fbbf24]' : 'text-[#d97706]'"
+                class="text-xs font-bold"
+                :class="isSaleLane ? 'text-accent' : 'text-accent-ink'"
               >
                 {{ t(lane.eyebrow) }}
               </p>
-              <h1 class="mt-2 text-3xl font-black leading-tight sm:text-5xl">
+              <h1 class="mt-2 text-3xl font-bold leading-tight sm:text-5xl">
                 {{ t(lane.title) }}
               </h1>
               <p
@@ -95,36 +95,36 @@ const goToPage = (targetPage) => {
             <div class="grid grid-cols-2 gap-2">
               <div
                 class="rounded-lg p-3"
-                :class="isSaleLane ? 'bg-white/10' : 'bg-[#faf7f2]'"
+                :class="isSaleLane ? 'bg-white/10' : 'bg-surface'"
               >
-                <p class="text-[0.62rem] font-black uppercase tracking-[0.16em]" :class="isSaleLane ? 'text-white/45' : 'text-slate-400'">
+                <p class="text-xs font-bold" :class="isSaleLane ? 'text-white/45' : 'text-slate-400'">
                   {{ t('Products') }}
                 </p>
-                <p class="mt-1 text-xl font-black">{{ productsPaginator.total ?? products.length }}</p>
+                <p class="mt-1 text-xl font-bold">{{ productsPaginator.total ?? products.length }}</p>
               </div>
               <Link
                 href="/"
                 class="rounded-lg p-3 transition active:scale-[0.99]"
-                :class="isSaleLane ? 'bg-[#f59e0b] text-slate-950 hover:bg-[#d97706]' : 'bg-slate-950 text-white hover:bg-slate-800'"
+                :class="isSaleLane ? 'bg-accent text-slate-950 hover:bg-accent' : 'bg-slate-950 text-white hover:bg-slate-800'"
               >
-                <p class="text-[0.62rem] font-black uppercase tracking-[0.16em] opacity-70">{{ t('Home') }}</p>
-                <p class="mt-1 text-sm font-black">{{ t('Back to shop') }}</p>
+                <p class="text-xs font-bold opacity-70">{{ t('Home') }}</p>
+                <p class="mt-1 text-sm font-bold">{{ t('Back to shop') }}</p>
               </Link>
             </div>
           </div>
         </section>
 
-        <section class="rounded-lg border border-[#eee6da] bg-white p-3 shadow-sm">
+        <section class="rounded-lg border border-line bg-white p-3 shadow-sm">
           <div class="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
               v-for="item in lanes"
               :key="item.key"
               :href="item.href"
-              class="shrink-0 rounded-full border px-3.5 py-2 text-xs font-black transition"
+              class="shrink-0 rounded-lg border px-3.5 py-2 text-xs font-bold transition"
               :class="item.key === lane.key
                 ? 'border-slate-950 bg-slate-950 text-white'
                 : item.tone === 'sale'
-                  ? 'border-[#f59e0b] bg-[#fff4df] text-[#9a5b00] hover:bg-[#ffe8ba]'
+                  ? 'border-accent bg-surface text-accent-ink hover:bg-surface'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-950'"
             >
               {{ t(item.label) }}
@@ -134,10 +134,10 @@ const goToPage = (targetPage) => {
 
         <section v-if="products.length">
           <div class="mb-3 flex items-center justify-between gap-4">
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+            <p class="text-xs font-bold text-slate-400">
               {{ productsPaginator.total ?? products.length }} {{ t('products') }}
             </p>
-            <Link href="/products" class="text-xs font-black text-[#d97706] transition hover:text-slate-950">
+            <Link href="/products" class="text-xs font-bold text-accent-ink transition hover:text-slate-950">
               {{ t('All products') }}
             </Link>
           </div>

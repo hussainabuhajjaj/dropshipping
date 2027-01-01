@@ -28,24 +28,21 @@ const setLocale = (target) => {
 
 <template>
     <div class="auth-shell">
-        <div class="auth-glow auth-glow-one" />
-        <div class="auth-glow auth-glow-two" />
-
         <div class="auth-wrapper">
             <aside class="auth-aside">
                 <Link href="/" class="auth-brand">Simbazu</Link>
                 <p class="auth-tagline">{{ t('Curated global essentials, delivered with clarity.') }}</p>
                 <div class="auth-points">
                     <div class="auth-point">
-                        <span>✓</span>
+                        <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <p>{{ t('Fast supplier confirmation and tracking updates.') }}</p>
                     </div>
                     <div class="auth-point">
-                        <span>✓</span>
-                        <p>{{ t('Customs and duties shown before you pay.') }}</p>
+                        <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <p>{{ t('Delivery fee shown before you pay.') }}</p>
                     </div>
                     <div class="auth-point">
-                        <span>✓</span>
+                        <svg viewBox="0 0 20 20" class="mt-0.5 h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <p>{{ t('Support on WhatsApp for every order.') }}</p>
                     </div>
                 </div>
@@ -53,7 +50,7 @@ const setLocale = (target) => {
 
             <div class="auth-card">
                 <div class="mb-5 flex justify-end">
-                    <div class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1 py-1 text-[0.68rem] font-semibold text-slate-600">
+                    <div class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1 py-1 text-xs font-semibold text-slate-600">
                         <button
                             v-for="option in localeOptions"
                             :key="option.code"
@@ -78,102 +75,80 @@ const setLocale = (target) => {
 .auth-shell {
     min-height: 100vh;
     min-height: 100dvh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(120deg, #f7f4ef 0%, #f2f7fb 45%, #f0f7f2 100%);
-    position: relative;
-    overflow: hidden;
-    padding: 48px 16px;
-    font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    color: #1f2937;
-}
-
-.auth-glow {
-    position: absolute;
-    border-radius: 999px;
-    filter: blur(0px);
-    opacity: 0.6;
-}
-
-.auth-glow-one {
-    width: 320px;
-    height: 320px;
-    background: radial-gradient(circle, rgba(255, 206, 120, 0.5), rgba(255, 206, 120, 0));
-    top: -120px;
-    right: -80px;
-}
-
-.auth-glow-two {
-    width: 260px;
-    height: 260px;
-    background: radial-gradient(circle, rgba(93, 156, 236, 0.35), rgba(93, 156, 236, 0));
-    bottom: -120px;
-    left: -60px;
+    background: #fff;
+    color: #0A0A0A;
 }
 
 .auth-wrapper {
-    width: min(960px, 100%);
+    min-height: inherit;
     display: grid;
-    gap: 24px;
     grid-template-columns: minmax(0, 1fr);
-    position: relative;
-    z-index: 1;
+    grid-template-rows: auto 1fr;
 }
 
 .auth-aside {
-    background: #111827;
-    color: #f9fafb;
-    border-radius: 24px;
-    padding: 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    background: #0A0A0A;
+    color: #fff;
+    padding: 20px;
 }
 
 .auth-brand {
-    font-family: ui-serif, Georgia, "Times New Roman", serif;
-    font-size: 28px;
-    letter-spacing: 0.04em;
+    font-size: 24px;
+    font-weight: 700;
 }
 
 .auth-tagline {
+    margin-top: 4px;
     font-size: 14px;
-    color: #d1d5db;
+    color: #C9C9CE;
 }
 
 .auth-points {
-    display: grid;
-    gap: 12px;
-    font-size: 13px;
+    display: none;
 }
 
 .auth-point {
     display: flex;
-    gap: 10px;
-    align-items: flex-start;
-}
-
-.auth-point span {
-    color: #facc15;
-    font-weight: 700;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid #3A3A3D;
+    font-size: 15px;
 }
 
 .auth-card {
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 24px;
-    padding: 28px;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+    width: 100%;
+    max-width: 520px;
+    padding: 24px 20px 48px;
 }
 
 @media (min-width: 900px) {
     .auth-wrapper {
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-        align-items: stretch;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-rows: 1fr;
+    }
+
+    .auth-aside {
+        display: flex;
+        flex-direction: column;
+        padding: 48px;
+    }
+
+    .auth-tagline {
+        margin-top: 24px;
+        max-width: 14ch;
+        font-size: 40px;
+        line-height: 1.15;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .auth-points {
+        display: block;
+        margin-top: auto;
     }
 
     .auth-card {
-        padding: 36px;
+        padding: 48px 64px;
     }
 }
 </style>

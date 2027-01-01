@@ -2,14 +2,14 @@
     <div v-if="card?.id"
          :key="card.id"
          @click="selectStoredCard(card)"
-         class="flex items-center p-4 border rounded-xl cursor-pointer transition hover:border-[#f59e0b]"
-         :class="{'border-[#f59e0b] bg-amber-50/50': is_selected}"
+         class="flex items-center p-4 border rounded-xl cursor-pointer transition hover:border-accent"
+         :class="{'border-accent bg-amber-50/50': is_selected}"
     >
         <input
             type="radio"
             name="card"
             :checked="is_selected"
-            class="w-4 h-4 text-[#f59e0b]"
+            class="w-4 h-4 text-accent-ink"
         >
         <div class="ms-3 flex items-center gap-3 flex-1">
             <!-- Card Icon -->

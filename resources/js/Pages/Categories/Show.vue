@@ -4,7 +4,7 @@
       <meta name="description" head-key="description" :content="metaDescription" />
     </Head>
 
-    <div class="min-h-screen pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-white'">
+    <div class="min-h-screen pb-28" :class="isUae ? 'bg-white' : 'bg-white'">
       <Breadcrumbs :items="breadcrumbs" class="px-4" />
 
       <div class="mx-auto mt-4 max-w-7xl px-4">
@@ -22,7 +22,7 @@
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
             {{ t('Filters') }}
-            <span v-if="activeFilters.length" class="ms-0.5 rounded-full bg-red-500 px-1.5 text-[0.55rem] font-bold text-white">{{ activeFilters.length }}</span>
+            <span v-if="activeFilters.length" class="ms-0.5 rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">{{ activeFilters.length }}</span>
           </button>
         </div>
 
@@ -32,13 +32,13 @@
             v-for="sub in subcategories"
             :key="sub.id || sub.slug || sub.name"
             :href="`/categories/${encodeURIComponent(sub.slug || sub.id || sub.name)}`"
-            class="flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+            class="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
           >
             <span v-if="sub.image" class="h-5 w-5 overflow-hidden rounded-full">
               <img :src="sub.image" :alt="sub.name" class="h-full w-full object-cover" />
             </span>
             {{ sub.name }}
-            <span v-if="sub.product_count" class="text-[0.6rem] text-slate-400">({{ sub.product_count }})</span>
+            <span v-if="sub.product_count" class="text-xs text-slate-400">({{ sub.product_count }})</span>
           </Link>
         </div>
       </div>
@@ -83,7 +83,7 @@
                 v-for="filter in activeFilters"
                 :key="filter.key"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[0.65rem] font-semibold text-slate-600 transition hover:bg-slate-100"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
                 @click="clearFilter(filter.key)"
               >
                 {{ filter.label }}
@@ -137,7 +137,7 @@
       </div>
     </Transition>
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="translate-y-4 opacity-0" enter-to-class="translate-y-0 opacity-100" leave-active-class="transition duration-150 ease-in" leave-from-class="translate-y-0 opacity-100" leave-to-class="translate-y-4 opacity-0">
-      <div v-if="filtersOpen" class="fixed inset-x-0 bottom-0 z-[70] max-h-[80vh] overflow-y-auto rounded-t-2xl border-t border-slate-200 bg-white p-5 pb-8 lg:hidden">
+      <div v-if="filtersOpen" class="fixed inset-x-0 bottom-0 z-[70] max-h-[80vh] overflow-y-auto rounded-t-xl border-t border-slate-200 bg-white p-5 pb-8 lg:hidden">
         <div class="flex items-center justify-between pb-3">
           <p class="text-sm font-bold text-slate-900">{{ t('Filters') }}</p>
           <button type="button" class="rounded-lg p-2 text-slate-400 hover:bg-slate-100" @click="filtersOpen = false">

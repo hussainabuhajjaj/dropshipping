@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <article class="mx-auto max-w-3xl space-y-8">
       <header class="space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">{{ t('Policy') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('Policy') }}</p>
         <h1 class="text-3xl font-semibold text-slate-900">{{ t('Refund Policy') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('How we handle cancellations, returns, and refunds for orders shipped to Cote d\'Ivoire.') }}

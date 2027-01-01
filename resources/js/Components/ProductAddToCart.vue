@@ -4,7 +4,8 @@
       <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white">
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-s-lg"
+          class="flex h-12 w-11 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-s-lg"
+          :aria-label="t('Decrease quantity')"
           @click="$emit('decrement-qty')"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -15,12 +16,14 @@
           :value="quantity"
           type="number"
           min="1"
-          class="h-10 w-12 border-0 bg-transparent text-center text-sm font-semibold text-slate-900 focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          :aria-label="t('Quantity')"
+          class="h-12 w-12 border-0 bg-transparent text-center text-sm font-semibold text-slate-900 focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           @input="$emit('update-qty', Number($event.target.value))"
         />
         <button
           type="button"
-          class="flex h-10 w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-e-lg"
+          class="flex h-12 w-11 items-center justify-center text-slate-600 transition hover:bg-slate-50 rounded-e-lg"
+          :aria-label="t('Increase quantity')"
           @click="$emit('increment-qty')"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -31,7 +34,7 @@
 
       <button
         type="submit"
-        class="btn-red flex-1 min-w-[140px]"
+        class="btn-red min-h-12 min-w-[140px] flex-1 text-base"
         :disabled="disabled"
       >
         <div class="flex items-center justify-center gap-2">
@@ -67,8 +70,10 @@
 </template>
 
 <script setup>
+import { useTranslations } from '@/i18n'
 import ShareButton from '@/Components/ShareButton.vue'
 
+const { t } = useTranslations()
 defineProps({
   product: { type: Object, required: true },
   disabled: { type: Boolean, default: false },

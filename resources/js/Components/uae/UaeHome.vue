@@ -1,11 +1,11 @@
 <template>
-  <div class="uae-home bg-[#F5F6F8] pb-28 text-[#0F172A]">
-    <div class="mx-auto max-w-[1440px] space-y-5 px-3 py-3 sm:space-y-7 sm:px-5 sm:py-5">
+  <div class="uae-home bg-white pb-28 text-ink">
+    <div class="mx-auto max-w-[1440px] space-y-10 px-3 py-3 sm:space-y-14 sm:px-5 sm:py-5">
 
       <!-- 1. Hero: rotating main banner + two side tiles (Noon) -->
       <section :aria-label="t('Featured')" class="grid gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
         <div
-          class="uae-hero relative overflow-hidden rounded-2xl bg-[#0F172A]"
+          class="uae-hero relative overflow-hidden  bg-ink"
           aria-roledescription="carousel"
           @mouseenter="hovering = true"
           @mouseleave="hovering = false"
@@ -40,7 +40,7 @@
                     :key="src"
                     :src="src"
                     alt=""
-                    class="h-full w-full rounded-xl object-cover"
+                    class="h-full w-full  object-cover"
                     :class="i === 1 ? 'translate-y-4' : '-translate-y-2'"
                     width="240"
                     height="360"
@@ -49,10 +49,10 @@
                 </span>
                 <span class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-transparent rtl:bg-gradient-to-l" aria-hidden="true" />
                 <span class="relative flex h-full max-w-[560px] flex-col justify-end gap-2 p-5 text-white sm:justify-center sm:gap-3 sm:p-10" :class="!usable(slide.image) && heroCollage.length ? 'lg:max-w-[54%]' : ''">
-                  <span v-if="slide.badge" class="w-fit rounded-md bg-[#FFC93C] px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-[#0F172A]">{{ slide.badge }}</span>
-                  <span class="text-2xl font-black leading-[1.05] tracking-tight [text-wrap:balance] sm:text-4xl lg:text-5xl">{{ slide.title }}</span>
+                  <span v-if="slide.badge" class="w-fit bg-accent px-2 py-0.5 text-xs font-bold text-ink">{{ slide.badge }}</span>
+                  <span class="text-2xl font-bold leading-[1.05] tracking-tight [text-wrap:balance] sm:text-4xl lg:text-5xl">{{ slide.title }}</span>
                   <span v-if="slide.subtitle" class="hidden max-w-md text-sm text-white/85 sm:block sm:text-base">{{ slide.subtitle }}</span>
-                  <span class="mt-1 inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-[#0F172A]">
+                  <span class="mt-1 inline-flex w-fit min-h-11 items-center gap-2 bg-accent px-5 text-base font-bold text-ink">
                     {{ slide.cta }}
                     <svg class="h-4 w-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                   </span>
@@ -61,20 +61,20 @@
             </TransitionGroup>
           </div>
 
-          <div v-if="slides.length > 1" class="absolute bottom-3 end-3 flex items-center gap-2">
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#0F172A] shadow" :aria-label="t('Previous slide')" @click="go(-1)">
+          <div v-if="slides.length > 1" class="absolute bottom-0 end-0 flex items-center">
+            <button type="button" class="grid h-11 w-11 place-items-center bg-white text-ink transition-colors hover:bg-ink hover:text-white" :aria-label="t('Previous slide')" @click="go(-1)">
               <svg class="h-4 w-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
             </button>
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#0F172A] shadow" :aria-label="paused ? t('Play slideshow') : t('Pause slideshow')" @click="paused = !paused">
+            <button type="button" class="grid h-11 w-11 place-items-center bg-white text-ink transition-colors hover:bg-ink hover:text-white" :aria-label="paused ? t('Play slideshow') : t('Pause slideshow')" @click="paused = !paused">
               <svg v-if="paused" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
               <svg v-else class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
             </button>
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#0F172A] shadow" :aria-label="t('Next slide')" @click="go(1)">
+            <button type="button" class="grid h-11 w-11 place-items-center bg-white text-ink transition-colors hover:bg-ink hover:text-white" :aria-label="t('Next slide')" @click="go(1)">
               <svg class="h-4 w-4 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </button>
           </div>
           <div v-if="slides.length > 1" class="absolute start-5 top-5 flex gap-1.5 sm:bottom-4 sm:top-auto" aria-hidden="true">
-            <span v-for="(slide, index) in slides" :key="'dot-' + slide.key" class="h-1.5 rounded-full bg-white transition-all" :class="index === activeSlide ? 'w-6' : 'w-1.5 opacity-50'" />
+            <span v-for="(slide, index) in slides" :key="'dot-' + slide.key" class="h-1 bg-white transition-all" :class="index === activeSlide ? 'w-6' : 'w-3 opacity-60'" />
           </div>
         </div>
 
@@ -83,67 +83,67 @@
             v-for="tile in sideTiles"
             :key="tile.key"
             :href="tile.href"
-            class="uae-tile group relative block min-h-[150px] overflow-hidden rounded-2xl bg-slate-200 lg:min-h-0"
+            class="uae-tile group relative block min-h-[150px] overflow-hidden  bg-slate-200 lg:min-h-0"
           >
             <img v-if="usable(tile.image)" :src="tile.image" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="480" height="300" loading="lazy" @error="markFailed(tile.image)">
             <span class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" aria-hidden="true" />
             <span class="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-4 text-white">
-              <span class="text-[11px] font-bold uppercase tracking-wide text-[#FFC93C]">{{ tile.eyebrow }}</span>
-              <span class="text-lg font-black leading-tight">{{ tile.title }}</span>
+              <span class="text-sm font-medium text-white">{{ tile.eyebrow }}</span>
+              <span class="text-lg font-bold leading-tight">{{ tile.title }}</span>
             </span>
           </Link>
         </div>
       </section>
 
       <!-- 2. Service strip -->
-      <section :aria-label="t('Why shop with Simbazu')" class="uae-scroll flex gap-2 overflow-x-auto rounded-2xl bg-white p-2 ring-1 ring-slate-200/70 sm:grid sm:grid-cols-4">
-        <div v-for="item in services" :key="item.title" class="flex min-w-[210px] items-center gap-3 rounded-xl px-3 py-2.5">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="item.tone">
+      <section :aria-label="t('Why shop with Simbazu')" class="grid grid-cols-2 border-y border-line lg:grid-cols-4">
+        <div v-for="item in services" :key="item.title" class="uae-service flex items-start gap-3 py-4 pe-3">
+          <span class="mt-0.5 shrink-0">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="item.icon" />
           </span>
           <span class="flex flex-col leading-tight">
-            <span class="text-[13px] font-extrabold">{{ item.title }}</span>
-            <span class="text-[12px] text-slate-500">{{ item.text }}</span>
+            <span class="text-sm font-bold">{{ item.title }}</span>
+            <span class="mt-0.5 text-xs text-slate-600">{{ item.text }}</span>
           </span>
         </div>
       </section>
 
       <!-- 3. Category circles (Noon) -->
-      <section v-if="circleCategories.length" aria-labelledby="uae-cats" class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
+      <section v-if="circleCategories.length" aria-labelledby="uae-cats">
         <div class="mb-3 flex items-end justify-between gap-3">
-          <h2 id="uae-cats" class="text-lg font-black tracking-tight sm:text-xl">{{ t('Shop by category') }}</h2>
-          <Link href="/categories" class="inline-flex min-h-11 items-center px-1 text-[13px] font-bold text-slate-600 hover:text-[#0F172A]">{{ t('View all') }}</Link>
+          <h2 id="uae-cats" class="text-2xl font-bold tracking-tight sm:text-3xl">{{ t('Shop by category') }}</h2>
+          <Link href="/categories" class="inline-flex min-h-11 items-center px-1 text-sm font-bold text-slate-600 hover:text-ink">{{ t('View all') }}</Link>
         </div>
-        <div class="uae-scroll -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 sm:gap-5">
+        <div class="uae-scroll -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 sm:gap-4">
           <Link
             v-for="category in circleCategories"
             :key="category.slug || category.id"
             :href="category.href"
-            class="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center sm:w-[92px]"
+            class="group flex w-[96px] shrink-0 flex-col gap-2 text-start sm:w-[136px]"
           >
-            <span class="relative grid h-[72px] w-[72px] place-items-center overflow-hidden rounded-full bg-[#FFF4D6] ring-2 ring-transparent transition group-hover:ring-[#FFC93C] sm:h-[88px] sm:w-[88px]">
+            <span class="relative grid aspect-square w-full place-items-center overflow-hidden bg-surface">
               <img v-if="usable(category.image)" :src="category.image" alt="" class="uae-zoom h-full w-full object-cover" width="88" height="88" loading="lazy" @error="markFailed(category.image)">
-              <span v-else class="text-xl font-black text-[#0F172A]/70" aria-hidden="true">{{ category.name.charAt(0) }}</span>
+              <span v-else class="text-xl font-bold text-ink/70" aria-hidden="true">{{ category.name.charAt(0) }}</span>
             </span>
-            <span class="line-clamp-2 text-[12px] font-semibold leading-tight text-slate-700">{{ category.name }}</span>
+            <span class="line-clamp-2 text-sm font-medium leading-tight text-ink group-hover:underline">{{ category.name }}</span>
           </Link>
         </div>
       </section>
 
       <!-- 4. Flash deals rail -->
-      <section v-if="flashDeals.length" id="flash-deals" aria-labelledby="uae-flash" class="rounded-2xl bg-gradient-to-b from-[#FFE4E8] to-white p-4 ring-1 ring-[#FBCFD8] sm:p-5">
+      <section v-if="flashDeals.length" id="flash-deals" aria-labelledby="uae-flash" class="border-t-4 border-accent pt-4">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-3">
-            <h2 id="uae-flash" class="flex items-center gap-2 text-lg font-black tracking-tight text-[#E11D48] sm:text-xl">
+            <h2 id="uae-flash" class="flex items-center gap-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h7l-1 8 12-14h-7l-1-6z" /></svg>
               {{ t('Flash deals') }}
             </h2>
-            <div v-if="dealClock" role="timer" :aria-label="t('Time left in this sale')" class="flex items-center gap-1 text-sm font-extrabold tabular-nums">
-              <span class="text-[12px] font-semibold text-slate-600">{{ t('Ends in') }}</span>
-              <span class="rounded-md bg-[#0F172A] px-1.5 py-0.5 text-white">{{ dealClock.h }}</span>:<span class="rounded-md bg-[#0F172A] px-1.5 py-0.5 text-white">{{ dealClock.m }}</span>:<span class="rounded-md bg-[#E11D48] px-1.5 py-0.5 text-white">{{ dealClock.s }}</span>
+            <div v-if="dealClock" role="timer" :aria-label="t('Time left in this sale')" class="flex items-center gap-1 text-sm font-bold tabular-nums">
+              <span class="text-xs font-semibold text-slate-600">{{ t('Ends in') }}</span>
+              <span class="bg-ink px-1.5 py-0.5 text-white">{{ dealClock.h }}</span>:<span class="bg-ink px-1.5 py-0.5 text-white">{{ dealClock.m }}</span>:<span class="bg-accent px-1.5 py-0.5 text-ink">{{ dealClock.s }}</span>
             </div>
           </div>
-          <Link :href="flashDealsViewAllHref" class="rounded-full bg-[#0F172A] px-4 py-2 text-[13px] font-bold text-white transition hover:bg-black">{{ t('View all deals') }}</Link>
+          <Link :href="flashDealsViewAllHref" class="inline-flex min-h-11 items-center bg-ink px-4 text-sm font-bold text-white transition hover:bg-black">{{ t('View all deals') }}</Link>
         </div>
         <div class="uae-scroll -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
           <div v-for="(product, index) in flashDeals" :key="product.id" class="w-[150px] shrink-0 sm:w-[184px]">
@@ -158,22 +158,22 @@
           v-for="(tile, index) in promoTiles"
           :key="tile.key"
           :href="tile.href"
-          class="uae-tile group relative block overflow-hidden rounded-2xl bg-slate-200"
+          class="uae-tile group relative block overflow-hidden  bg-slate-200"
           :class="index === 0 ? 'col-span-2 row-span-2 min-h-[260px] md:min-h-[360px]' : 'min-h-[170px]'"
         >
           <img v-if="usable(tile.image)" :src="tile.image" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="600" height="600" loading="lazy" @error="markFailed(tile.image)">
           <span class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" aria-hidden="true" />
           <span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
-            <span class="font-black leading-tight" :class="index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'">{{ tile.title }}</span>
-            <span class="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold text-[#0F172A]">{{ t('Shop') }}</span>
+            <span class="font-bold leading-tight" :class="index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'">{{ tile.title }}</span>
+            <span class="shrink-0 bg-white px-3 py-1.5 text-sm font-bold text-ink">{{ t('Shop') }}</span>
           </span>
         </Link>
       </section>
 
       <!-- 6. Product feed with tabs (Shein density) -->
       <section v-if="feedTabs.length" aria-labelledby="uae-feed" class="space-y-3">
-        <div class="sticky top-[108px] z-20 -mx-3 flex flex-wrap items-center justify-between gap-2 bg-[#F5F6F8]/95 px-3 py-2 backdrop-blur sm:top-[118px] sm:-mx-5 sm:px-5">
-          <h2 id="uae-feed" class="text-lg font-black tracking-tight sm:text-xl">{{ t('Picked for you') }}</h2>
+        <div class="sticky top-[108px] z-20 -mx-3 flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 sm:top-[118px] sm:-mx-5 sm:px-5">
+          <h2 id="uae-feed" class="text-2xl font-bold tracking-tight sm:text-3xl">{{ t('Picked for you') }}</h2>
           <div role="tablist" :aria-label="t('Product feed')" class="uae-scroll flex gap-1.5 overflow-x-auto">
             <button
               v-for="tab in feedTabs"
@@ -181,8 +181,8 @@
               type="button"
               role="tab"
               :aria-selected="tab.key === activeTab"
-              class="min-h-9 shrink-0 rounded-full px-4 text-[13px] font-bold transition"
-              :class="tab.key === activeTab ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-400'"
+              class="min-h-11 shrink-0 px-4 text-sm font-bold transition"
+              :class="tab.key === activeTab ? 'bg-ink text-white' : 'bg-surface text-slate-700 hover:text-ink'"
               @click="activeTab = tab.key"
             >
               {{ tab.label }}
@@ -200,19 +200,19 @@
           />
         </div>
         <div class="flex justify-center pt-2">
-          <Link :href="activeTabHref" class="rounded-full bg-white px-8 py-3 text-sm font-extrabold ring-2 ring-[#0F172A] transition hover:bg-[#0F172A] hover:text-white">{{ t('See more products') }}</Link>
+          <Link :href="activeTabHref" class="inline-flex min-h-12 items-center border-2 border-ink px-8 text-base font-bold transition hover:bg-ink hover:text-white">{{ t('See more products') }}</Link>
         </div>
       </section>
 
       <!-- 7. Trending searches -->
-      <section v-if="popularSearches.length" aria-labelledby="uae-trending" class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
-        <h2 id="uae-trending" class="mb-3 text-lg font-black tracking-tight">{{ t('Trending searches') }}</h2>
+      <section v-if="popularSearches.length" aria-labelledby="uae-trending" >
+        <h2 id="uae-trending" class="mb-3 text-2xl font-bold tracking-tight">{{ t('Trending searches') }}</h2>
         <div class="flex flex-wrap gap-2">
           <Link
             v-for="search in popularSearches.slice(0, 16)"
             :key="search.query"
             :href="search.href"
-            class="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3.5 text-[13px] font-semibold text-slate-700 transition hover:bg-[#FFC93C] hover:text-[#0F172A]"
+            class="inline-flex min-h-11 items-center gap-1.5 bg-surface px-3.5 text-sm font-semibold text-slate-700 transition hover:bg-accent hover:text-ink"
           >
             <svg class="h-3.5 w-3.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             {{ search.query }}
@@ -336,10 +336,10 @@ const sideTiles = computed(() => {
 
 // ---- Services -----------------------------------------------------------
 const services = computed(() => [
-  { title: t('Delivery across the UAE'), text: t('Fees shown before you pay'), tone: 'bg-[#E0F2F1] text-[#0B7A75]', icon: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' },
-  { title: t('Prices in AED'), text: t('No surprise conversion'), tone: 'bg-[#FFF4D6] text-[#8A5A00]', icon: '<circle cx="12" cy="12" r="9"/><path d="M9 9h4.5a2 2 0 0 1 0 4H9v-4zm0 4h5a2 2 0 0 1 0 4H9"/>' },
-  { title: t('Secure checkout'), text: t('Encrypted card payments'), tone: 'bg-[#E3EEF7] text-[#1D4E89]', icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>' },
-  { title: t('Track every order'), text: t('Updates at each step'), tone: 'bg-[#FFE4E8] text-[#BE123C]', icon: '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>' },
+  { title: t('Delivery across the UAE'), text: t('Fees shown before you pay'), icon: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>' },
+  { title: t('Prices in AED'), text: t('No surprise conversion'), icon: '<circle cx="12" cy="12" r="9"/><path d="M9 9h4.5a2 2 0 0 1 0 4H9v-4zm0 4h5a2 2 0 0 1 0 4H9"/>' },
+  { title: t('Secure checkout'), text: t('Encrypted card payments'), icon: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>' },
+  { title: t('Track every order'), text: t('Updates at each step'), icon: '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>' },
 ])
 
 // ---- Categories ---------------------------------------------------------
@@ -422,10 +422,16 @@ onBeforeUnmount(() => {
 .uae-zoom { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .uae-tile { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s; }
 @media (hover: hover) and (pointer: fine) {
-  .uae-tile:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.45); }
+  
   .group:hover .uae-zoom { transform: scale(1.03); }
 }
 @media (prefers-reduced-motion: reduce) {
   .uae-fade-enter-active, .uae-fade-leave-active, .uae-zoom, .uae-tile { transition: none; }
+}
+.uae-service:nth-child(even) { border-inline-start: 1px solid #E2E2E5; padding-inline-start: 16px; }
+.uae-service:nth-child(n + 3) { border-top: 1px solid #E2E2E5; }
+@media (min-width: 1024px) {
+  .uae-service:nth-child(n + 3) { border-top: 0; }
+  .uae-service + .uae-service { border-inline-start: 1px solid #E2E2E5; padding-inline-start: 24px; }
 }
 </style>

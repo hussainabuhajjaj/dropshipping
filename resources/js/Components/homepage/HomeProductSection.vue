@@ -42,7 +42,7 @@ const visibleProducts = computed(() => props.products.slice(0, props.limit))
     </div>
 
     <div v-if="href" class="mt-3 flex justify-center sm:hidden">
-      <Link :href="href" class="inline-flex h-10 items-center rounded-md border border-[#eee6da] bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-950">
+      <Link :href="href" class="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-sm font-bold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-950">
         {{ actionLabel }}
       </Link>
     </div>

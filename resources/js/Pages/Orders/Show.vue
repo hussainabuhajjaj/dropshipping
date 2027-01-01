@@ -8,16 +8,14 @@
                 <!-- HEADER -->
                 <section class="flex justify-between items-start">
                     <div>
-                        <h1 class="text-2xl font-bold text-slate-900">
-                            Order #{{ order.number }}
-                        </h1>
+                        <h1 class="text-2xl font-bold text-slate-900">{{ t('Order') }} <span dir="ltr">#{{ order.number }}</span></h1>
 
                         <div class="flex gap-2 mt-2">
               <span :class="statusBadge(order.status)">
-                {{ order.status }}
+                {{ orderStatusLabel(order.status) }}
               </span>
                             <span :class="paymentBadge(order.payment_status)">
-                {{ order.payment_status }}
+                {{ paymentStatusLabel(order.payment_status) }}
               </span>
                         </div>
 
@@ -30,8 +28,8 @@
                 </section>
 
                 <!-- ITEMS -->
-                <section class="bg-white rounded-2xl shadow-sm border p-5">
-                    <h2 class="font-semibold mb-4 text-slate-900">Items</h2>
+                <section class="bg-white rounded-xl shadow-sm border p-5">
+                    <h2 class="font-semibold mb-4 text-slate-900">{{ t('Items') }}</h2>
 
                     <div
                         v-for="item in order.items"
@@ -75,15 +73,15 @@
                                 @click="openReturnModal(item)"
                                 class="text-xs text-blue-600 hover:underline"
                             >
-                                Return
+                                {{ t('Return') }}
                             </button>
                         </div>
                     </div>
                 </section>
 
                 <!-- PAYMENTS -->
-                <section class="bg-white rounded-2xl shadow-sm border p-5">
-                    <h2 class="font-semibold mb-4">Payments</h2>
+                <section class="bg-white rounded-xl shadow-sm border p-5">
+                    <h2 class="font-semibold mb-4">{{ t('Payments') }}</h2>
 
                     <div v-if="order.payments.length" class="space-y-3">
                         <div
@@ -93,7 +91,7 @@
                         >
                             <div>
                                 <p class="font-semibold">{{ payment.provider }}</p>
-                                <p class="text-xs text-slate-500">{{ payment.status }}</p>
+                                <p class="text-xs text-slate-500">{{ paymentStatusLabel(payment.status) }}</p>
                             </div>
 
                             <div class="text-end">
@@ -108,7 +106,7 @@
                     </div>
 
                     <p v-else class="text-sm text-slate-500">
-                        No payments yet
+                        {{ t('No payments yet') }}
                     </p>
                 </section>
 
@@ -117,49 +115,49 @@
             <!-- RIGHT SIDEBAR -->
             <div class="space-y-6">
 
-                <!-- SUMMARY (STICKY 🔥) -->
-                <div class="bg-white rounded-2xl shadow-sm border p-5 sticky top-6">
-                    <h2 class="font-semibold mb-4">Summary</h2>
+                <!-- SUMMARY -->
+                <div class="bg-white rounded-xl shadow-sm border p-5 sticky top-6">
+                    <h2 class="font-semibold mb-4">{{ t('Summary') }}</h2>
 
                     <div class="space-y-2 text-sm">
                         <div class="flex justify-between">
-                            <span>Subtotal</span>
+                            <span>{{ t('Subtotal') }}</span>
                             <span>{{ formatMoney(order.subtotal, order.currency) }}</span>
                         </div>
 
                         <div class="flex justify-between">
-                            <span>Shipping</span>
+                            <span>{{ t('Shipping') }}</span>
                             <span>{{ formatMoney(order.shipping_total, order.currency) }}</span>
                         </div>
 
-                        <div class="flex justify-between">
-                            <span>Tax</span>
+                        <div v-if="Number(order.tax_total) > 0" class="flex justify-between">
+                            <span>{{ t('Tax') }}</span>
                             <span>{{ formatMoney(order.tax_total, order.currency) }}</span>
                         </div>
 
-                        <div class="flex justify-between text-red-500">
-                            <span>Discount</span>
+                        <div v-if="Number(order.discount_total) > 0" class="flex justify-between text-emerald-700">
+                            <span>{{ t('Discount') }}</span>
                             <span>- {{ formatMoney(order.discount_total, order.currency) }}</span>
                         </div>
 
                         <div class="border-t pt-3 flex justify-between font-bold text-lg">
-                            <span>Total</span>
+                            <span>{{ t('Total') }}</span>
                             <span>{{ formatMoney(order.grand_total, order.currency) }}</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- CUSTOMER -->
-                <div class="bg-white rounded-2xl shadow-sm border p-5">
-                    <h2 class="font-semibold mb-3">Customer</h2>
+                <div class="bg-white rounded-xl shadow-sm border p-5">
+                    <h2 class="font-semibold mb-3">{{ t('Customer') }}</h2>
 
                     <p class="font-medium">{{ order.customer?.name }}</p>
                     <p class="text-sm text-slate-500">{{ order.customer?.email }}</p>
                 </div>
 
                 <!-- SHIPPING -->
-                <div class="bg-white rounded-2xl shadow-sm border p-5">
-                    <h2 class="font-semibold mb-3">Shipping</h2>
+                <div class="bg-white rounded-xl shadow-sm border p-5">
+                    <h2 class="font-semibold mb-3">{{ t('Shipping') }}</h2>
 
                     <div class="text-sm text-slate-600">
                         <p>{{ order.shippingAddress?.name }}</p>
@@ -175,6 +173,9 @@
     </StorefrontLayout>
 </template>
 <script setup>
+import { useOrderLabels } from '@/composables/useOrderLabels.js'
+
+const { orderStatusLabel, paymentStatusLabel } = useOrderLabels()
 import { reactive, ref } from 'vue'
 import { Link, useForm, usePage } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'

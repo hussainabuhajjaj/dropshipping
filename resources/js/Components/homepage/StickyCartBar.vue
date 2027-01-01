@@ -11,18 +11,18 @@
       v-if="cartCount > 0"
       class="pointer-events-none fixed inset-x-3 bottom-20 z-40 lg:bottom-6 lg:start-auto lg:end-6 lg:inset-x-auto"
     >
-      <div class="pointer-events-auto flex min-w-[min(92vw,360px)] flex-col gap-3 rounded-[1.25rem] bg-[#111111] px-3.5 py-3 text-white shadow-[0_20px_40px_rgba(15,23,42,0.24)] ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-full sm:px-4">
+      <div class="pointer-events-auto flex min-w-[min(92vw,360px)] flex-col gap-3 rounded-xl bg-ink px-3.5 py-3 text-white ring-1 ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-lg sm:px-4">
         <div class="min-w-0">
-          <p class="text-[0.62rem] font-bold uppercase tracking-[0.2em] text-white/55">{{ t('Cart ready') }}</p>
+          <p class="text-xs font-bold text-white/55">{{ t('Cart ready') }}</p>
           <p class="truncate text-sm font-bold">
             {{ t(':count items · :total', { count: cartCount, total: formattedSubtotal }) }}
           </p>
         </div>
         <div class="grid shrink-0 grid-cols-2 gap-2 sm:flex">
-          <Link href="/cart" class="inline-flex min-h-10 items-center justify-center rounded-full border border-white/16 px-3 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-white/86 transition hover:bg-white/10 sm:px-4 sm:text-xs sm:tracking-[0.12em]">
+          <Link href="/cart" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-white/16 px-3 text-xs font-bold text-white/86 transition hover:bg-white/10 sm:px-4 sm:text-xs">
             {{ t('View cart') }}
           </Link>
-          <Link href="/checkout" class="inline-flex min-h-10 items-center justify-center rounded-full bg-[#ff6b35] px-3 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-white transition hover:bg-[#ff5420] sm:px-4 sm:text-xs sm:tracking-[0.12em]">
+          <Link href="/checkout" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-ink transition hover:bg-accent sm:px-4 sm:text-xs">
             {{ t('Checkout') }}
           </Link>
         </div>

@@ -1,18 +1,11 @@
 <template>
   <StorefrontLayout>
     <div class="space-y-8">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Account</p>
-          <h1 class="text-3xl font-semibold tracking-tight text-slate-900">Orders</h1>
-          <p class="text-sm text-slate-500">Track your orders by status like Temu.</p>
-        </div>
-        <Link href="/account" class="btn-ghost text-sm">Back to profile</Link>
-      </div>
+      <PageHeader :title="t('My orders')" back-href="/account" :back-label="t('Account')" />
 
       <div class="flex flex-wrap gap-2">
         <button v-for="tab in tabs" :key="tab.key" class="pill" :class="{ 'pill-active': currentTab === tab.key }" @click="currentTab = tab.key">
-          {{ tab.label }} <span class="ms-1 rounded-full bg-white/70 px-2 text-xs text-slate-700">{{ counts[tab.key] || 0 }}</span>
+          {{ t(tab.label) }} <span class="ms-1 rounded-full bg-white/70 px-2 text-xs text-slate-700">{{ counts[tab.key] || 0 }}</span>
         </button>
       </div>
 
@@ -23,12 +16,12 @@
               <div class="space-y-1">
                 <p class="font-semibold text-slate-900">#{{ order.number }}</p>
                 <p class="text-slate-500">{{ formatDate(order.placed_at) }} • {{ displayOrderPrice(order.grand_total, order.currency) }}</p>
-                <p class="text-slate-500">Status: <span class="font-semibold text-slate-900">{{ order.status }}</span></p>
-                <p class="text-slate-500">Payment: {{ order.payment_status }}</p>
+                <p class="text-slate-500">{{ t('Status') }}: <span class="font-semibold text-slate-900">{{ orderStatusLabel(order.status) }}</span></p>
+                <p class="text-slate-500">{{ t('Payment') }}: {{ paymentStatusLabel(order.payment_status) }}</p>
               </div>
               <div class="flex flex-col gap-2">
-                <Link :href="`/orders/${order.id}`" class="btn-secondary px-3 py-2 text-xs">View</Link>
-                <Link :href="`/orders/track?number=${order.number}`" class="btn-ghost text-xs text-blue-700">Track</Link>
+                <Link :href="`/orders/${order.id}`" class="btn-secondary px-3 py-2 text-xs">{{ t('View') }}</Link>
+                <Link :href="`/orders/track?number=${order.number}`" class="btn-ghost text-xs">{{ t('Track') }}</Link>
               </div>
             </div>
           </div>
@@ -36,13 +29,13 @@
         <EmptyState
           v-else
           variant="compact"
-          eyebrow="Orders"
-          title="Nothing in this status"
-          message="When orders move to this stage, they will show up here."
+          :eyebrow="t('Orders')"
+          :title="t('Nothing in this status')"
+          :message="t('When orders move to this stage, they will show up here.')"
         >
           <template #actions>
-            <Link href="/products" class="btn-secondary text-xs">Browse products</Link>
-            <Link href="/orders/track" class="btn-ghost text-xs">Track order</Link>
+            <Link href="/products" class="btn-secondary text-xs">{{ t('Browse products') }}</Link>
+            <Link href="/orders/track" class="btn-ghost text-xs">{{ t('Track order') }}</Link>
           </template>
         </EmptyState>
       </div>
@@ -51,6 +44,13 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue'
+import { useTranslations } from '@/i18n'
+
+const { t } = useTranslations()
+import { useOrderLabels } from '@/composables/useOrderLabels.js'
+
+const { orderStatusLabel, paymentStatusLabel } = useOrderLabels()
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
 const { formatCurrency } = useUserPreferences()
@@ -71,7 +71,7 @@ const tabs = [
   { key: 'all', label: 'All' },
   { key: 'pending', label: 'Pending' },
   { key: 'paid', label: 'Paid' },
-  { key: 'fulfilling', label: 'Fulfilling' },
+  { key: 'fulfilling', label: 'Preparing' },
   { key: 'fulfilled', label: 'Delivered' },
   { key: 'cancelled', label: 'Cancelled' },
   { key: 'refunded', label: 'Refunded' },
@@ -103,9 +103,9 @@ const formatDate = (value) => {
 
 <style scoped>
 .pill {
-  @apply rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 transition;
+  @apply inline-flex min-h-11 items-center rounded border border-line bg-white px-4 text-sm font-medium text-slate-700 transition;
 }
 .pill-active {
-  @apply border-blue-600 bg-blue-50 text-blue-700;
+  @apply border-ink bg-ink text-white;
 }
 </style>

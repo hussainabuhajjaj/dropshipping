@@ -7,7 +7,7 @@
                 <p class="mt-4 text-slate-600">{{ t('Use the existing affiliate account and referral tools to share SIMBAZU with the people who trust your recommendations.') }}</p>
             </div>
             <ol class="mt-10 grid gap-4 md:grid-cols-3">
-                <li v-for="step in steps" :key="step.number" class="border-t-2 border-amber-400 bg-white px-5 py-6 shadow-sm">
+                <li v-for="step in steps" :key="step.number" class="border-t-2 border-accent bg-white px-5 py-6 border border-line">
                     <span class="text-sm font-bold text-blue-700">{{ step.number }}</span>
                     <h3 class="mt-4 text-xl font-semibold text-slate-900">{{ t(step.title) }}</h3>
                     <p class="mt-3 text-sm leading-6 text-slate-600">{{ t(step.body) }}</p>
@@ -21,7 +21,7 @@
                 </div>
                 <ul class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm font-medium text-slate-800 sm:grid-cols-3">
                     <li v-for="channel in channels" :key="channel" class="flex items-center gap-2">
-                        <span class="h-2 w-2 rounded-full bg-[#f59e0b]" aria-hidden="true"></span>{{ t(channel) }}
+                        <span class="h-2 w-2 rounded-full bg-accent" aria-hidden="true"></span>{{ t(channel) }}
                     </li>
                 </ul>
             </div>

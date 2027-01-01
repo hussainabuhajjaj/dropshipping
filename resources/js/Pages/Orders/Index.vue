@@ -18,7 +18,7 @@
               {{ formatDate(order.placed_at) }} - {{ order.currency }} {{ Number(order.grand_total).toFixed(2) }}
             </p>
             <p class="text-xs text-slate-500">
-              {{ t('Status: :status - Payment: :payment', { status: order.status, payment: order.payment_status }) }}
+              {{ t('Status: :status - Payment: :payment', { status: orderStatusLabel(order.status), payment: paymentStatusLabel(order.payment_status) }) }}
             </p>
           </div>
           <Link
@@ -92,6 +92,9 @@
 </template>
 
 <script setup>
+import { useOrderLabels } from '@/composables/useOrderLabels.js'
+
+const { orderStatusLabel, paymentStatusLabel } = useOrderLabels()
 import { computed } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'

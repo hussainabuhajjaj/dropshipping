@@ -1,28 +1,12 @@
 <template>
     <StorefrontLayout>
         <div class="space-y-5 pb-24 sm:space-y-8">
-            <section class="rounded-[1.8rem] bg-[#111111] px-4 py-5 text-white shadow-[0_20px_48px_rgba(15,23,42,0.16)] sm:px-6">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <p class="text-[0.68rem] font-bold uppercase tracking-[0.24em] text-[#facc15]">{{ t('Bag review') }}</p>
-                        <h1 class="mt-2 text-[1.9rem] font-black tracking-[-0.04em] sm:text-[2.2rem]">{{ t('Your cart') }}</h1>
-                        <p class="mt-2 max-w-xl text-sm leading-6 text-white/72">{{ t('Review your items, confirm savings, and continue to secure checkout when everything looks right.') }}</p>
-                    </div>
-                    <Link href="/products" class="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/8 px-4 text-sm font-semibold text-white transition hover:bg-white/12">
-                        {{ t('Continue shopping') }}
-                    </Link>
-                </div>
-            </section>
-
-            <div class="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div class="shrink-0 rounded-full bg-[#fff4e8] px-3 py-2 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-[#c55b24]">{{ t(':count items', { count: itemCount }) }}</div>
-                <div v-if="savingsTotal > 0" class="shrink-0 rounded-full bg-emerald-50 px-3 py-2 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-emerald-700">{{ t('Saving :amount', { amount: displayPrice(savingsTotal) }) }}</div>
-                <div class="shrink-0 rounded-full bg-white px-3 py-2 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-slate-500 ring-1 ring-[#eadfce]">{{ t('Secure checkout') }}</div>
-                <div class="shrink-0 rounded-full bg-white px-3 py-2 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-slate-500 ring-1 ring-[#eadfce]">{{ t('Tracked delivery') }}</div>
-            </div>
+            <PageHeader :title="t('Your cart')">
+                <Link href="/products" class="btn-ghost -mx-4">{{ t('Continue shopping') }}</Link>
+            </PageHeader>
 
             <!-- Free Shipping Progress Bar -->
-            <div v-if="lines.length && subtotal != null && freeShippingThreshold != null" class="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
+            <div v-if="lines.length && subtotal != null && freeShippingThreshold != null" class="rounded-xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-medium text-slate-700">
                   <template v-if="freeShippingRemaining > 0">
@@ -46,7 +30,7 @@
                   :style="{ width: freeShippingPercent + '%' }"
                 />
               </div>
-              <p class="mt-1 text-end text-[0.55rem] font-semibold uppercase tracking-wider text-slate-400">
+              <p class="mt-1 text-end text-xs font-semibold text-slate-400">
                 {{ t('Free shipping on orders over :amount', { amount: displayPrice(freeShippingThreshold) }) }}
               </p>
             </div>
@@ -75,7 +59,7 @@
                     </template>
                 </EmptyState>
                 <section v-if="!lines.length && recentlyViewed.length" class="mt-6 space-y-3">
-                    <h3 class="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">{{ t('Recently Viewed') }}</h3>
+                    <h3 class="text-xs font-bold text-slate-500">{{ t('Recently Viewed') }}</h3>
                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                         <CompactProductCard
                             v-for="(product, idx) in recentlyViewed"
@@ -86,7 +70,7 @@
                     </div>
                 </section>
 
-                <aside class="sticky top-28 space-y-4 rounded-[1.8rem] border border-[#eadfce] bg-[#fffaf4] p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
+                <aside v-if="lines.length" class="sticky top-28 space-y-4 rounded-xl border border-line bg-surface p-5">
                     <p v-if="price_unavailable" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
                         {{ t('One or more item prices are unavailable for this market. Totals and checkout are unavailable.') }}
                     </p>
@@ -122,7 +106,7 @@
                                     <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{
                                             displayPrice(promo.value)
                                         }}</span>
-                                    <span v-if="promoCountdown(promo)" class="ms-2 text-[10px] font-semibold text-amber-700">
+                                    <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-amber-700">
                                         {{ t('Ends in') }} {{ promoCountdown(promo) }}
                                     </span>
                                 </li>
@@ -130,24 +114,24 @@
                         </div>
                     </div>
 
-                    <div v-if="savingsTotal > 0" class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    <div v-if="savingsTotal > 0" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                         <span class="font-semibold">{{ t('You are saving :amount', { amount: displayPrice(savingsTotal) }) }}</span>
                         <span class="ms-1 text-emerald-700">{{ t('with discounts and item deals.') }}</span>
                     </div>
 
-                    <div v-if="qualifiesForGiveaway" class="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
+                    <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
                         <div class="flex items-center gap-2 font-semibold text-amber-800">
                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 3z" />
                             </svg>
                             <span>{{ t('Your cart qualifies for the draw!') }}</span>
                         </div>
-                        <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="mt-1 block text-xs text-amber-600 hover:text-amber-500 underline underline-offset-2">
+                        <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="mt-1 block text-xs text-accent-ink hover:text-accent-ink underline underline-offset-2">
                             {{ t('See details') }}
                         </a>
                     </div>
 
-                    <div v-if="luckyDrawProgress" class="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
+                    <div v-if="luckyDrawProgress" class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
                         <div class="flex items-center justify-between font-semibold text-amber-800">
                             <span class="inline-flex items-center gap-2">
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -158,7 +142,7 @@
                             <span>{{ t('Spend :amount more', { amount: displayPrice(luckyDrawProgress.missing) }) }}</span>
                         </div>
                         <div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-amber-100">
-                            <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-700"
+                            <div class="h-full rounded-full bg-gradient-to-r from-accent to-accent transition-all duration-700"
                                 :style="{ width: luckyDrawProgress.percent + '%' }" />
                         </div>
                     </div>
@@ -192,30 +176,16 @@
                     </p>
                     <button
                         :disabled="!canCheckout"
-                        class="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-[#262626]"
+                        class="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-base font-bold text-ink transition hover:bg-[#E64700]"
                         :class="{ 'cursor-not-allowed opacity-60': !canCheckout }"
                         @click="goToCheckout"
                     >
                         {{ t('Secure checkout') }}
                     </button>
-                    <div class="grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
-                        <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-[#eadfce]">
-                            <span class="block font-black text-slate-950">{{ t('Step 1') }}</span>
-                            <span>{{ t('Address') }}</span>
-                        </div>
-                        <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-[#eadfce]">
-                            <span class="block font-black text-slate-950">{{ t('Step 2') }}</span>
-                            <span>{{ t('Payment') }}</span>
-                        </div>
-                        <div class="rounded-xl bg-white px-3 py-2 ring-1 ring-[#eadfce]">
-                            <span class="block font-black text-slate-950">{{ t('Step 3') }}</span>
-                            <span>{{ t('Tracking') }}</span>
-                        </div>
-                    </div>
                     <button
                         v-if="$page.props.market?.id !== 'uae'"
                         :disabled="creatingIntent || !lines.length || !checkout_available"
-                        class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#25D366]/30 bg-[#25D366]/10 px-5 text-sm font-bold text-[#128C49] transition hover:bg-[#25D366]/15"
+                        class="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-[#25D366]/30 bg-[#25D366]/10 px-5 text-sm font-bold text-[#128C49] transition hover:bg-[#25D366]/15"
                         :class="{ 'cursor-not-allowed opacity-60': creatingIntent || !lines.length || !checkout_available }"
                         @click="sendCartViaWhatsApp"
                     >
@@ -235,15 +205,15 @@
 
         <div v-if="itemCount > 0" class="fixed inset-x-0 bottom-0 z-[120] border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden">
             <div class="container-base pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3">
-                <div class="flex items-center justify-between gap-4 rounded-[1.5rem] border border-[#eadfce] bg-white px-4 py-3 shadow-[0_-14px_40px_rgba(15,23,42,0.12)]">
+                <div class="flex items-center justify-between gap-4">
                     <div class="min-w-0">
-                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Cart') }}</p>
+                        <p class="text-xs font-semibold text-slate-400">{{ t('Cart') }}</p>
                         <p class="text-sm font-semibold text-slate-900">{{ t(':count items', { count: itemCount }) }}</p>
                         <p class="text-lg font-bold text-slate-900">{{ estimatedTotal == null ? t('Unavailable') : displayPrice(estimatedTotal) }}</p>
                     </div>
                     <button
                         :disabled="!canCheckout"
-                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-bold uppercase tracking-[0.12em] text-white"
+                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-accent px-6 text-base font-bold text-ink"
                         :class="{ 'cursor-not-allowed opacity-60': !canCheckout }"
                         @click="goToCheckout"
                     >
@@ -256,6 +226,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue'
 import { useUserPreferences } from '@/composables/useUserPreferences.js'
 
 const { formatCurrency } = useUserPreferences()

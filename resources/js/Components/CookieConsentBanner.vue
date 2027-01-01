@@ -122,7 +122,7 @@ onMounted(() => {
         >
             <div
                 v-if="visible"
-                class="pointer-events-auto w-full max-w-4xl rounded-3xl border border-slate-200 bg-white/95 p-5 shadow-2xl backdrop-blur"
+                class="pointer-events-auto w-full max-w-4xl rounded-xl border border-slate-200 bg-white/95 p-5 shadow-2xl backdrop-blur"
             >
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div class="max-w-2xl">
@@ -142,21 +142,21 @@ onMounted(() => {
                     <div class="flex w-full flex-col gap-2 lg:w-auto lg:min-w-[220px]">
                         <button
                             type="button"
-                            class="rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+                            class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
                             @click="acceptAll"
                         >
                             {{ t('Accept all') }}
                         </button>
                         <button
                             type="button"
-                            class="rounded-full border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900"
+                            class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-900"
                             @click="acceptEssential"
                         >
                             {{ t('Essential only') }}
                         </button>
                         <button
                             type="button"
-                            class="rounded-full px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
+                            class="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-900"
                             @click="customize = !customize"
                         >
                             {{ customize ? t('Hide preferences') : t('Customize') }}
@@ -165,7 +165,7 @@ onMounted(() => {
                 </div>
 
                 <div v-if="customize" class="mt-4 grid gap-3 border-t border-slate-200 pt-4 md:grid-cols-3">
-                    <label class="rounded-2xl border border-slate-200 p-4">
+                    <label class="rounded-xl border border-slate-200 p-4">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">{{ t('Essential') }}</p>
@@ -177,7 +177,7 @@ onMounted(() => {
                         </div>
                     </label>
 
-                    <label class="rounded-2xl border border-slate-200 p-4">
+                    <label class="rounded-xl border border-slate-200 p-4">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">{{ t('Analytics') }}</p>
@@ -189,7 +189,7 @@ onMounted(() => {
                         </div>
                     </label>
 
-                    <label class="rounded-2xl border border-slate-200 p-4">
+                    <label class="rounded-xl border border-slate-200 p-4">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">{{ t('Preferences') }}</p>
@@ -201,7 +201,7 @@ onMounted(() => {
                         </div>
                     </label>
 
-                    <label class="rounded-2xl border border-slate-200 p-4 md:col-span-3">
+                    <label class="rounded-xl border border-slate-200 p-4 md:col-span-3">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <p class="text-sm font-semibold text-slate-900">{{ t('Marketing') }}</p>
@@ -216,7 +216,7 @@ onMounted(() => {
                     <div class="md:col-span-3 flex justify-end">
                         <button
                             type="button"
-                            class="rounded-full bg-[#f59e0b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#d97706]"
+                            class="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-accent"
                             @click="savePreferences"
                         >
                             {{ t('Save preferences') }}

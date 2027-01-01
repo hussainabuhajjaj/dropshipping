@@ -1,13 +1,13 @@
 <template>
     <div
-        class="relative hidden border-t border-[#eee6da] bg-white lg:block"
+        class="relative hidden border-t border-line bg-white lg:block"
     >
         <div class="container-base">
             <div class="relative py-3">
                 <button
                     v-show="canScrollLeft"
                     type="button"
-                    class="absolute start-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
+                    class="absolute start-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-accent-ink"
                     :aria-label="t('Scroll left')"
                     @click="scrollCategories('left')"
                 >
@@ -24,25 +24,25 @@
                 >
                     <button
                         type="button"
-                        class="group relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-[#f7f4ef] px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-[#fff4e5] hover:text-[#d97706]"
+                        class="group relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-surface px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-surface hover:text-accent-ink"
                         @mouseenter="categoryStore.openRootMenu()"
                         @focus="categoryStore.openRootMenu()"
                     >
                         {{ t('Categories') }}
-                        <span class="absolute bottom-1 start-4 end-4 h-0.5 bg-[#f59e0b] transition" />
+                        <span class="absolute bottom-1 start-4 end-4 h-0.5 bg-accent transition" />
                     </button>
 
                     <Link
                         v-for="category in categories"
                         :key="category.slug || category.name"
                         :href="category.href"
-                        class="group relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#fff4e5] hover:text-[#d97706]"
+                        class="group relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-surface hover:text-accent-ink"
                         @mouseenter="categoryStore.scheduleOpen(category)"
                         @focus="categoryStore.setActiveCategory(category)"
                     >
                         {{ category.name }}
                         <span
-                            class="absolute bottom-1 start-3 end-3 h-0.5 bg-[#f59e0b] transition-all"
+                            class="absolute bottom-1 start-3 end-3 h-0.5 bg-accent transition-all"
                             :class="activeCategory?.slug === category.slug && categoryStore.desktopOpen ? 'w-full' : 'w-0 group-hover:w-full'"
                         />
                     </Link>
@@ -51,7 +51,7 @@
                 <button
                     v-show="canScrollRight"
                     type="button"
-                    class="absolute end-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-[#f59e0b]"
+                    class="absolute end-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950 text-white shadow hover:text-accent-ink"
                     :aria-label="t('Scroll right')"
                     @click="scrollCategories('right')"
                 >

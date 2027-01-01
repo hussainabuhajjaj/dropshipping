@@ -21,7 +21,7 @@ const badge = computed(() => {
 
 <template>
   <div class="inline-flex max-w-full flex-wrap items-center gap-3">
-    <span v-if="label" class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+    <span v-if="label" class="text-xs font-semibold text-slate-400">
       {{ label }}
     </span>
 

@@ -1,16 +1,7 @@
 <template>
   <StorefrontLayout>
     <div class="space-y-5 pb-24 sm:space-y-8">
-      <section class="rounded-[1.8rem] bg-[#111111] px-4 py-5 text-white shadow-[0_20px_48px_rgba(15,23,42,0.16)] sm:px-6">
-        <p class="text-[0.68rem] font-bold uppercase tracking-[0.24em] text-[#facc15]">{{ t('Checkout flow') }}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <span class="rounded-full bg-white/10 px-3 py-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-white">{{ t('1. Address') }}</span>
-          <span class="rounded-full bg-white/10 px-3 py-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-white">{{ t('2. Payment') }}</span>
-          <span class="rounded-full bg-[#ff6b35] px-3 py-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-white">{{ t('3. Place order') }}</span>
-        </div>
-        <h1 class="mt-4 text-[1.95rem] font-black tracking-[-0.04em] sm:text-[2.25rem]">{{ t('Checkout') }}</h1>
-        <p class="mt-2 max-w-xl text-sm leading-6 text-white/72">{{ t('Keep the final step light: address, payment, review. No extra browsing friction, no hidden totals.') }}</p>
-      </section>
+      <PageHeader :title="t('Checkout')" back-href="/cart" :back-label="t('Cart')" />
 
       <div class="grid gap-10 lg:grid-cols-[1.4fr,1fr]">
         <div v-if="!props.user" class="mb-2 rounded-lg bg-slate-50 p-4 text-sm text-slate-700 border border-slate-200 flex items-center gap-2">
@@ -37,13 +28,13 @@
             @change-address="handleAddressChange"
           />
 
-          <section class="rounded-[1.6rem] border border-[#eadfce] bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.05)]">
+          <section class="rounded-xl border border-line bg-white p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 class="text-sm font-semibold text-slate-900">{{ t('Payment method') }}</h2>
                 <p class="mt-1 text-xs leading-5 text-slate-500">{{ t('Choose the option that is easiest for you. Secure card and mobile money payments are processed by Paystack when available.') }}</p>
               </div>
-              <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-[0.64rem] font-bold uppercase tracking-[0.16em] text-emerald-700">
+              <span class="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
                 {{ t('Secure') }}
               </span>
             </div>
@@ -51,14 +42,14 @@
               <label
                 v-for="method in paymentOptions"
                 :key="method.value"
-                class="flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition"
+                class="flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 transition"
                 :class="form.payment_method === method.value
                   ? 'border-slate-950 bg-slate-950 text-white shadow-sm'
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'"
               >
                 <input v-model="form.payment_method" type="radio" :value="method.value" class="mt-1 h-5 w-5" />
                 <span class="min-w-0">
-                  <span class="block font-black" :class="form.payment_method === method.value ? 'text-white' : 'text-slate-950'">
+                  <span class="block font-bold" :class="form.payment_method === method.value ? 'text-white' : 'text-slate-950'">
                     {{ method.label }}
                   </span>
                   <span class="mt-0.5 block text-xs leading-5" :class="form.payment_method === method.value ? 'text-white/70' : 'text-slate-500'">
@@ -68,7 +59,7 @@
               </label>
             </div>
             <div v-if="form.payment_method === 'mobile_money' && showMobileMoneyProviders" class="mt-4 space-y-2">
-              <label class="block text-xs font-medium uppercase tracking-wide text-slate-500">{{ t('Mobile money provider') }}</label>
+              <label class="block text-xs font-medium text-slate-500">{{ t('Mobile money provider') }}</label>
               <select v-model="form.mobile_money_provider" class="min-h-11 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
                 <option v-for="provider in mobileMoneyProviders" :key="provider" :value="provider">
                   {{ formatProvider(provider) }}
@@ -77,7 +68,7 @@
             </div>
           </section>
 
-          <section class="rounded-[1.6rem] border border-[#eadfce] bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.05)]">
+          <section class="rounded-xl border border-line bg-white p-5">
             <h2 class="text-sm font-semibold text-slate-900">{{ t('Gift card') }}</h2>
             <div v-if="!gift_card" class="mt-3">
               <div class="flex gap-2">
@@ -97,7 +88,7 @@
             </div>
           </section>
 
-          <section class="rounded-[1.6rem] border border-[#eadfce] bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.05)]">
+          <section class="rounded-xl border border-line bg-white p-5">
             <label class="flex items-start gap-3 text-sm text-slate-600">
               <input v-model="form.accept_terms" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0" />
               <span>
@@ -110,7 +101,7 @@
           </section>
 
           <p v-if="checkoutError" class="text-sm text-rose-700" role="alert">{{ checkoutError }}</p>
-          <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-[#262626] disabled:opacity-60" :disabled="submitting">
+          <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink disabled:opacity-60" :disabled="submitting">
             <svg v-if="submitting" class="me-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -120,7 +111,7 @@
         </form>
         </div>
 
-          <aside class="sticky top-28 space-y-4 rounded-[1.8rem] border border-[#eadfce] bg-[#fffaf4] p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
+          <aside class="sticky top-28 space-y-4 rounded-xl border border-line bg-surface p-5">
             <div class="flex items-center justify-between text-sm">
               <span>{{ t('Subtotal') }}</span>
               <span class="font-semibold text-slate-900">{{ displayAmount(subtotal) }}</span>
@@ -140,7 +131,7 @@
                   <span class="ms-1">({{ promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount') }})</span>
                   <span class="ms-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
                   <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{ displayAmount(Number(promo.value ?? 0)) }}</span>
-                  <span v-if="promoCountdown(promo)" class="ms-2 text-[10px] font-semibold text-amber-700">
+                  <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-amber-700">
                     {{ t('Ends in') }} {{ promoCountdown(promo) }}
                   </span>
                 </li>
@@ -152,10 +143,10 @@
               </span>
               <span class="text-slate-600">{{ displayAmount(shipping) }}</span>
             </div>
-            <p class="text-[0.65rem] text-slate-500">
+            <p class="text-xs text-slate-500">
               {{ t('Your order may arrive in multiple packages and tracking numbers may update separately.') }}
             </p>
-            <p class="text-[0.65rem] text-slate-500">
+            <p class="text-xs text-slate-500">
               {{ t('Shipping costs are estimated until you provide an address; the total will refresh before payment once final rates are fetched.') }}
             </p>
             <div class="flex items-center justify-between text-sm">
@@ -171,11 +162,11 @@
               </span>
               <span>- {{ displayAmount(gift_card_deduction) }}</span>
             </div>
-            <div class="flex items-center justify-between border-t border-[#eadfce] pt-4 text-base font-semibold text-slate-900">
+            <div class="flex items-center justify-between border-t border-line pt-4 text-base font-semibold text-slate-900">
               <span>{{ t('Total') }}</span>
               <span>{{ displayAmount(total) }}</span>
             </div>
-            <div v-if="qualifiesForGiveaway" class="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
+            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
               <div class="flex items-center gap-2 font-semibold text-amber-800">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 3z" />
@@ -219,6 +210,7 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue'
 import { computed, ref, toRefs, watch } from 'vue'
 import axios from 'axios'
 import { usePersistentCart } from '@/composables/usePersistentCart.js'

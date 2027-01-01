@@ -1,6 +1,6 @@
 <template>
   <section
-    class="relative overflow-hidden rounded-[1.25rem] bg-[#111111] text-white shadow-[0_18px_44px_rgba(15,23,42,0.18)] sm:rounded-[1.55rem]"
+    class="relative overflow-hidden rounded-xl bg-ink text-white sm:rounded-xl"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
   >
@@ -27,37 +27,37 @@
         </div>
 
         <div class="absolute inset-x-0 top-0 z-10 flex gap-1.5 overflow-x-auto px-2.5 pt-2.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4 sm:pt-4">
-          <span class="shrink-0 rounded-full bg-[#ff6b35] px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.22em] text-white">
+          <span class="shrink-0 rounded-lg bg-accent px-3 py-1 text-xs font-bold text-ink">
             {{ currentSlide.kicker || t('Today only') }}
           </span>
           <span
             v-if="currentSlide.badge"
-            class="shrink-0 rounded-full bg-white/12 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-white/90"
+            class="shrink-0 rounded-lg bg-white/12 px-3 py-1 text-xs font-bold text-white/90"
           >
             {{ currentSlide.badge }}
           </span>
           <span
             v-for="stat in stats.slice(0, 2)"
             :key="`${currentSlide.key}-${stat.label}`"
-            class="shrink-0 rounded-full bg-black/28 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-white/78 backdrop-blur"
+            class="shrink-0 rounded-lg bg-black/28 px-3 py-1 text-xs font-semibold text-white/78 backdrop-blur"
           >
             {{ stat.value }} {{ stat.label }}
           </span>
         </div>
 
         <div class="absolute inset-x-0 bottom-0 z-10 p-2.5 sm:p-4">
-          <div class="rounded-[1.1rem] border border-white/10 bg-black/26 p-3 backdrop-blur sm:rounded-[1.3rem] sm:p-4">
+          <div class="rounded-xl border border-white/10 bg-black/26 p-3 backdrop-blur sm:rounded-xl sm:p-4">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <h1 class="max-w-md text-[1.08rem] font-black leading-[0.92] tracking-[-0.05em] sm:text-[1.42rem] lg:text-[1.7rem]">
+                <h1 class="max-w-md text-[1.08rem] font-bold leading-[0.92] tracking-tight sm:text-[1.42rem] lg:text-[1.7rem]">
                   {{ currentSlide.title }}
                 </h1>
-                <p class="mt-1.5 max-w-lg text-[0.72rem] leading-4 text-white/78 sm:text-[0.82rem] sm:leading-5 lg:text-[0.9rem]">
+                <p class="mt-1.5 max-w-lg text-xs leading-4 text-white/78 sm:text-[0.82rem] sm:leading-5 lg:text-[0.9rem]">
                   {{ currentSlide.subtitle }}
                 </p>
               </div>
 
-              <div class="hidden shrink-0 rounded-[1rem] bg-[#facc15] px-2.5 py-1.5 text-end text-[0.62rem] font-black uppercase tracking-[0.16em] text-slate-950 sm:block">
+              <div class="hidden shrink-0 rounded-xl bg-accent px-2.5 py-1.5 text-end text-xs font-bold text-slate-950 sm:block">
                 <div>{{ currentSlide.calloutBadge || t('Hot') }}</div>
                 <div class="mt-0.5">{{ t('Now') }}</div>
               </div>
@@ -67,7 +67,7 @@
               <component
                 :is="primaryAction.isJump ? 'button' : Link"
                 v-bind="primaryAction.bindings"
-                class="inline-flex min-h-11 items-center justify-center rounded-full bg-[#ff6b35] px-4 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-white shadow-[0_10px_24px_rgba(255,107,53,0.34)] transition hover:bg-[#ff5420] sm:text-[0.7rem]"
+                class="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-4 text-xs font-bold text-ink transition hover:bg-accent sm:text-xs"
                 @click="handleAction(primaryAction)"
               >
                 {{ currentSlide.primary?.label || t('Shop now') }}
@@ -75,7 +75,7 @@
               <component
                 :is="secondaryAction.isJump ? 'button' : Link"
                 v-bind="secondaryAction.bindings"
-                class="inline-flex min-h-11 items-center justify-center rounded-full border border-white/16 bg-white/8 px-4 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-white transition hover:bg-white/12 sm:text-[0.7rem]"
+                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/16 bg-white/8 px-4 text-xs font-bold text-white transition hover:bg-white/12 sm:text-xs"
                 @click="handleAction(secondaryAction)"
               >
                 {{ currentSlide.secondary?.label || t('See trending') }}
@@ -86,11 +86,11 @@
               <article
                 v-for="highlight in displayHighlights"
                 :key="`${currentSlide.key}-${highlight.title}`"
-                class="rounded-[0.9rem] border border-white/10 bg-black/20 px-2.5 py-2"
+                class="rounded-xl border border-white/10 bg-black/20 px-2.5 py-2"
               >
-                <p class="text-[0.56rem] font-bold uppercase tracking-[0.18em] text-white/52">{{ highlight.eyebrow }}</p>
-                <p class="mt-1 text-[0.72rem] font-bold leading-4 text-white">{{ highlight.title }}</p>
-                <p class="mt-1 text-[0.64rem] leading-4 text-white/70">{{ highlight.subtitle }}</p>
+                <p class="text-xs font-bold text-white/52">{{ highlight.eyebrow }}</p>
+                <p class="mt-1 text-xs font-bold leading-4 text-white">{{ highlight.title }}</p>
+                <p class="mt-1 text-xs leading-4 text-white/70">{{ highlight.subtitle }}</p>
               </article>
             </div>
           </div>

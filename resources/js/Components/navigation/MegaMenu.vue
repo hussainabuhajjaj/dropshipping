@@ -16,10 +16,10 @@
         >
             <div class="container-base h-full overflow-y-auto py-5">
                 <div class="grid gap-5 lg:grid-cols-[220px,1fr] lg:items-start">
-                    <aside class="max-h-[min(27rem,calc(100dvh-12rem))] overflow-y-auto rounded-[1.5rem] border border-slate-200 bg-slate-50/80 p-3">
+                    <aside class="max-h-[min(27rem,calc(100dvh-12rem))] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                         <div class="mb-4 flex items-center justify-between gap-3">
-                            <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ t('Categories') }}</p>
-                            <Link href="/products" class="text-xs font-semibold text-[#d97706]">
+                            <p class="text-xs font-semibold text-slate-400">{{ t('Categories') }}</p>
+                            <Link href="/products" class="text-xs font-semibold text-accent-ink">
                                 {{ t('View all') }}
                             </Link>
                         </div>
@@ -43,7 +43,7 @@
                     <section class="max-h-[min(27rem,calc(100dvh-12rem))] space-y-4 overflow-y-auto pe-2">
                         <div class="flex items-start justify-between gap-6">
                             <div class="space-y-2">
-                                <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ t('Browse fast') }}</p>
+                                <p class="text-xs font-semibold text-slate-400">{{ t('Browse fast') }}</p>
                                 <h3 class="text-xl font-semibold tracking-tight text-slate-950">{{ activeCategory.name }}</h3>
                                 <p class="max-w-xl text-xs text-slate-500 sm:text-sm">
                                     {{ t('Jump into the most relevant subcategories without leaving the product flow.') }}
@@ -52,7 +52,7 @@
 
                             <Link
                                 :href="activeCategory.href"
-                                class="hidden rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:text-slate-950 lg:inline-flex"
+                                class="hidden rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:text-slate-950 lg:inline-flex"
                             >
                                 {{ t('Shop all') }}
                             </Link>
@@ -66,7 +66,7 @@
                                 v-for="child in subcategories"
                                 :key="child.slug || child.name"
                                 :href="child.href"
-                                class="group rounded-[1.25rem] border border-slate-200 bg-white p-3 text-center transition hover:-translate-y-1 hover:border-slate-950 hover:shadow-xl"
+                                class="group rounded-xl border border-slate-200 bg-white p-3 text-center transition hover:-translate-y-1 hover:border-slate-950 hover:shadow-xl"
                             >
                                 <div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 sm:h-20 sm:w-20">
                                     <img
@@ -76,19 +76,19 @@
                                         class="h-full w-full object-cover"
                                         loading="lazy"
                                     >
-                                    <span v-else class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    <span v-else class="text-xs font-semibold text-slate-500">
                                         {{ initials(child.name) }}
                                     </span>
                                 </div>
                                 <p class="mt-2 text-xs font-semibold text-slate-900 sm:text-sm">{{ child.name }}</p>
-                                <p v-if="child.product_count" class="mt-1 text-[11px] text-slate-500">
+                                <p v-if="child.product_count" class="mt-1 text-xs text-slate-500">
                                     {{ t(':count items', { count: child.product_count }) }}
                                 </p>
                                 <div v-if="child.children?.length" class="mt-2 flex flex-wrap justify-center gap-1.5">
                                     <span
                                         v-for="grandChild in child.children.slice(0, 3)"
                                         :key="grandChild.slug || grandChild.name"
-                                        class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500"
+                                        class="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-500"
                                     >
                                         {{ grandChild.name }}
                                     </span>
@@ -96,13 +96,13 @@
                             </Link>
                         </div>
 
-                        <div v-else class="rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-8 text-sm text-slate-500">
+                        <div v-else class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-sm text-slate-500">
                             {{ t('No subcategories are available yet for this section.') }}
                         </div>
 
                         <div v-if="previewProducts.length" class="space-y-3">
                             <div class="flex items-center justify-between gap-3">
-                                <p class="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">{{ t('Trending now') }}</p>
+                                <p class="text-xs font-semibold text-slate-400">{{ t('Trending now') }}</p>
                                 <span class="text-xs text-slate-400">{{ t('Preloaded for instant browsing') }}</span>
                             </div>
 
@@ -111,7 +111,7 @@
                                     v-for="product in previewProducts.slice(0, 4)"
                                     :key="product.id"
                                     :href="product.href || `/products/${encodeURIComponent(product.slug || product.id)}`"
-                                    class="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                                    class="overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                                 >
                                     <div class="aspect-[4/5] bg-slate-100">
                                         <img
@@ -124,7 +124,7 @@
                                     </div>
                                     <div class="space-y-1 p-2.5">
                                         <p class="line-clamp-2 text-xs font-semibold text-slate-900 sm:text-sm">{{ product.name }}</p>
-                                        <p class="text-[11px] text-slate-500">{{ product.category || activeCategory.name }}</p>
+                                        <p class="text-xs text-slate-500">{{ product.category || activeCategory.name }}</p>
                                     </div>
                                 </Link>
                             </div>
@@ -137,8 +137,8 @@
 
     <div v-else class="mt-3 max-h-[calc(100dvh-16rem)] space-y-3 overflow-y-auto pe-1">
         <div class="flex items-center justify-between gap-3">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Shop by category') }}</p>
-            <Link href="/products" class="text-xs font-semibold text-[#d97706]" @click="emitNavigate">
+            <p class="text-xs font-semibold text-slate-400">{{ t('Shop by category') }}</p>
+            <Link href="/products" class="text-xs font-semibold text-accent-ink" @click="emitNavigate">
                 {{ t('View all') }}
             </Link>
         </div>
@@ -147,7 +147,7 @@
             <div
                 v-for="category in categories"
                 :key="category.slug || category.name"
-                class="overflow-hidden rounded-[1.1rem] border border-slate-200 bg-white"
+                class="overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
                 <button
                     type="button"
@@ -163,7 +163,7 @@
                                 class="h-full w-full object-cover"
                                 loading="lazy"
                             >
-                            <span v-else class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                            <span v-else class="text-xs font-semibold text-slate-500">
                                 {{ initials(category.name) }}
                             </span>
                         </span>
@@ -187,7 +187,7 @@
                         <div class="mb-4 flex items-center justify-between gap-3">
                             <Link
                                 :href="category.href"
-                                class="text-sm font-semibold text-[#d97706]"
+                                class="text-sm font-semibold text-accent-ink"
                                 @click="emitNavigate"
                             >
                                 {{ t('Shop all :category', { category: category.name }) }}
@@ -199,7 +199,7 @@
                                 v-for="child in category.children"
                                 :key="child.slug || child.name"
                                 :href="child.href"
-                                class="rounded-[1rem] border border-slate-200 bg-slate-50 p-2.5"
+                                class="rounded-xl border border-slate-200 bg-slate-50 p-2.5"
                                 @click="emitNavigate"
                             >
                                 <div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-200">
@@ -210,7 +210,7 @@
                                         class="h-full w-full object-cover"
                                         loading="lazy"
                                     >
-                                    <span v-else class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    <span v-else class="text-xs font-semibold text-slate-500">
                                         {{ initials(child.name) }}
                                     </span>
                                 </div>

@@ -1,28 +1,28 @@
 <template>
-  <section class="overflow-hidden rounded-[1.35rem] bg-[#111111] text-white shadow-[0_24px_56px_rgba(15,23,42,0.18)] sm:rounded-[1.7rem]">
+  <section class="overflow-hidden rounded-xl bg-ink text-white sm:rounded-xl">
     <div class="grid gap-3 px-3 py-3 sm:px-4 sm:py-4 lg:grid-cols-[0.32fr_0.68fr] lg:items-center lg:px-5">
       <div class="space-y-3">
-        <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[0.58rem] font-bold uppercase tracking-[0.18em] text-white/88 sm:text-[0.62rem]">
-          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-[#ff6b35]"></span>
+        <div class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white/88 sm:text-xs">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-accent"></span>
           {{ t('Flash sale') }}
         </div>
         <div>
-          <h2 class="text-[1.2rem] font-black tracking-[-0.05em] sm:text-[1.5rem]">{{ t('Flash deals') }}</h2>
-          <p class="mt-1 max-w-sm text-[0.74rem] leading-4 text-white/72 sm:text-[0.8rem] sm:leading-5">
+          <h2 class="text-[1.2rem] font-bold tracking-tight sm:text-[1.5rem]">{{ t('Flash deals') }}</h2>
+          <p class="mt-1 max-w-sm text-xs leading-4 text-white/72 sm:text-[0.8rem] sm:leading-5">
             {{ t('Coupon-style offers, urgency, and swipeable deals.') }}
           </p>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div class="rounded-[1rem] border border-white/10 bg-white/8 p-2.5 backdrop-blur">
-            <p class="text-[0.52rem] uppercase tracking-[0.18em] text-white/55">{{ t('Ends in') }}</p>
-            <p class="mt-1 text-[1rem] font-black tracking-[0.04em] text-[#facc15] sm:text-[1.15rem]">{{ countdown }}</p>
+          <div class="rounded-xl border border-white/10 bg-white/8 p-2.5 backdrop-blur">
+            <p class="text-xs text-white/55">{{ t('Ends in') }}</p>
+            <p class="mt-1 text-[1rem] font-bold text-accent sm:text-[1.15rem]">{{ countdown }}</p>
           </div>
-          <div class="rounded-[1rem] bg-[#ff6b35] p-2.5 text-white">
-            <p class="text-[0.52rem] uppercase tracking-[0.18em] text-white/72">{{ t('Deal zone') }}</p>
-            <p class="mt-1 text-[0.9rem] font-black">{{ t('Up to 70% off') }}</p>
+          <div class="rounded-xl bg-accent p-2.5 text-ink">
+            <p class="text-xs text-white/72">{{ t('Deal zone') }}</p>
+            <p class="mt-1 text-[0.9rem] font-bold">{{ t('Up to 70% off') }}</p>
           </div>
         </div>
-        <Link href="/products?promotion_type=flash_sale" class="inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 text-[0.72rem] font-bold uppercase tracking-[0.12em] text-slate-950 transition hover:bg-[#fff3ed] sm:min-h-11 sm:text-[0.76rem]">
+        <Link href="/products?promotion_type=flash_sale" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-white px-4 text-xs font-bold text-slate-950 transition hover:bg-surface sm:min-h-11 sm:text-xs">
           {{ t('Open flash lane') }}
         </Link>
       </div>

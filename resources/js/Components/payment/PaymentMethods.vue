@@ -1,5 +1,5 @@
 <template>
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <h2 class="text-xl font-semibold text-slate-900 mb-4">{{ t('Payment Methods') }}</h2>
 
         <!-- Payment Method Selection -->
@@ -8,15 +8,15 @@
                 v-for="method in availableMethods"
                 :key="method.id"
                 @click="selectedMethod = method.id"
-                class="border rounded-xl cursor-pointer transition hover:border-[#f59e0b]"
-                :class="{'border-[#f59e0b] bg-amber-50/50': selectedMethod === method.id}"
+                class="border rounded-xl cursor-pointer transition hover:border-accent"
+                :class="{'border-accent bg-amber-50/50': selectedMethod === method.id}"
             >
                 <div class="flex items-center p-4">
                     <input
                         type="radio"
                         :value="method.id"
                         v-model="selectedMethod"
-                        class="w-4 h-4 text-[#f59e0b]"
+                        class="w-4 h-4 text-accent-ink"
                     >
                     <div class="ms-3 flex items-center gap-3 flex-1">
                         <component :is="method.icon" v-if="method.icon" class="h-6 w-6"/>

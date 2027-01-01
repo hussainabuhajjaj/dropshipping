@@ -64,7 +64,7 @@
     <!--&lt;!&ndash;                <button&ndash;&gt;-->
     <!--&lt;!&ndash;                    type="button"&ndash;&gt;-->
     <!--&lt;!&ndash;                    @click="selectedAddressId = 'new'"&ndash;&gt;-->
-    <!--&lt;!&ndash;                    class="text-sm text-orange-600 hover:text-orange-700"&ndash;&gt;-->
+    <!--&lt;!&ndash;                    class="text-sm text-accent-ink hover:text-orange-700"&ndash;&gt;-->
     <!--&lt;!&ndash;                >&ndash;&gt;-->
     <!--&lt;!&ndash;                    {{ t('Change') }}&ndash;&gt;-->
     <!--&lt;!&ndash;                </button>&ndash;&gt;-->
@@ -84,14 +84,14 @@
     <!--        </p>-->
     <!--    </section>-->
 
-    <section class="rounded-[1.6rem] border border-[#eadfce] bg-white p-4 shadow-[0_14px_34px_rgba(15,23,42,0.05)] sm:p-5">
+    <section class="rounded-xl border border-line bg-white p-4 sm:p-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <p class="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-slate-400">{{ t('Delivery') }}</p>
+                <p class="text-xs font-bold text-slate-400">{{ t('Delivery') }}</p>
                 <h2 class="mt-1 text-base font-semibold text-slate-900">{{ t('Shipping address') }}</h2>
                 <p class="mt-1 text-sm text-slate-500">{{ t('Keep checkout fast by selecting a saved address or adding one inline.') }}</p>
             </div>
-            <span class="rounded-full bg-[#fff4e8] px-3 py-2 text-[0.64rem] font-bold uppercase tracking-[0.16em] text-[#c55b24]">{{ userAddresses.length ? t('Saved addresses') : t('New address') }}</span>
+            <span class="rounded-lg bg-surface px-3 py-2 text-xs font-bold text-accent-ink">{{ userAddresses.length ? t('Saved addresses') : t('New address') }}</span>
         </div>
 
         <!-- Address Selector -->
@@ -104,7 +104,7 @@
                     v-if="!showNewAddressForm"
                     type="button"
                     @click="openNewAddressForm"
-                    class="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#eadfce] bg-[#fffaf4] px-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#c55b24] transition hover:border-[#ddb98d]"
+                    class="inline-flex min-h-10 items-center gap-1 rounded-lg border border-line bg-surface px-3 text-xs font-semibold text-accent-ink transition hover:border-line"
                 >
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -135,7 +135,7 @@
             <button
                 type="button"
                 @click="openNewAddressForm"
-                class="flex min-h-12 w-full items-center justify-center gap-2 rounded-[1.2rem] border-2 border-dashed border-[#eadfce] bg-[#fffaf4] px-4 text-sm font-semibold text-slate-600 transition hover:border-[#ddb98d] hover:text-[#c55b24]"
+                class="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-surface px-4 text-sm font-semibold text-slate-600 transition hover:border-line hover:text-accent-ink"
             >
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -153,7 +153,7 @@
             leave-from-class="opacity-100 translate-y-0"
             leave-to-class="opacity-0 -translate-y-2"
         >
-            <div v-if="showNewAddressForm" class="mt-4 rounded-[1.4rem] border border-[#eadfce] bg-[#fffaf4] p-4">
+            <div v-if="showNewAddressForm" class="mt-4 rounded-xl border border-line bg-surface p-4">
                 <!-- Form Header -->
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-sm font-medium text-slate-700">{{ t('New shipping address') }}</h3>
@@ -282,7 +282,7 @@
                     <button
                         type="button"
                         @click="saveNewAddress"
-                        class="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-[#111111] px-4 text-sm font-bold uppercase tracking-[0.12em] text-white transition hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-50"
+                        class="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg bg-ink px-4 text-sm font-bold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50"
                         :disabled="!isAddressValid"
                     >
                         {{ t('Save address') }}
@@ -290,7 +290,7 @@
                     <button
                         type="button"
                         @click="cancelNewAddress"
-                        class="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#eadfce] bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
+                        class="inline-flex min-h-12 flex-1 items-center justify-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-300"
                     >
                         {{ t('Cancel') }}
                     </button>
@@ -308,7 +308,7 @@
             leave-to-class="opacity-0 -translate-y-2"
         >
             <div v-if="selectedAddress && !showNewAddressForm"
-                 class="mt-4 rounded-[1.4rem] border border-[#eadfce] bg-[#fffaf4] p-4">
+                 class="mt-4 rounded-xl border border-line bg-surface p-4">
                 <div class="flex justify-between items-start">
                     <div class="flex-1">
                         <div class="flex items-center gap-2 mb-2">
@@ -321,7 +321,7 @@
                             <p class="font-medium text-slate-900">{{
                                     selectedAddress.name || t('Shipping address')
                                 }}</p>
-                            <span class="rounded-full bg-white px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-500 ring-1 ring-[#eadfce]">{{ t('Selected') }}</span>
+                            <span class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-slate-500 ring-1 ring-line">{{ t('Selected') }}</span>
                         </div>
                         <p class="text-sm text-slate-600">{{ selectedAddress.line1 }}</p>
                         <p v-if="selectedAddress.line2" class="text-sm text-slate-600">{{ selectedAddress.line2 }}</p>
@@ -556,7 +556,7 @@ watch(form, () => {
 
 <style scoped>
 .input-base {
-    @apply rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500;
+    @apply rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
 }
 
 .card {

@@ -1,7 +1,7 @@
 <template>
   <article class="uae-card group relative flex min-w-0 flex-col">
     <div class="relative">
-    <Link :href="product.href || product.url" class="relative block overflow-hidden rounded-xl bg-slate-100" :aria-label="product.name">
+    <Link :href="product.href || product.url" class="relative block overflow-hidden bg-surface" :aria-label="product.name">
       <div class="relative aspect-[3/4]">
         <img
           v-if="primaryImage"
@@ -25,15 +25,15 @@
           loading="lazy"
           decoding="async"
         >
-        <span v-if="discount >= 5" class="absolute start-2 top-2 rounded-md bg-[#E11D48] px-1.5 py-0.5 text-[11px] font-extrabold text-white">-{{ discount }}%</span>
-        <span v-else-if="badge" class="absolute start-2 top-2 rounded-md bg-[#0F172A] px-1.5 py-0.5 text-[11px] font-bold text-white">{{ badge }}</span>
+        <span v-if="discount >= 5" class="absolute start-0 top-0 bg-accent px-2 py-1 text-xs font-bold text-ink">-{{ discount }}%</span>
+        <span v-else-if="badge" class="absolute start-0 top-0 bg-ink px-2 py-1 text-xs font-bold text-white">{{ badge }}</span>
       </div>
     </Link>
 
     <button
       v-if="quickAdd"
       type="button"
-      class="absolute bottom-2 end-2 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[#0F172A] shadow-md ring-1 ring-black/5 transition hover:scale-105 active:scale-95"
+      class="absolute bottom-2 end-2 grid h-11 w-11 place-items-center bg-white text-ink transition-colors hover:bg-ink hover:text-white active:bg-accent active:text-ink"
       :aria-label="t('Quick add') + ': ' + product.name"
       @click="$emit('quick-add', product)"
     >
@@ -41,14 +41,14 @@
     </button>
     </div>
 
-    <Link :href="product.href || product.url" class="flex flex-col gap-1 px-0.5 pt-2" tabindex="-1">
-      <h3 class="line-clamp-2 min-h-[2.5em] text-[13px] leading-[1.25] text-slate-700">{{ product.name }}</h3>
+    <Link :href="product.href || product.url" class="flex flex-col gap-1 pt-3" tabindex="-1">
+      <h3 class="line-clamp-2 min-h-[2.7em] text-sm leading-[1.35] text-slate-700">{{ product.name }}</h3>
       <div class="flex flex-wrap items-baseline gap-x-1.5">
-        <span class="text-[15px] font-extrabold" :class="discount >= 5 ? 'text-[#E11D48]' : 'text-[#0F172A]'">{{ priceText }}</span>
-        <span v-if="compareText" class="text-[12px] text-slate-400 line-through">{{ compareText }}</span>
+        <span class="text-xl font-bold leading-tight tabular-nums text-ink">{{ priceText }}</span>
+        <span v-if="compareText" class="text-sm text-slate-500 line-through">{{ compareText }}</span>
       </div>
-      <div v-if="ratingValue > 0" class="flex items-center gap-1 text-[11px] text-slate-500">
-        <svg class="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z" /></svg>
+      <div v-if="ratingValue > 0" class="flex items-center gap-1 text-xs text-slate-500">
+        <svg class="h-3 w-3 text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z" /></svg>
         <span class="font-semibold text-slate-700">{{ ratingValue.toFixed(1) }}</span>
         <span v-if="ratingCount">({{ ratingCount }})</span>
       </div>

@@ -3,16 +3,16 @@
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
-    <main class="min-h-screen bg-[#f7f7f5] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+    <main class="min-h-screen bg-surface px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
         <div class="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-3xl flex-col justify-center">
-            <a href="/" class="mb-10 inline-flex w-fit items-center gap-2 text-xl font-extrabold tracking-tight" aria-label="Simbazu">
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f59e0b] text-lg text-slate-950">S</span>
+            <a href="/" class="mb-10 inline-flex w-fit items-center gap-2 text-xl font-bold tracking-tight" aria-label="Simbazu">
+                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-lg text-slate-950">S</span>
                 <span>SIMBAZU</span>
             </a>
 
             <div class="max-w-2xl">
-                <p class="text-sm font-bold uppercase tracking-[0.12em] text-amber-700">Welcome to Simbazu</p>
-                <h1 class="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">Where are you shopping from?</h1>
+                <p class="text-sm font-bold text-amber-700">Welcome to Simbazu</p>
+                <h1 class="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Where are you shopping from?</h1>
                 <p class="mt-3 max-w-xl text-base leading-7 text-slate-600">
                     Choose your shopping country to see local prices and currency. Your delivery address will determine the final checkout market.
                 </p>
@@ -28,8 +28,8 @@
                     type="button"
                     role="radio"
                     :aria-checked="selectedCountry === market.country"
-                    class="flex min-h-28 items-center gap-4 rounded-lg border bg-white p-5 text-start shadow-sm transition hover:border-amber-400 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
-                    :class="selectedCountry === market.country ? 'border-amber-500 ring-2 ring-amber-400/30' : 'border-slate-200'"
+                    class="flex min-h-28 items-center gap-4 rounded-lg border bg-white p-5 text-start shadow-sm transition hover:border-accent hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-amber-200"
+                    :class="selectedCountry === market.country ? 'border-accent ring-2 ring-accent/30' : 'border-slate-200'"
                     @click="selectedCountry = market.country"
                 >
                     <span class="text-4xl" aria-hidden="true">{{ market.country === 'CI' ? '🇨🇮' : '🇦🇪' }}</span>
@@ -39,7 +39,7 @@
                     </span>
                     <span
                         class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border"
-                        :class="selectedCountry === market.country ? 'border-amber-600 bg-amber-500 text-white' : 'border-slate-300'"
+                        :class="selectedCountry === market.country ? 'border-accent bg-accent text-ink' : 'border-slate-300'"
                         aria-hidden="true"
                     >
                         <svg v-if="selectedCountry === market.country" viewBox="0 0 16 16" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5">

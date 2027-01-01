@@ -3,7 +3,7 @@
     <div class="relative">
       <button
         type="button"
-        class="absolute end-4 top-4 rounded-full bg-white/90 text-slate-900 px-3 py-1 text-xs font-semibold"
+        class="absolute end-4 top-4 rounded-lg bg-white/90 text-slate-900 px-3 py-1 text-xs font-semibold"
         @click="dismiss"
       >
         {{ t('Close') }}
@@ -13,7 +13,7 @@
       </div>
       <div class="p-6 space-y-4">
         <div class="flex items-center gap-3">
-          <span v-if="activeBanner?.badgeText" class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+          <span v-if="activeBanner?.badgeText" class="inline-flex rounded-lg bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
             {{ activeBanner.badgeText }}
           </span>
           <span v-if="activeBanner?.ends_at" class="text-xs text-slate-500">

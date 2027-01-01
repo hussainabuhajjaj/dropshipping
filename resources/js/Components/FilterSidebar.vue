@@ -8,7 +8,7 @@
     <div class="mt-4 space-y-5">
       <!-- Category tree -->
       <div v-if="hasCategoryTree">
-        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="toggleSection('category')">
+        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="toggleSection('category')">
           {{ t('Category') }}
           <svg class="h-3.5 w-3.5 transition" :class="openSections.category ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -25,7 +25,7 @@
 
       <!-- Search -->
       <div>
-        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="toggleSection('search')">
+        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="toggleSection('search')">
           {{ t('Search') }}
           <svg class="h-3.5 w-3.5 transition" :class="openSections.search ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -39,7 +39,7 @@
 
       <!-- Price range -->
       <div>
-        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="toggleSection('price')">
+        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="toggleSection('price')">
           {{ t('Price') }}
           <svg class="h-3.5 w-3.5 transition" :class="openSections.price ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -54,10 +54,10 @@
 
       <!-- Dynamic attributes (Size/Color shown as buttons, others as select) -->
       <div v-for="attr in attributes" :key="attr.key">
-        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="toggleSection(attr.key)">
+        <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="toggleSection(attr.key)">
           <span class="flex items-center gap-2">
             {{ t(attr.label) }}
-            <span v-if="isVariantAttribute(attr)" class="rounded bg-slate-200 px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-normal text-slate-500">{{ t('Variant') }}</span>
+            <span v-if="isVariantAttribute(attr)" class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-bold uppercase tracking-normal text-slate-500">{{ t('Variant') }}</span>
           </span>
           <svg class="h-3.5 w-3.5 transition" :class="openSections[attr.key] ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -192,7 +192,7 @@ const CategoryTreeCheckbox = defineComponent({
     <div class="space-y-0.5">
       <div v-for="node in nodes" :key="nodeId(node)" class="space-y-0.5">
         <div class="flex items-center gap-1.5" :style="{ paddingLeft: (level * 12) + 'px' }">
-          <button v-if="node.children && node.children.length" type="button" class="flex h-4 w-4 items-center justify-center rounded text-[0.55rem] font-bold text-slate-500 hover:bg-slate-100" @click="toggleOpen(nodeId(node))">
+          <button v-if="node.children && node.children.length" type="button" class="flex h-4 w-4 items-center justify-center rounded text-xs font-bold text-slate-500 hover:bg-slate-100" @click="toggleOpen(nodeId(node))">
             <span v-if="isExpanded(nodeId(node))">−</span>
             <span v-else>+</span>
           </button>

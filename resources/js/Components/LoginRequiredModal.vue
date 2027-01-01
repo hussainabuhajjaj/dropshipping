@@ -14,7 +14,7 @@ const emit = defineEmits(['close', 'login'])
   <Modal :show="show" maxWidth="sm" @close="emit('close')">
     <div class="p-6 space-y-4 bg-white">
       <div class="flex items-center gap-3">
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-accent-ink">
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm0 0v6m-7 0h14" />
           </svg>
@@ -34,7 +34,7 @@ const emit = defineEmits(['close', 'login'])
         </button>
         <button
           type="button"
-          class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-amber-600"
+          class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink shadow hover:bg-accent"
           @click="emit('login')"
         >
           Go to login

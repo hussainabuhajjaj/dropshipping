@@ -1,23 +1,23 @@
 <template>
-  <div class="fixed inset-x-0 bottom-0 z-[120] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+  <div class="fixed inset-x-0 bottom-0 z-[120] border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
     <div class="container-base py-2">
       <div class="flex items-center gap-2 px-1">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <p class="truncate text-sm font-bold text-slate-900">{{ title }}</p>
+            <p class="truncate text-xs text-slate-600">{{ title }}</p>
             <span
               v-if="stockLabel"
-              class="shrink-0 text-[0.5rem] font-semibold uppercase tracking-wider"
+              class="shrink-0 text-xs font-semibold"
               :class="inStock ? 'text-emerald-600' : 'text-red-500'"
             >
               {{ stockLabel }}
             </span>
           </div>
           <div class="mt-0.5 flex items-center gap-2">
-            <span class="text-base font-black text-slate-900">{{ price }}</span>
+            <span class="text-xl font-bold tabular-nums text-ink">{{ price }}</span>
             <span v-if="compareAt" class="text-xs text-slate-400 line-through">{{ compareAt }}</span>
-            <span v-if="rating" class="flex items-center gap-1 text-[0.55rem] text-slate-500">
-              <svg class="h-3 w-3 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z"/></svg>
+            <span v-if="rating" class="flex items-center gap-1 text-xs text-slate-500">
+              <svg class="h-3 w-3 text-accent" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z"/></svg>
               {{ rating }}
             </span>
           </div>
@@ -27,7 +27,7 @@
           <button
             v-if="$page.props.market?.id !== 'uae'"
             type="button"
-            class="flex min-h-11 items-center gap-2 rounded-full bg-[#25D366] px-4 text-sm font-bold text-white shadow-[0_4px_16px_rgba(37,211,102,0.3)] transition hover:bg-[#20BD5E] active:scale-95"
+            class="flex min-h-11 items-center gap-2 rounded-lg bg-[#25D366] px-4 text-sm font-bold text-white transition hover:bg-[#20BD5E] active:scale-95"
             @click="$emit('whatsapp')"
           >
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">

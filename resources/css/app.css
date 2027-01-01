@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,19 +6,19 @@
 
 @layer base {
     :root {
-        --accent: #f59e0b;
-        --accent-strong: #d97706;
-        --ink: #020617;
-        --text-strong: #101827;
-        --text-muted: #667085;
-        --border-muted: #e6e0d6;
+        --accent: #FF4F00;
+        --accent-strong: #E64700;
+        --ink: #0A0A0A;
+        --text-strong: #0A0A0A;
+        --text-muted: #5F6368;
+        --border-muted: #E2E2E5;
         --surface: #ffffff;
-        --surface-muted: #f7f4ef;
-        --surface-warm: #fffaf3;
+        --surface-muted: #FFFFFF;
+        --surface-warm: #F7F7F8;
     }
 
     html {
-        font-family: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+        font-family: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
         color: var(--text-strong);
         background-color: var(--surface-muted);
         scroll-behavior: smooth;
@@ -31,6 +31,24 @@
 
     img {
         display: block;
+    }
+
+    /* Arabic letters join up; any letter-spacing breaks them. */
+    [dir='rtl'] * {
+        letter-spacing: 0 !important;
+    }
+
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
     }
 }
 
@@ -49,13 +67,13 @@
     .card {
         @apply border bg-white shadow-sm;
         border-color: var(--border-muted);
-        border-radius: 8px;
+        border-radius: 4px;
     }
 
     .card-muted {
         @apply border shadow-sm;
         border-color: var(--border-muted);
-        border-radius: 8px;
+        border-radius: 4px;
         background-color: var(--surface-warm);
     }
 
@@ -63,7 +81,7 @@
         @apply inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-bold transition duration-200;
         background-color: var(--accent);
         color: var(--ink);
-        border-radius: 8px;
+        border-radius: 4px;
     }
 
     .btn-primary:hover {
@@ -78,7 +96,7 @@
     .btn-secondary {
         @apply inline-flex min-h-11 items-center justify-center border px-5 py-3 text-sm font-bold text-slate-700 transition duration-200;
         border-color: var(--border-muted);
-        border-radius: 8px;
+        border-radius: 4px;
     }
 
     .btn-secondary:hover {
@@ -86,7 +104,7 @@
     }
 
     .btn-ghost {
-        @apply inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200;
+        @apply inline-flex min-h-11 items-center justify-center rounded px-4 py-2 text-sm font-semibold text-slate-600 transition duration-200;
     }
 
     .btn-ghost:hover {
@@ -95,7 +113,7 @@
 
     .btn-red {
         @apply inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm font-bold shadow-sm transition active:scale-95;
-        border-radius: 8px;
+        border-radius: 4px;
         background-color: var(--accent);
         color: var(--ink);
     }
@@ -103,22 +121,23 @@
     .input-base {
         @apply min-h-11 w-full border bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none;
         border-color: var(--border-muted);
-        border-radius: 8px;
+        border-radius: 4px;
     }
 
     .input-base:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+        border-color: var(--ink);
+        box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.12);
     }
 
     .chip {
-        @apply inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-semibold text-slate-600;
+        @apply inline-flex items-center gap-2 rounded border bg-white px-3 py-1 text-xs font-semibold text-slate-600;
         border-color: var(--border-muted);
     }
 
     .badge-red {
-        @apply inline-flex items-center px-1.5 py-0.5 text-[0.6rem] font-bold text-white;
-        border-radius: 4px;
+        @apply inline-flex items-center px-1.5 py-0.5 text-xs font-bold;
+        border-radius: 2px;
+        color: var(--ink);
         background-color: var(--accent);
     }
 
@@ -139,11 +158,11 @@
     }
 
     .breadcrumbs-link {
-        @apply inline-flex min-h-10 items-center rounded-full bg-white px-3 py-1.5 font-semibold text-slate-500 transition hover:text-slate-900;
+        @apply inline-flex min-h-10 items-center font-medium text-slate-600 transition hover:text-slate-900;
     }
 
     .breadcrumbs-current {
-        @apply inline-flex min-h-10 items-center rounded-full bg-red-50 px-3 py-1.5 font-semibold text-slate-900;
+        @apply inline-flex min-h-10 items-center font-semibold text-slate-900;
     }
 
     .pager-bar {
@@ -156,10 +175,9 @@
         align-items: center;
         justify-content: space-between;
         padding: 12px 14px;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
+        border: 1px solid #E2E2E5;
+        border-radius: 4px;
         background: rgba(255, 255, 255, 0.96);
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
     }
 
     .pager-meta {
@@ -171,7 +189,7 @@
 
     .pager-strong {
         font-weight: 700;
-        color: #0f172a;
+        color: #0A0A0A;
         font-size: 0.95rem;
     }
 
@@ -188,15 +206,14 @@
     }
 
     .pager-button {
-        border: 1px solid #e2e8f0;
-        background: #0f172a;
-        color: #f8fafc;
-        border-radius: 999px;
+        border: 1px solid #E2E2E5;
+        background: #0A0A0A;
+        color: #FFFFFF;
+        border-radius: 4px;
         padding: 9px 14px;
         font-size: 0.9rem;
         font-weight: 700;
         transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
     }
 
     .pager-button:disabled {
@@ -204,23 +221,23 @@
         cursor: not-allowed;
         box-shadow: none;
         background: #cbd5e1;
-        color: #0f172a;
+        color: #0A0A0A;
     }
 
     .pager-button:hover:not(:disabled) {
-        transform: translateY(-2px);
+        background: #333;
     }
 
     .pager-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        border: 1px solid #e2e8f0;
-        background: #f8fafc;
-        border-radius: 999px;
+        border: 1px solid #E2E2E5;
+        background: #FFFFFF;
+        border-radius: 4px;
         padding: 6px 10px;
         font-weight: 600;
-        color: #0f172a;
+        color: #0A0A0A;
     }
 
     .pager-pill select {
@@ -241,11 +258,11 @@
     }
 
     .price-red {
-        @apply text-sm font-black;
-        color: var(--accent);
+        @apply text-sm font-bold;
+        color: var(--ink);
     }
 
     .price-strikethrough {
-        @apply text-xs font-medium text-slate-400 line-through;
+        @apply text-xs font-medium text-slate-500 line-through;
     }
 }

@@ -1,5 +1,5 @@
 <template>
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-24">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sticky top-24">
         <h2 class="text-lg font-semibold text-slate-900 mb-4">{{ t('Payment Summary') }}</h2>
 
         <!-- Minimum Cart Requirement Alert -->
@@ -54,7 +54,7 @@
 
             <div class="flex justify-between font-semibold text-slate-900 pt-2 border-t border-slate-200 mt-2">
                 <span>{{ t('Total') }}</span>
-                <span class="text-lg text-[#f59e0b]">{{ displaySummary.formatted.total }}</span>
+                <span class="text-lg text-accent-ink">{{ displaySummary.formatted.total }}</span>
             </div>
         </div>
 
@@ -168,7 +168,7 @@ const displaySummary = computed(() => summary.value || { items: [], formatted: {
 
 const paymentStatusClass = computed(() => {
     return {
-        'text-amber-600': props.paymentStatus.toLowerCase() === 'pending',
+        'text-accent-ink': props.paymentStatus.toLowerCase() === 'pending',
         'text-green-600': props.paymentStatus.toLowerCase() === 'completed',
         'text-rose-600': props.paymentStatus.toLowerCase() === 'failed',
         'text-blue-600': props.paymentStatus.toLowerCase() === 'processing'

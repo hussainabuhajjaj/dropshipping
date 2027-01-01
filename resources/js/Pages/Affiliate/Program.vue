@@ -20,15 +20,15 @@
         <AffiliateProgramOpportunity :join-url="joinUrl" :join-label="joinLabel" />
         <AffiliateProgramFaq />
 
-        <section class="bg-[#0f172a] px-4 py-16 text-white sm:px-6 lg:py-20">
+        <section class="bg-ink px-4 py-16 text-white sm:px-6 lg:py-20">
             <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 sm:flex-row sm:items-center">
                 <div class="max-w-2xl">
-                    <p class="text-sm font-semibold uppercase text-amber-300">{{ t('SIMBAZU partners') }}</p>
+                    <p class="text-sm font-semibold uppercase text-accent">{{ t('SIMBAZU partners') }}</p>
                     <h2 class="mt-3 text-3xl font-bold">{{ t('Ready to grow with SIMBAZU?') }}</h2>
                     <p class="mt-3 text-slate-300">{{ t('Start with an affiliate account and share products your community will appreciate.') }}</p>
                 </div>
                 <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                    <Link :href="joinUrl" class="inline-flex min-h-12 items-center justify-center rounded-md bg-[#f59e0b] px-6 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    <Link :href="joinUrl" class="inline-flex min-h-12 items-center justify-center rounded-md bg-accent px-6 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         {{ t(joinLabel) }}
                     </Link>
                     <Link v-if="!isAffiliate && !hasAffiliateAccount" :href="affiliateLoginUrl" class="inline-flex min-h-12 items-center justify-center rounded-md border border-slate-500 px-6 text-sm font-semibold text-white transition hover:border-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">

@@ -323,7 +323,7 @@ const appDownloadSettings = computed(() => {
       :popular-searches="popularSearches"
       @quick-add="openQuickAdd"
     />
-    <main v-else class="min-h-screen bg-[#f4f6f8] pb-28">
+    <main v-else class="min-h-screen bg-surface pb-28">
       <div class="mx-auto max-w-7xl space-y-6 px-4 py-4 sm:py-6">
         <HomeSeasonalHero
           :season="activeSeason"

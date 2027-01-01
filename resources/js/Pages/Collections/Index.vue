@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <section class="space-y-10">
       <header class="space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">{{ t('Collections') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('Collections') }}</p>
         <h1 class="text-3xl font-semibold text-slate-900">{{ t('Seasonal drops & curated collections') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('Browse themed edits, seasonal drops, and buyer guides curated by our team.') }}
@@ -17,7 +17,7 @@
         >
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ typeLabel(type) }}</p>
+              <p class="text-xs font-semibold text-slate-400">{{ typeLabel(type) }}</p>
               <h2 class="text-2xl font-semibold text-slate-900">{{ typeHeading(type) }}</h2>
             </div>
           </div>
@@ -27,9 +27,9 @@
               v-for="collection in items"
               :key="collection.slug"
               :href="`/collections/${collection.slug}`"
-              class="group rounded-3xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              class="group rounded-xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
-              <div class="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-100">
+              <div class="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-100">
                 <img
                   v-if="collection.hero_image"
                   :src="collection.hero_image"
@@ -38,7 +38,7 @@
                 />
               </div>
               <div class="mt-4 space-y-2">
-                <p v-if="collection.hero_kicker" class="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                <p v-if="collection.hero_kicker" class="text-xs font-semibold text-slate-400">
                   {{ collection.hero_kicker }}
                 </p>
                 <h3 class="text-lg font-semibold text-slate-900 group-hover:text-slate-700">

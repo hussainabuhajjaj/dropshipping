@@ -6,7 +6,7 @@
       <link v-if="nextPageUrl" rel="next" :href="nextPageUrl" />
     </Head>
 
-    <div class="min-h-screen pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-[#f7f4ef]'">
+    <div class="min-h-screen pb-28" :class="isUae ? 'bg-white' : 'bg-surface'">
       <Breadcrumbs v-if="breadcrumbs.length" :items="breadcrumbs" class="px-4" />
 
       <div class="mx-auto mt-4 max-w-7xl px-4">
@@ -19,7 +19,7 @@
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
             {{ t('Filters') }}
-            <span v-if="activeFilters.length" class="ms-0.5 rounded-full bg-[#f59e0b] px-1.5 text-[0.55rem] font-bold text-slate-950">{{ activeFilters.length }}</span>
+            <span v-if="activeFilters.length" class="ms-0.5 rounded-full bg-accent px-1.5 text-xs font-bold text-slate-950">{{ activeFilters.length }}</span>
           </button>
         </div>
       </div>
@@ -29,13 +29,13 @@
           <!-- Desktop sidebar filters -->
           <aside class="hidden w-60 shrink-0 lg:block">
             <div class="sticky top-28 space-y-5">
-              <div class="flex items-center justify-between border-b border-[#e7ded1] pb-3">
+              <div class="flex items-center justify-between border-b border-line pb-3">
                 <h3 class="text-sm font-bold text-slate-900">{{ t('Filters') }}</h3>
-                <button type="button" class="inline-flex min-h-10 items-center text-xs font-semibold text-[#d97706] hover:text-slate-950" @click="resetFilters">{{ t('Reset') }}</button>
+                <button type="button" class="inline-flex min-h-10 items-center text-xs font-semibold text-accent-ink hover:text-slate-950" @click="resetFilters">{{ t('Reset') }}</button>
               </div>
 
               <div>
-                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="togglePanel('category')">
+                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="togglePanel('category')">
                   {{ t('Category') }}
                   <svg class="h-3.5 w-3.5 transition" :class="openPanels.category ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
@@ -48,7 +48,7 @@
               </div>
 
               <div>
-                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="togglePanel('price')">
+                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="togglePanel('price')">
                   {{ t('Price') }}
                   <svg class="h-3.5 w-3.5 transition" :class="openPanels.price ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
@@ -62,7 +62,7 @@
               </div>
 
               <div>
-                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="togglePanel('rating')">
+                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="togglePanel('rating')">
                   {{ t('Rating') }}
                   <svg class="h-3.5 w-3.5 transition" :class="openPanels.rating ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
@@ -83,10 +83,10 @@
 
               <!-- Dynamic attribute filters (colors, sizes, etc.) -->
               <div v-for="attr in attributes" :key="attr.key">
-                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500" @click="togglePanel(attr.key)">
+                <button type="button" class="flex min-h-10 w-full items-center justify-between text-xs font-bold text-slate-500" @click="togglePanel(attr.key)">
                   <span class="flex items-center gap-2">
                     {{ attr.label }}
-                    <span v-if="isVariantAttribute(attr)" class="rounded bg-slate-200 px-1.5 py-0.5 text-[0.55rem] font-bold text-slate-500">{{ t('Variant') }}</span>
+                    <span v-if="isVariantAttribute(attr)" class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-bold text-slate-500">{{ t('Variant') }}</span>
                   </span>
                   <svg class="h-3.5 w-3.5 transition" :class="openPanels[attr.key] ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
@@ -133,8 +133,8 @@
                   :key="opt.value || 'newest'"
                   type="button"
                   :aria-pressed="form.sort === opt.value"
-                  class="min-h-9 shrink-0 rounded-full px-3.5 text-[13px] font-bold transition"
-                  :class="form.sort === opt.value ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-400'"
+                  class="min-h-9 shrink-0 rounded-lg px-3.5 text-[13px] font-bold transition"
+                  :class="form.sort === opt.value ? 'bg-ink text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:ring-slate-400'"
                   @click="handleSortChange(opt.value)"
                 >{{ opt.label }}</button>
               </div>
@@ -149,11 +149,11 @@
 
             <!-- Active filter chips -->
             <div v-if="activeFilters.length" class="mt-3 flex flex-wrap gap-2">
-              <button v-for="filter in activeFilters" :key="filter.key" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[0.65rem] font-semibold text-slate-600 transition hover:bg-slate-100" @click="clearFilter(filter.key)">
+              <button v-for="filter in activeFilters" :key="filter.key" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100" @click="clearFilter(filter.key)">
                 {{ filter.label }}
                 <svg class="h-3 w-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6l-12 12"/></svg>
               </button>
-              <button type="button" class="text-xs font-semibold text-[#d97706] hover:text-slate-950" @click="resetFilters">{{ t('Clear all') }}</button>
+              <button type="button" class="text-xs font-semibold text-accent-ink hover:text-slate-950" @click="resetFilters">{{ t('Clear all') }}</button>
             </div>
 
             <!-- Product grid -->
@@ -192,7 +192,7 @@
       <div v-if="filtersOpen" class="fixed inset-0 z-[60] lg:hidden"><div class="absolute inset-0 bg-slate-900/20" @click="filtersOpen = false" /></div>
     </Transition>
     <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="translate-y-4 opacity-0" enter-to-class="translate-y-0 opacity-100" leave-active-class="transition duration-150 ease-in" leave-from-class="translate-y-0 opacity-100" leave-to-class="translate-y-4 opacity-0">
-      <div v-if="filtersOpen" class="fixed inset-x-0 bottom-0 z-[70] max-h-[80vh] overflow-y-auto rounded-t-2xl border-t border-slate-200 bg-white p-5 pb-8 lg:hidden">
+      <div v-if="filtersOpen" class="fixed inset-x-0 bottom-0 z-[70] max-h-[80vh] overflow-y-auto rounded-t-xl border-t border-slate-200 bg-white p-5 pb-8 lg:hidden">
         <div class="flex items-center justify-between pb-3">
           <p class="text-sm font-bold text-slate-900">{{ t('Filters') }}</p>
           <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100" @click="filtersOpen = false">
@@ -201,18 +201,18 @@
         </div>
         <div class="space-y-4">
           <div>
-            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{{ t('Search') }}</p>
+            <p class="mb-2 text-xs font-bold text-slate-500">{{ t('Search') }}</p>
             <input v-model="form.q" type="search" :placeholder="t('Search products...')" class="min-h-11 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm focus:border-slate-400 focus:bg-white focus:outline-none" />
           </div>
           <div>
-            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{{ t('Category') }}</p>
+            <p class="mb-2 text-xs font-bold text-slate-500">{{ t('Category') }}</p>
             <select v-model="form.category" class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none">
               <option value="">{{ t('All categories') }}</option>
               <option v-for="cat in categoryOptions" :key="cat.slug || cat.name" :value="cat.slug || cat.name">{{ cat.label }}</option>
             </select>
           </div>
           <div>
-            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{{ t('Price') }}</p>
+            <p class="mb-2 text-xs font-bold text-slate-500">{{ t('Price') }}</p>
             <div class="flex items-center gap-2">
               <input v-model="form.min_price" type="number" min="0" :placeholder="t('Min')" class="min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none" />
               <span class="text-xs text-slate-400">—</span>
@@ -220,7 +220,7 @@
             </div>
           </div>
           <div>
-            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{{ t('Rating') }}</p>
+            <p class="mb-2 text-xs font-bold text-slate-500">{{ t('Rating') }}</p>
             <select v-model="form.rating" class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-500 focus:outline-none">
               <option value="">{{ t('Any rating') }}</option>
               <option value="4">4+ {{ t('stars') }}</option>
@@ -235,7 +235,7 @@
 
           <!-- Dynamic attribute filters (mobile) -->
           <div v-for="attr in attributes" :key="'m-' + attr.key">
-            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{{ attr.label }}</p>
+            <p class="mb-2 text-xs font-bold text-slate-500">{{ attr.label }}</p>
             <template v-if="isSizeAttribute(attr)">
               <div class="flex flex-wrap gap-2">
                 <button v-for="option in attr.options" :key="option" type="button" class="rounded-lg border px-4 py-2 text-xs font-semibold transition"

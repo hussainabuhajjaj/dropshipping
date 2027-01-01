@@ -1,24 +1,24 @@
 <template>
   <StorefrontLayout>
-    <div class="min-h-screen pb-24 sm:pb-28" :class="isUae ? 'bg-[#F5F6F8]' : 'bg-[#f7f4ef]'">
+    <div class="min-h-screen pb-24 sm:pb-28" :class="isUae ? 'bg-white' : 'bg-surface'">
       <div class="mx-auto max-w-7xl space-y-4 px-3 pt-4 sm:space-y-5 sm:px-4 sm:pt-5 lg:px-6">
 
         <!-- Header -->
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 class="text-xl font-black tracking-[-0.03em] text-slate-900 sm:text-2xl">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               {{ query ? t(':query', { query }) : t('All products') }}
             </h1>
             <p class="mt-0.5 text-sm text-slate-500">
               {{ t(':count results', { count: resultsPager.total ?? 0 }) }}
             </p>
           </div>
-          <div v-if="suggestion" class="flex items-center gap-1.5 rounded-full bg-[#fff4e5] px-4 py-1.5 text-sm">
-            <span class="text-[#92400e]">{{ t('Did you mean') }}</span>
-            <Link :href="`/search?q=${encodeURIComponent(suggestion)}`" class="font-bold text-[#d97706] underline transition hover:text-slate-950">
+          <div v-if="suggestion" class="flex items-center gap-1.5 rounded-lg bg-surface px-4 py-1.5 text-sm">
+            <span class="text-accent-ink">{{ t('Did you mean') }}</span>
+            <Link :href="`/search?q=${encodeURIComponent(suggestion)}`" class="font-bold text-accent-ink underline transition hover:text-slate-950">
               {{ suggestion }}
             </Link>
-            <span class="text-[#d97706]">?</span>
+            <span class="text-accent-ink">?</span>
           </div>
         </div>
 
@@ -47,7 +47,7 @@
           </div>
 
           <!-- Pagination -->
-          <div class="mt-6 flex flex-col items-center gap-4 rounded-lg border border-[#e7ded1] bg-white px-4 py-4 shadow-sm sm:flex-row sm:justify-between">
+          <div class="mt-6 flex flex-col items-center gap-4 rounded-lg border border-line bg-white px-4 py-4 shadow-sm sm:flex-row sm:justify-between">
             <p class="text-xs text-slate-500">
               {{ t('Showing :from–:to of :total', {
                 from: resultsPager.from ?? 1,
@@ -59,7 +59,7 @@
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e7ded1] text-slate-600 transition hover:bg-[#fff4e5] hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-slate-600 transition hover:bg-surface hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
                 :disabled="(resultsPager.current_page ?? 1) <= 1"
                 @click="goToPage((resultsPager.current_page ?? 1) - 1)"
               >
@@ -75,8 +75,8 @@
                   type="button"
                   class="inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition"
                   :class="p === (resultsPager.current_page ?? 1)
-                    ? 'bg-[#f59e0b] text-slate-950'
-                    : 'text-slate-600 hover:bg-[#fff4e5] hover:text-slate-900'"
+                    ? 'bg-accent text-slate-950'
+                    : 'text-slate-600 hover:bg-surface hover:text-slate-900'"
                   @click="goToPage(p)"
                 >
                   {{ p }}
@@ -85,7 +85,7 @@
 
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e7ded1] text-slate-600 transition hover:bg-[#fff4e5] hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-slate-600 transition hover:bg-surface hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed"
                 :disabled="(resultsPager.current_page ?? 1) >= (resultsPager.last_page ?? 1)"
                 @click="goToPage((resultsPager.current_page ?? 1) + 1)"
               >
@@ -103,13 +103,13 @@
           :eyebrow="t('Search')"
           :title="t('Nothing matched that search')"
           :message="t('Try a different keyword or browse curated collections instead.')"
-          class="rounded-lg border border-[#e7ded1] bg-white p-8 shadow-sm"
+          class="rounded-lg border border-line bg-white p-8 shadow-sm"
         >
           <template #actions>
-            <Link href="/products" class="inline-flex min-h-11 items-center rounded-lg bg-[#f59e0b] px-6 text-sm font-bold text-slate-950 transition hover:bg-[#d97706]">
+            <Link href="/products" class="inline-flex min-h-11 items-center rounded-lg bg-accent px-6 text-sm font-bold text-slate-950 transition hover:bg-accent">
               {{ t('Browse catalog') }}
             </Link>
-            <Link href="/support" class="inline-flex min-h-11 items-center rounded-lg border border-[#e7ded1] bg-[#fffaf4] px-6 text-sm font-bold text-slate-700 transition hover:border-slate-300">
+            <Link href="/support" class="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-6 text-sm font-bold text-slate-700 transition hover:border-slate-300">
               {{ t('Ask for help') }}
             </Link>
           </template>

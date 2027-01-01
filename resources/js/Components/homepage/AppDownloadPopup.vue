@@ -1,7 +1,7 @@
 <template>
     <Modal :show="visible" maxWidth="2xl" @close="dismiss">
         <div class="grid overflow-hidden bg-white md:grid-cols-[1.02fr_0.98fr]">
-            <div class="relative min-h-[260px] overflow-hidden bg-[#111111]">
+            <div class="relative min-h-[260px] overflow-hidden bg-ink">
                 <img
                     v-if="heroImage"
                     :src="heroImage"
@@ -10,7 +10,7 @@
                 />
                 <div class="absolute inset-0 bg-gradient-to-br from-black/75 via-black/35 to-black/10" />
                 <div class="absolute inset-x-0 top-0 flex items-center justify-between p-4 sm:p-5">
-                    <span class="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.2em] text-white backdrop-blur">
+                    <span class="inline-flex rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold text-white backdrop-blur">
                         {{ resolvedBadge }}
                     </span>
                     <button
@@ -26,13 +26,13 @@
                 </div>
                 <div class="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
                     <div class="flex flex-wrap gap-2">
-                        <span class="rounded-full bg-white/12 px-3 py-1 text-[0.62rem] font-semibold text-white/92 backdrop-blur">
+                        <span class="rounded-lg bg-white/12 px-3 py-1 text-xs font-semibold text-white/92 backdrop-blur">
                             {{ t("App-only offers") }}
                         </span>
-                        <span class="rounded-full bg-white/12 px-3 py-1 text-[0.62rem] font-semibold text-white/92 backdrop-blur">
+                        <span class="rounded-lg bg-white/12 px-3 py-1 text-xs font-semibold text-white/92 backdrop-blur">
                             {{ t("Real-time tracking") }}
                         </span>
-                        <span class="rounded-full bg-white/12 px-3 py-1 text-[0.62rem] font-semibold text-white/92 backdrop-blur">
+                        <span class="rounded-lg bg-white/12 px-3 py-1 text-xs font-semibold text-white/92 backdrop-blur">
                             {{ t("Faster checkout") }}
                         </span>
                     </div>
@@ -41,10 +41,10 @@
 
             <div class="space-y-4 p-5 sm:p-6">
                 <div>
-                    <p class="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#ff6b35]">
+                    <p class="text-xs font-bold text-accent-ink">
                         {{ t("Download the app") }}
                     </p>
-                    <h3 class="mt-2 text-[1.45rem] font-black leading-tight tracking-[-0.04em] text-slate-950 sm:text-[1.8rem]">
+                    <h3 class="mt-2 text-[1.45rem] font-bold leading-tight tracking-tight text-slate-950 sm:text-[1.8rem]">
                         {{ resolvedTitle }}
                     </h3>
                     <p class="mt-3 text-sm leading-6 text-slate-600">
@@ -52,14 +52,14 @@
                     </p>
                 </div>
 
-                <div class="grid gap-3 rounded-[1.35rem] bg-[#faf5ef] p-3.5 sm:p-4">
-                    <div class="rounded-[1.1rem] border border-[#e7dbc9] bg-white p-3.5">
+                <div class="grid gap-3 rounded-xl bg-surface p-3.5 sm:p-4">
+                    <div class="rounded-xl border border-line bg-white p-3.5">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-slate-500">
+                                <p class="text-xs font-bold text-slate-500">
                                     {{ t("iPhone & iPad") }}
                                 </p>
-                                <p class="mt-1 text-sm font-black text-slate-950">
+                                <p class="mt-1 text-sm font-bold text-slate-950">
                                     {{ resolvedIosLabel }}
                                 </p>
                             </div>
@@ -68,7 +68,7 @@
                                 :href="settings.ios_href"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full bg-slate-950 px-4 text-[0.76rem] font-bold uppercase tracking-[0.14em] text-white transition hover:bg-slate-800"
+                                class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-950 px-4 text-xs font-bold text-white transition hover:bg-slate-800"
                                 @click="markConverted"
                             >
                                 {{ t("Download") }}
@@ -77,20 +77,20 @@
                                 v-else
                                 type="button"
                                 disabled
-                                class="inline-flex min-h-11 items-center justify-center rounded-full bg-slate-200 px-4 text-[0.76rem] font-bold uppercase tracking-[0.14em] text-slate-400"
+                                class="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-200 px-4 text-xs font-bold text-slate-400"
                             >
                                 {{ t("Unavailable") }}
                             </button>
                         </div>
                     </div>
 
-                    <div class="rounded-[1.1rem] border border-[#e7dbc9] bg-white p-3.5">
+                    <div class="rounded-xl border border-line bg-white p-3.5">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-slate-500">
+                                <p class="text-xs font-bold text-slate-500">
                                     {{ t("Android") }}
                                 </p>
-                                <p class="mt-1 text-sm font-black text-slate-950">
+                                <p class="mt-1 text-sm font-bold text-slate-950">
                                     {{ resolvedAndroidLabel }}
                                 </p>
                             </div>
@@ -98,7 +98,7 @@
                                 :href="androidHref"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-slate-900 bg-white px-4 text-[0.76rem] font-bold uppercase tracking-[0.14em] text-slate-950 transition hover:bg-slate-50"
+                                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-900 bg-white px-4 text-xs font-bold text-slate-950 transition hover:bg-slate-50"
                                 @click="markConverted"
                             >
                                 {{ androidButtonLabel }}
@@ -108,12 +108,12 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <p class="text-[0.76rem] font-semibold text-slate-500">
+                    <p class="text-xs font-semibold text-slate-500">
                         {{ t("Open on your phone for the fastest Simbazu shopping flow.") }}
                     </p>
                     <button
                         type="button"
-                        class="inline-flex min-h-11 items-center text-[0.74rem] font-bold uppercase tracking-[0.16em] text-slate-500 transition hover:text-slate-950"
+                        class="inline-flex min-h-11 items-center text-xs font-bold text-slate-500 transition hover:text-slate-950"
                         @click="dismiss"
                     >
                         {{ t("Not now") }}

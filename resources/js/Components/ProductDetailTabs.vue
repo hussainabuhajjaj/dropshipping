@@ -24,7 +24,7 @@
         >
           <p class="font-semibold text-slate-900">{{ highlight.title || t('Verified review') }}</p>
           <p class="mt-1.5 line-clamp-3 text-slate-500 leading-relaxed">{{ highlight.body }}</p>
-          <p class="mt-2 text-[0.65rem] text-slate-400">{{ highlight.author }}</p>
+          <p class="mt-2 text-xs text-slate-400">{{ highlight.author }}</p>
         </div>
       </div>
     </div>
@@ -44,7 +44,7 @@
 
     <div v-else class="space-y-4 text-sm text-slate-600">
       <div v-if="authUser && reviewableItems.length" class="rounded-xl border border-slate-100 bg-white p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-slate-400">{{ t('Write a review') }}</p>
+        <p class="text-xs font-bold text-slate-400">{{ t('Write a review') }}</p>
         <form class="mt-3 grid gap-3" @submit.prevent="$emit('submit-review')">
           <div v-if="reviewableItems.length > 1">
             <label class="text-xs font-semibold text-slate-600">{{ t('Delivered order') }}</label>
@@ -78,8 +78,8 @@
           <div>
             <label class="text-xs font-semibold text-slate-600">{{ t('Photos (optional)') }}</label>
             <input type="file" multiple accept="image/*" class="mt-1 w-full text-sm" @change="$emit('images-change', $event)" />
-            <p class="mt-1 text-[0.65rem] text-slate-400">{{ t('Up to 3 images, 3MB each') }}</p>
-            <p v-if="imagesError" class="mt-1 text-[0.7rem] text-red-500">{{ imagesError }}</p>
+            <p class="mt-1 text-xs text-slate-400">{{ t('Up to 3 images, 3MB each') }}</p>
+            <p v-if="imagesError" class="mt-1 text-xs text-red-500">{{ imagesError }}</p>
           </div>
           <button type="submit" class="btn-red w-full sm:w-auto" :disabled="reviewForm.processing">
             {{ reviewForm.processing ? t('Submitting...') : t('Submit review') }}
@@ -97,11 +97,11 @@
       <div v-if="reviewSummary.count" class="rounded-xl border border-slate-100 bg-white p-4">
         <div class="flex items-center gap-5">
           <div class="text-center">
-            <div class="text-3xl font-black text-slate-900">{{ reviewSummary.average }}</div>
+            <div class="text-3xl font-bold text-slate-900">{{ reviewSummary.average }}</div>
             <div class="mt-1 flex items-center gap-0.5 justify-center">
               <svg v-for="n in 5" :key="n" class="h-3 w-3" :class="n <= Math.round(reviewSummary.average) ? 'text-slate-900' : 'text-slate-200'" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.4 6 .9-4.3 4.1 1 5.8L12 16.9 6.7 19.7l1-5.8-4.3-4.1 6-.9L12 3.5z"/></svg>
             </div>
-            <div class="text-[0.65rem] text-slate-400 mt-1">{{ t('Average rating') }}</div>
+            <div class="text-xs text-slate-400 mt-1">{{ t('Average rating') }}</div>
           </div>
           <div class="flex-1 space-y-1.5">
             <div v-for="rating in [5,4,3,2,1]" :key="rating" class="flex items-center gap-2 text-xs">
@@ -120,7 +120,7 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <p class="text-sm font-semibold text-slate-900">{{ review.author }}</p>
-              <span v-if="review.verified_purchase" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6rem] font-semibold text-emerald-700">
+              <span v-if="review.verified_purchase" class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {{ t('Verified') }}
               </span>
@@ -150,7 +150,7 @@
               <span>{{ t('Helpful') }}</span>
               <span class="font-semibold">({{ review.helpful_count ?? 0 }})</span>
             </button>
-            <span v-if="isReviewVoted(review.id)" class="text-[0.65rem] text-emerald-600">{{ t('Thanks!') }}</span>
+            <span v-if="isReviewVoted(review.id)" class="text-xs text-emerald-600">{{ t('Thanks!') }}</span>
           </div>
         </div>
       </div>

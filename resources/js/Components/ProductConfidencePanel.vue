@@ -1,14 +1,14 @@
 <template>
-  <section class="rounded-[1.25rem] border border-[#eadfce] bg-[#fffaf4] p-4">
+  <section class="rounded-xl border border-line bg-surface p-4">
     <div class="grid gap-3 sm:grid-cols-3">
       <div v-for="item in confidenceItems" :key="item.title" class="flex gap-3">
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-800 ring-1 ring-[#eadfce]">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-800 ring-1 ring-line">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
           </svg>
         </span>
         <span>
-          <span class="block text-sm font-black text-slate-950">{{ item.title }}</span>
+          <span class="block text-sm font-bold text-slate-950">{{ item.title }}</span>
           <span class="mt-0.5 block text-xs leading-5 text-slate-500">{{ item.subtitle }}</span>
         </span>
       </div>

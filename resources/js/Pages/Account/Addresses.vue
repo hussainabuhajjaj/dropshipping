@@ -1,21 +1,13 @@
 <template>
   <StorefrontLayout>
     <div class="space-y-5 sm:space-y-8">
-      <section class="rounded-[1.8rem] bg-[#111111] px-5 py-5 text-white shadow-[0_20px_48px_rgba(15,23,42,0.16)]">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-[0.68rem] font-bold uppercase tracking-[0.24em] text-[#facc15]">Account</p>
-          <h1 class="mt-2 text-[2rem] font-black tracking-[-0.04em] text-white">Your addresses</h1>
-        </div>
-        <Link href="/account" class="inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-white/8 px-4 text-sm font-semibold text-white transition hover:bg-white/12">Back to profile</Link>
-      </div>
-      </section>
+      <PageHeader :title="t('Your addresses')" :text="t('Where we deliver your orders.')" back-href="/account" :back-label="t('Account')" />
 
       <section class="grid gap-6 lg:grid-cols-2">
-        <div class="rounded-[1.8rem] border border-[#eadfce] bg-white p-6 shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+        <div class="rounded-xl border border-line bg-white p-6">
           <div>
-            <h2 class="text-lg font-semibold text-slate-900">Saved addresses</h2>
-            <p class="text-sm text-slate-500">Choose your default address or add/remove as needed.</p>
+            <h2 class="text-lg font-semibold text-slate-900">{{ t('Saved addresses') }}</h2>
+            <p class="text-sm text-slate-500">{{ t('Choose your default address or add/remove as needed.') }}</p>
           </div>
 
           <div v-if="addresses.length" class="space-y-3">
@@ -23,15 +15,15 @@
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p class="font-semibold text-slate-900">
-                    {{ address.name || 'Address' }}
+                    {{ address.name || t('Address') }}
                     <span
                       v-if="address.is_default"
-                      class="ms-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.7rem] font-semibold text-emerald-700"
+                      class="ms-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700"
                     >
                       <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
-                      Default
+                      {{ t('Default') }}
                     </span>
                   </p>
                   <p class="text-slate-500">
@@ -41,20 +33,19 @@
                     {{ address.city }}<span v-if="address.state">, {{ address.state }}</span>
                     <span v-if="address.postal_code"> {{ address.postal_code }}</span>
                   </p>
-                  <p class="text-slate-500">Country: {{ address.country }}</p>
-                  <p class="text-slate-400 text-xs">Type: {{ address.type }}</p>
+                  <p class="text-slate-500">{{ address.country }}</p>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" class="btn-secondary text-xs" @click="editAddress(address)">Edit</button>
+                  <button type="button" class="btn-secondary text-xs" @click="editAddress(address)">{{ t('Edit') }}</button>
                   <button
                     v-if="! address.is_default"
                     type="button"
                     class="btn-secondary text-xs"
                     @click="setDefault(address.id)"
                   >
-                    Set default
+                    {{ t('Set default') }}
                   </button>
-                  <button type="button" class="btn-ghost text-xs" @click="removeAddress(address.id)">Remove</button>
+                  <button type="button" class="btn-ghost text-xs" @click="removeAddress(address.id)">{{ t('Remove') }}</button>
                 </div>
               </div>
             </div>
@@ -62,17 +53,17 @@
           <EmptyState
             v-else
             variant="compact"
-            eyebrow="Addresses"
-            title="No saved addresses"
-            message="Add a default shipping address to speed up checkout."
+            :eyebrow="t('Addresses')"
+            :title="t('No saved addresses')"
+            :message="t('Add a default shipping address to speed up checkout.')"
           />
         </div>
 
         <!-- Edit Address Form -->
-        <div v-if="showEditForm" class="rounded-[1.8rem] border border-[#eadfce] bg-[#fffaf4] p-6 shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+        <div v-if="showEditForm" class="rounded-xl border border-line bg-surface p-6">
           <div>
-            <h2 class="text-lg font-semibold text-slate-900">Edit address</h2>
-            <p class="text-sm text-slate-500">Update your address information below.</p>
+            <h2 class="text-lg font-semibold text-slate-900">{{ t('Edit address') }}</h2>
+            <p class="text-sm text-slate-500">{{ t('Update your address information below.') }}</p>
           </div>
           <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="updateAddress">
             <input v-model="editForm.name" type="text" :placeholder="t('Full name')" class="input-base sm:col-span-2" />
@@ -89,20 +80,20 @@
             </select>
             <label class="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
               <input v-model="editForm.is_default" type="checkbox" class="rounded border-slate-300" />
-              Set as default
+              {{ t('Set as default') }}
             </label>
             <div class="sm:col-span-2 flex gap-3">
               <button type="submit" class="btn-primary flex-1" :disabled="editForm.processing">
-                {{ editForm.processing ? 'Updating...' : 'Update address' }}
+                {{ editForm.processing ? t('Updating...') : t('Update address') }}
               </button>
-              <button type="button" class="btn-secondary flex-1" @click="cancelEdit">Cancel</button>
+              <button type="button" class="btn-secondary flex-1" @click="cancelEdit">{{ t('Cancel') }}</button>
             </div>
           </form>
         </div>
 
-        <div v-if="!showEditForm" class="rounded-[1.8rem] border border-[#eadfce] bg-[#fffaf4] p-6 shadow-[0_16px_38px_rgba(15,23,42,0.05)]">
+        <div v-if="!showEditForm" class="rounded-xl border border-line bg-surface p-6">
           <div>
-            <h2 class="text-lg font-semibold text-slate-900">Add new address</h2>
+            <h2 class="text-lg font-semibold text-slate-900">{{ t('Add new address') }}</h2>
             <p class="text-sm text-slate-500">{{ t('New addresses appear at the top and become default') }}</p>
           </div>
           <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="addAddress">
@@ -120,11 +111,11 @@
             </select>
             <label class="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
               <input v-model="addressForm.is_default" type="checkbox" class="rounded border-slate-300" />
-              Set as default
+              {{ t('Set as default') }}
             </label>
             <div class="sm:col-span-2">
               <button type="submit" class="btn-primary w-full" :disabled="addressForm.processing">
-                {{ addressForm.processing ? 'Saving...' : 'Save address' }}
+                {{ addressForm.processing ? t('Saving...') : t('Save address') }}
               </button>
             </div>
           </form>
@@ -135,12 +126,14 @@
 </template>
 
 <script setup>
+import PageHeader from '@/Components/PageHeader.vue'
 import { ref } from 'vue'
-import { Link, router, useForm } from '@inertiajs/vue3'
+import { Link, router, useForm, usePage } from '@inertiajs/vue3'
 import { useTranslations } from '@/i18n'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 
+const defaultCountry = usePage().props.market?.country || 'CI'
 const props = defineProps({
   addresses: { type: Array, default: () => [] },
   user: { type: Object, default: null },
@@ -156,7 +149,7 @@ const addressForm = useForm({
   city: '',
   state: '',
   postal_code: '',
-  country: 'CI',
+  country: defaultCountry,
   type: 'shipping',
   is_default: false,
 })
@@ -169,7 +162,7 @@ const editForm = useForm({
   city: '',
   state: '',
   postal_code: '',
-  country: 'CI',
+  country: defaultCountry,
   type: 'shipping',
   is_default: false,
 })
@@ -205,7 +198,7 @@ const editAddress = (address) => {
   editForm.city = address.city || ''
   editForm.state = address.state || ''
   editForm.postal_code = address.postal_code || ''
-  editForm.country = address.country || 'CI'
+  editForm.country = address.country || defaultCountry
   editForm.type = address.type || 'shipping'
   editForm.is_default = address.is_default || false
   showEditForm.value = true

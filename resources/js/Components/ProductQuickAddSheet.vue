@@ -25,7 +25,7 @@
     >
       <section
         v-if="isOpen"
-        class="fixed inset-x-0 bottom-0 z-[170] mx-auto flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_-24px_60px_rgba(15,23,42,0.24)] will-change-transform"
+        class="fixed inset-x-0 bottom-0 z-[170] mx-auto flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-xl bg-white shadow-[0_-24px_60px_rgba(15,23,42,0.24)] will-change-transform"
         :style="sheetStyle"
         @click.stop
         @touchstart.passive="onTouchStart"
@@ -44,7 +44,7 @@
 
           <div class="mt-4 flex items-start justify-between gap-4">
             <div>
-              <p class="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-slate-400">{{ t('Quick add') }}</p>
+              <p class="text-xs font-semibold text-slate-400">{{ t('Quick add') }}</p>
               <h2 class="mt-1 line-clamp-2 text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">{{ product.name }}</h2>
               <p v-if="product.category" class="mt-1 text-xs text-slate-500">{{ product.category }}</p>
             </div>
@@ -64,7 +64,7 @@
         <div class="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6 sm:py-4">
           <div class="mx-auto grid w-full max-w-xl gap-4 sm:grid-cols-[180px,1fr] sm:gap-5">
             <div class="mx-auto w-full max-w-[15rem] sm:mx-0 sm:max-w-none">
-              <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 sm:aspect-[4/5]">
+              <div class="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 sm:aspect-[4/5]">
                 <img
                   v-if="selectedImage"
                   :src="selectedImage"
@@ -100,7 +100,7 @@
                 <span
                   v-if="stockBadge.label"
                   :class="stockBadge.class"
-                  class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+                  class="inline-flex items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold"
                 >
                   <span class="h-2 w-2 rounded-full" :class="stockBadge.dot" />
                   {{ stockBadge.label }}
@@ -112,13 +112,13 @@
               </p>
 
               <div v-if="product.variants?.length" class="space-y-3">
-                <label class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('Variant') }}</label>
+                <label class="text-xs font-semibold text-slate-500">{{ t('Variant') }}</label>
                 <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   <button
                     v-for="variant in product.variants"
                     :key="variant.id"
                     type="button"
-                    class="min-h-10 min-w-0 rounded-2xl border px-3 py-2 text-center text-xs font-semibold leading-4 transition"
+                    class="min-h-10 min-w-0 rounded-xl border px-3 py-2 text-center text-xs font-semibold leading-4 transition"
                     :class="variant.id === selectedVariantId ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-800 hover:border-slate-300'"
                     @click="selectVariant(variant.id)"
                   >

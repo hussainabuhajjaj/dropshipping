@@ -1,7 +1,7 @@
 <template>
-  <section v-if="rows.every((row) => row.price > 0)" class="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70" :aria-label="t('Complete the look')">
+  <section v-if="rows.every((row) => row.price > 0)" class="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200/70" :aria-label="t('Complete the look')">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="text-base font-black tracking-tight text-slate-900">{{ t('Complete the look') }}</h2>
+      <h2 class="text-base font-bold tracking-tight text-slate-900">{{ t('Complete the look') }}</h2>
       <span class="text-xs font-bold text-emerald-700">{{ t('Save :percent% when you buy the set', { percent: set.discount_percent }) }}</span>
     </div>
 
@@ -23,7 +23,7 @@
           >
           <span class="line-clamp-2 min-h-[2.5em] text-xs leading-tight text-slate-700">{{ row.item.name }}</span>
         </component>
-        <span class="text-sm font-extrabold text-slate-900">{{ format(row.price) }}</span>
+        <span class="text-sm font-bold text-slate-900">{{ format(row.price) }}</span>
 
         <span v-if="row.isCurrent" class="text-xs font-semibold text-slate-500">{{ t('This item') }}</span>
         <template v-else>

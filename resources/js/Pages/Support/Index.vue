@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <div class="mx-auto max-w-5xl space-y-6">
       <div class="space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Support') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('Support') }}</p>
         <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('We are here to help') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('For order issues, customs questions, or delivery updates, reach out and we will respond quickly.') }}
@@ -12,10 +12,10 @@
       <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div class="card p-6">
           <div class="mb-4 flex flex-wrap items-center gap-3">
-            <span class="rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-600">
+            <span class="rounded-lg border px-3 py-1 text-xs font-semibold text-slate-600">
               {{ t('Live chat') }}
             </span>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="agentBadgeClass">
+            <span class="rounded-lg px-3 py-1 text-xs font-semibold" :class="agentBadgeClass">
               {{ statusLabel }}
             </span>
             <button
@@ -39,7 +39,7 @@
           </div>
 
           <div v-else class="space-y-4">
-            <div ref="chatListRef" class="max-h-[440px] space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div ref="chatListRef" class="max-h-[440px] space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div v-if="chatMessages.length === 0" class="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">
                 {{ t('Start the conversation. Include your order number for faster help.') }}
               </div>
@@ -51,7 +51,7 @@
                 :class="message.senderType === 'customer' ? 'justify-end' : 'justify-start'"
               >
                 <div
-                  class="max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm"
+                  class="max-w-[82%] rounded-xl px-4 py-3 text-sm leading-6 shadow-sm"
                   :class="message.senderType === 'customer'
                     ? 'bg-slate-900 text-white'
                     : message.senderType === 'system'
@@ -89,7 +89,7 @@
                 v-for="issue in quickIssues"
                 :key="issue"
                 type="button"
-                class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300"
                 @click="sendChatMessage(issue)"
               >
                 {{ issue }}
@@ -137,19 +137,19 @@
           <div class="card p-5">
             <div class="space-y-4">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('Email') }}</p>
+                <p class="text-xs font-semibold text-slate-500">{{ t('Email') }}</p>
                 <p class="text-sm font-semibold text-slate-900">{{ supportEmail }}</p>
               </div>
               <div v-if="supportWhatsApp">
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('WhatsApp') }}</p>
+                <p class="text-xs font-semibold text-slate-500">{{ t('WhatsApp') }}</p>
                 <p class="text-sm font-semibold text-slate-900">{{ supportWhatsApp }}</p>
               </div>
               <div v-if="supportPhone">
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('Phone') }}</p>
+                <p class="text-xs font-semibold text-slate-500">{{ t('Phone') }}</p>
                 <p class="text-sm font-semibold text-slate-900">{{ supportPhone }}</p>
               </div>
               <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t('Hours') }}</p>
+                <p class="text-xs font-semibold text-slate-500">{{ t('Hours') }}</p>
                 <p class="text-sm text-slate-600">{{ supportHours }}</p>
               </div>
             </div>

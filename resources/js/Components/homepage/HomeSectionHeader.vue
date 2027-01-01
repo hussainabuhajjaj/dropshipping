@@ -17,11 +17,11 @@ const { t } = useTranslations()
 <template>
   <div class="mb-3 flex items-end justify-between gap-4">
     <div class="min-w-0">
-      <p v-if="eyebrow" class="mb-1 text-[0.62rem] font-black uppercase tracking-[0.22em] text-[#d97706]">
+      <p v-if="eyebrow" class="mb-1 text-xs font-bold text-accent-ink">
         {{ eyebrow }}
       </p>
       <div class="flex items-center gap-2">
-        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#d97706] shadow-sm ring-1 ring-[#eee6da]">
+        <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-accent-ink shadow-sm ring-1 ring-line">
           <svg v-if="icon === 'bolt'" class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
             <path d="M13 2L3 14h8l-1 8 11-13h-8l0-7z" />
           </svg>
@@ -39,7 +39,7 @@ const { t } = useTranslations()
           </svg>
         </span>
         <div class="min-w-0">
-          <h2 class="truncate text-base font-black text-slate-950 sm:text-lg">{{ title }}</h2>
+          <h2 class="truncate text-base font-bold text-slate-950 sm:text-lg">{{ title }}</h2>
           <p v-if="subtitle" class="mt-0.5 line-clamp-1 text-xs font-medium text-slate-500">{{ subtitle }}</p>
         </div>
       </div>
@@ -48,7 +48,7 @@ const { t } = useTranslations()
     <Link
       v-if="href"
       :href="href"
-      class="shrink-0 rounded-full px-3 py-1.5 text-xs font-bold text-[#d97706] transition hover:bg-[#fff4e5] hover:text-slate-950"
+      class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold text-accent-ink transition hover:bg-surface hover:text-slate-950"
     >
       {{ actionLabel || t('View all') }}
     </Link>

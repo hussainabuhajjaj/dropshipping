@@ -18,12 +18,12 @@
     <!-- UAE market: Noon-style three-column product page (gallery | details | buy box).
          Same components, props and handlers as the CI layout below, so cart, variant,
          WhatsApp and review behaviour is identical. -->
-    <div v-if="isUae" class="min-h-screen bg-[#F5F6F8] pb-28 lg:pb-10">
+    <div v-if="isUae" class="min-h-screen bg-white pb-28 lg:pb-10">
       <Breadcrumbs :items="breadcrumbs" class="mx-auto max-w-[1440px] px-3 pt-3 sm:px-5" />
 
       <div class="mx-auto mt-2 max-w-[1440px] px-3 sm:px-5">
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_340px] xl:gap-5">
-          <div class="min-w-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70 lg:sticky lg:top-[132px] lg:self-start">
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_340px] xl:gap-8">
+          <div class="min-w-0 lg:sticky lg:top-[132px] lg:self-start">
             <ProductGallery
               :images="galleryImages"
               :selected-image="selectedImage"
@@ -35,8 +35,8 @@
             />
           </div>
 
-          <div class="min-w-0 space-y-4">
-            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
+          <div class="min-w-0 space-y-6">
+            <div class="space-y-5">
               <ProductInfo
                 :product="product"
                 :display-price-formatted="displayPriceFormatted"
@@ -63,8 +63,8 @@
             </div>
 
             <!-- Buy box: inline below lg/xl, its own sticky column at xl -->
-            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 xl:hidden">
-              <div class="flex items-start gap-3 rounded-xl bg-[#E0F2F1] p-3 text-[13px] text-[#0B4F4C]">
+            <div class="space-y-4 border-t border-line pt-5 xl:hidden">
+              <div class="flex items-start gap-3 bg-surface p-3 text-sm text-ink">
                 <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7z" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
                 <span><strong class="block">{{ t('Delivery across the UAE') }}</strong>{{ t('Delivery fee and date are confirmed at checkout.') }}</span>
               </div>
@@ -86,7 +86,7 @@
 
             <CompleteTheLook v-if="matchingSet" :key="product.id" :set="matchingSet" :product-id="product.id" :current-variant-id="selectedVariantId" />
 
-            <div class="rounded-2xl bg-white p-4 ring-1 ring-slate-200/70 sm:p-5">
+            <div class="border-t border-line pt-5">
               <ProductDetailTabs
                 :active-tab="activeTab"
                 :description-html="descriptionHtml"
@@ -113,12 +113,12 @@
           </div>
 
           <aside :aria-label="t('Buy box')" class="hidden min-w-0 space-y-4 xl:sticky xl:top-[132px] xl:block xl:self-start">
-            <div class="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/70">
+            <div class="space-y-4 border-2 border-ink p-5">
               <div class="flex items-baseline gap-2">
-                <span class="text-2xl font-black tracking-tight" :class="compareAtForDisplay ? 'text-[#E11D48]' : 'text-[#0F172A]'">{{ displayPriceFormatted }}</span>
-                <span v-if="compareAtForDisplay" class="text-sm text-slate-400 line-through">{{ compareAtFormatted }}</span>
+                <span class="text-4xl font-bold tabular-nums tracking-tight text-ink">{{ displayPriceFormatted }}</span>
+                <span v-if="compareAtForDisplay" class="text-sm text-slate-500 line-through">{{ compareAtFormatted }}</span>
               </div>
-              <div class="flex items-start gap-3 rounded-xl bg-[#E0F2F1] p-3 text-[13px] text-[#0B4F4C]">
+              <div class="flex items-start gap-3 bg-surface p-3 text-sm text-ink">
                 <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7z" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
                 <span><strong class="block">{{ t('Delivery across the UAE') }}</strong>{{ t('Delivery fee and date are confirmed at checkout.') }}</span>
               </div>
@@ -136,7 +136,7 @@
                 @update-qty="form.quantity = Math.max(1, $event)"
                 @whatsapp="orderViaWhatsApp"
               />
-              <p class="flex items-center gap-2 border-t border-slate-100 pt-3 text-[12px] text-slate-500">
+              <p class="flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /></svg>
                 {{ t('Sold by Simbazu · Secure checkout') }}
               </p>
@@ -144,17 +144,17 @@
           </aside>
         </div>
 
-        <section v-if="bundleProducts.length" class="mt-8 space-y-3">
-          <h2 class="text-lg font-black tracking-tight">{{ t('Frequently bought together') }}</h2>
+        <section v-if="bundleProducts.length" class="mt-14 space-y-4 border-t-2 border-ink pt-4">
+          <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ t('Frequently bought together') }}</h2>
           <div class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             <ProductCard v-for="item in bundleProducts" :key="item.id" :product="item" :currency="currency" />
           </div>
         </section>
 
-        <section class="mt-8 space-y-3">
+        <section class="mt-14 space-y-4 border-t-2 border-ink pt-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-lg font-black tracking-tight">{{ t('You may also like') }}</h2>
-            <Link :href="relatedBrowseHref" class="inline-flex min-h-11 items-center text-[13px] font-bold text-slate-600 hover:text-[#0F172A]">{{ t('View all') }}</Link>
+            <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ t('You may also like') }}</h2>
+            <Link :href="relatedBrowseHref" class="inline-flex min-h-11 items-center text-sm font-bold text-slate-600 hover:text-ink">{{ t('View all') }}</Link>
           </div>
           <div v-if="relatedProducts.length" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             <ProductCard v-for="item in relatedProducts" :key="item.id" :product="item" :currency="currency" />
@@ -195,7 +195,7 @@
             />
 
             <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3">
-              <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="flex items-center gap-2 text-sm font-semibold text-amber-800 hover:text-amber-600 transition-colors">
+              <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="flex items-center gap-2 text-sm font-semibold text-amber-800 hover:text-accent-ink transition-colors">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8H4v-8M2 8h20v4H2V8zM12 8v12M12 8H7.5a2.5 2.5 0 110-5C10.5 3 12 8 12 8zM12 8h4.5a2.5 2.5 0 100-5C13.5 3 12 8 12 8z" />
                 </svg>

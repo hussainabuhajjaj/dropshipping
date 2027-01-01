@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <div class="mx-auto max-w-4xl space-y-8">
       <header class="space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">{{ t('FAQ') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('FAQ') }}</p>
         <h1 class="text-3xl font-semibold text-slate-900">{{ t('Answers to common questions') }}</h1>
         <p class="text-sm text-slate-600">
           {{ marketDelivery.usesMarketCopy.value && !marketDelivery.customsApplies.value
@@ -17,7 +17,7 @@
           :key="item.question"
           class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
         >
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">{{ t(item.category) }}</p>
+          <p class="text-xs font-semibold text-accent-ink">{{ t(item.category) }}</p>
           <h2 class="mt-2 text-sm font-semibold text-slate-900">{{ t(item.question) }}</h2>
           <p class="mt-2 text-sm leading-relaxed text-slate-600">
             {{ t(item.answer) }}
@@ -33,7 +33,7 @@
         <div class="mt-4 flex flex-wrap gap-3">
           <a
             :href="route('contact')"
-            class="inline-flex items-center rounded-md bg-orange-600 px-4 py-2 text-xs font-semibold text-white hover:bg-orange-700"
+            class="inline-flex items-center rounded-md bg-accent px-4 py-2 text-xs font-semibold text-ink hover:bg-accent"
           >
             {{ t('Contact support') }}
           </a>

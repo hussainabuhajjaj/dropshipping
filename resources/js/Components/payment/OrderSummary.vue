@@ -1,5 +1,5 @@
 <template>
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+    <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
         <h2 class="mb-4 text-lg font-semibold text-slate-900 sm:text-xl">{{ t('Order Summary') }}</h2>
 
         <div class="space-y-4" v-if="type === 'cart'">
@@ -40,7 +40,7 @@
                         </div>
 
                         <!-- Variant/SKU -->
-                        <p v-if="item.variant || item.sku" class="mt-1 text-[11px] text-slate-500 sm:text-xs">
+                        <p v-if="item.variant || item.sku" class="mt-1 text-xs text-slate-500 sm:text-xs">
                             <span v-if="item.variant">{{ item.variant }}</span>
                             <span v-if="item.variant && item.sku"> • </span>
                             <span v-if="item.sku" class="font-mono">SKU: {{ item.sku }}</span>
@@ -48,15 +48,15 @@
 
                         <!-- Quantity and Price -->
                         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                                 {{ t('Qty') }}: {{ item.quantity }}
                             </span>
-                            <span class="text-[11px] text-slate-500 sm:text-xs">{{ formatPrice(item.price) }} {{ t('each') }}</span>
+                            <span class="text-xs text-slate-500 sm:text-xs">{{ formatPrice(item.price) }} {{ t('each') }}</span>
                         </div>
 
                         <!-- Stock Warning -->
                         <p v-if="item.stock_on_hand !== undefined && item.stock_on_hand < 5"
-                           class="mt-1 text-[11px] text-amber-600 sm:text-xs">
+                           class="mt-1 text-xs text-accent-ink sm:text-xs">
                             {{ t('Only :stock left in stock', {stock: item.stock_on_hand}) }}
                         </p>
                     </div>

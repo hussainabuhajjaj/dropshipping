@@ -1,8 +1,8 @@
 <template>
-  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Delivery timeline') }}</p>
+        <p class="text-xs font-semibold text-slate-400">{{ t('Delivery timeline') }}</p>
         <h3 class="text-lg font-semibold text-slate-900">{{ titleText }}</h3>
         <p v-if="subtitle" class="text-sm text-slate-500">{{ subtitle }}</p>
       </div>
@@ -12,7 +12,7 @@
         <div
           :class="[
             'flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-900 text-xs font-semibold text-white',
-            compact ? 'h-7 w-7 text-[11px]' : 'h-8 w-8',
+            compact ? 'h-7 w-7 text-xs' : 'h-8 w-8',
           ]"
         >
           {{ index + 1 }}

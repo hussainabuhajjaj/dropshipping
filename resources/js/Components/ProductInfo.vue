@@ -5,7 +5,7 @@
         <Link
           v-if="product.category_href"
           :href="product.category_href"
-          class="inline-flex min-h-10 items-center font-semibold text-red-500 hover:text-red-600"
+          class="inline-flex min-h-10 items-center font-medium text-slate-600 underline-offset-4 hover:text-ink hover:underline"
         >
           {{ product.category ?? t('Simbazu') }}
         </Link>
@@ -32,10 +32,10 @@
     </div>
 
     <div class="flex flex-wrap items-baseline gap-3">
-      <span class="price-red text-3xl font-black">{{ displayPriceFormatted }}</span>
+      <span class="text-4xl font-bold tabular-nums tracking-tight text-ink">{{ displayPriceFormatted }}</span>
       <span
         v-if="compareAtForDisplay"
-        class="price-strikethrough text-lg text-slate-400 line-through"
+        class="text-lg text-slate-500 line-through"
       >
         {{ compareAtFormatted }}
       </span>
@@ -48,7 +48,7 @@
       <span
         v-if="stockBadge.label"
         :class="stockBadge.class"
-        class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.65rem] font-semibold"
+        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold"
       >
         <span class="h-1.5 w-1.5 rounded-full" :class="stockBadge.dot" />
         {{ stockBadge.label }}

@@ -1,7 +1,7 @@
 <template>
-    <div class="flex flex-col gap-3 rounded-[1.6rem] border border-[#eadfce] bg-white p-3 shadow-[0_14px_34px_rgba(15,23,42,0.05)] sm:gap-4 sm:p-4">
+    <div class="flex flex-col gap-3 rounded-xl border border-line bg-white p-3 sm:gap-4 sm:p-4">
         <div class="flex items-start gap-3">
-            <div class="h-24 w-20 shrink-0 overflow-hidden rounded-[1.2rem] bg-[#f8f3ec] sm:h-24 sm:w-24 sm:rounded-2xl">
+            <div class="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-24 sm:w-24 sm:rounded-xl">
                 <img
                     v-if="line.media?.[0]"
                     :src="line.media[0]"
@@ -14,39 +14,40 @@
                     <p class="text-[0.9rem] font-bold leading-5 text-slate-900 line-clamp-2">{{ line.name }}</p>
                     <button
                         type="button"
-                        class="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-[0.68rem] font-semibold text-rose-600 transition hover:bg-rose-100" @click="$emit('remove', line.id)"
+                        class="shrink-0 -me-2 -mt-2 min-h-11 px-2 text-sm font-medium text-slate-600 underline underline-offset-4 transition hover:text-red-700" @click="$emit('remove', line.id)"
                     >
                         {{ t('Remove') }}
                     </button>
                 </div>
-                <p class="text-[0.72rem] text-slate-500">{{
+                <p class="text-xs text-slate-500">{{
                         t('Variant: :variant', {variant: line.variant ?? t('Default')})
                     }}</p>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span v-if="stockState.label" :class="stockState.class" class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold">
+                    <span v-if="stockState.label" :class="stockState.class" class="inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold">
                         {{ stockState.label }}
                     </span>
-                    <span v-if="lineSavings > 0" class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                    <span v-if="lineSavings > 0" class="inline-flex rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                         {{ t('Save :amount', { amount: displayPrice(lineSavings) }) }}
                     </span>
                 </div>
-                <p v-if="linePromotion" class="text-[10px] font-semibold text-amber-700">
+                <p v-if="linePromotion" class="text-xs font-semibold text-amber-700">
                     {{ linePromotion.name }}
                     <span v-if="linePromotion.value_type === 'percentage'">-{{ linePromotion.value }}%</span>
                     <span v-else-if="linePromotion.value_type === 'fixed'">-{{ displayPrice(linePromotion.value) }}</span>
                     <span v-if="promoCountdown" class="ms-1">· {{ t('Ends in') }} {{ promoCountdown }}</span>
                 </p>
-                <p class="text-[0.72rem] text-slate-500">
+                <p class="text-xs text-slate-500">
                     {{ line.price_unavailable_reason === 'product_unavailable_in_market' ? t('Not available in this market. Please remove it to continue.') : line.price_unavailable ? t('Price unavailable in this market') : t('Unit price: :amount', {amount: displayUnitPrice}) }}
                 </p>
             </div>
         </div>
 
-        <div class="grid gap-3 border-t border-[#f0e7dc] pt-3 sm:grid-cols-[auto,1fr] sm:items-center">
-            <div class="flex items-center gap-1.5 rounded-full border border-[#eadfce] bg-[#fcf8f3] px-1.5 py-1 self-start">
+        <div class="grid gap-3 border-t border-line pt-3 sm:grid-cols-[auto,1fr] sm:items-center">
+            <div class="flex items-center gap-1.5 self-start">
                     <button
                         type="button"
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2d7ca] bg-white text-sm font-semibold text-slate-700"
+                        class="inline-flex h-11 w-11 items-center justify-center border border-line bg-white text-base font-semibold text-slate-700"
+                        :aria-label="t('Decrease quantity')"
                         @click="$emit('update', line.id, Math.max(1, line.quantity - 1))"
                     >
                         -
@@ -55,12 +56,13 @@
                         :value="line.quantity"
                         type="number"
                         min="1"
-                        class="h-8 w-12 rounded-lg border border-[#e2d7ca] bg-white text-center text-xs font-semibold text-slate-700 focus:border-slate-500 focus:outline-none"
+                        class="h-11 w-12 rounded-lg border border-line bg-white text-center text-xs font-semibold text-slate-700 focus:border-slate-500 focus:outline-none"
                         @change="$emit('update', line.id, Math.max(1, Number($event.target.value || 1)))"
                     />
                     <button
                         type="button"
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#e2d7ca] bg-white text-sm font-semibold text-slate-700"
+                        class="inline-flex h-11 w-11 items-center justify-center border border-line bg-white text-base font-semibold text-slate-700"
+                        :aria-label="t('Increase quantity')"
                         @click="$emit('update', line.id, line.quantity + 1)"
                     >
                         +
@@ -71,7 +73,7 @@
                 <div v-if="line.compare_at_price && line.compare_at_price > line.price" class="text-xs text-slate-400 line-through">
                     {{ displayCompareAtLine }}
                 </div>
-                <div class="text-base font-black tracking-[-0.02em] text-slate-900">
+                <div class="text-xl font-bold tabular-nums tracking-tight text-slate-900">
                     {{ line.price_unavailable ? t('Unavailable') : displayTotalPrice }}
                 </div>
                 </div>

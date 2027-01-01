@@ -2,8 +2,8 @@
   <section class="space-y-3">
     <div class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
       <div>
-        <p class="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-[#ff6b35]">{{ subtitle }}</p>
-        <h2 class="text-[1.08rem] font-black tracking-[-0.03em] text-slate-950 sm:text-[1.3rem]">{{ title }}</h2>
+        <p class="text-xs font-bold text-accent-ink">{{ subtitle }}</p>
+        <h2 class="text-[1.08rem] font-bold tracking-tight text-slate-950 sm:text-[1.3rem]">{{ title }}</h2>
       </div>
 
       <div v-if="pills.length" class="flex gap-1 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1.5">
@@ -11,8 +11,8 @@
           v-for="pill in pills"
           :key="pill.key"
           type="button"
-          class="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 py-2 text-[0.62rem] font-bold uppercase tracking-[0.12em] transition sm:px-3.5 sm:text-[0.68rem] sm:tracking-[0.14em]"
-          :class="activePill === pill.key ? 'bg-[#111111] text-white shadow-[0_8px_20px_rgba(15,23,42,0.14)]' : 'bg-white text-slate-500 ring-1 ring-[#e7ddcf] hover:text-slate-900'"
+          class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-2 text-xs font-bold transition sm:px-3.5 sm:text-xs"
+          :class="activePill === pill.key ? 'bg-ink text-white' : 'bg-white text-slate-500 ring-1 ring-line hover:text-slate-900'"
           @click="setActivePill(pill.key)"
         >
           {{ pill.label }}
@@ -32,14 +32,14 @@
         v-if="isLoading"
         v-for="index in 4"
         :key="`skeleton-${index}`"
-        class="overflow-hidden rounded-[1.25rem] border border-[#efe7da] bg-white p-2 shadow-[0_12px_30px_rgba(15,23,42,0.04)]"
+        class="overflow-hidden rounded-xl border border-line bg-white p-2"
       >
-        <div class="aspect-[0.82] animate-pulse rounded-[1rem] bg-[#f3eee7]"></div>
+        <div class="aspect-[0.82] animate-pulse rounded-xl bg-surface"></div>
         <div class="space-y-1.5 px-1 pb-1 pt-2.5">
-          <div class="h-4 w-2/3 animate-pulse rounded-full bg-[#f3eee7]"></div>
-          <div class="h-3 w-full animate-pulse rounded-full bg-[#f3eee7]"></div>
-          <div class="h-3 w-4/5 animate-pulse rounded-full bg-[#f3eee7]"></div>
-          <div class="h-9 animate-pulse rounded-full bg-[#efe7da]"></div>
+          <div class="h-4 w-2/3 animate-pulse rounded-full bg-surface"></div>
+          <div class="h-3 w-full animate-pulse rounded-full bg-surface"></div>
+          <div class="h-3 w-4/5 animate-pulse rounded-full bg-surface"></div>
+          <div class="h-9 animate-pulse rounded-full bg-surface"></div>
         </div>
       </div>
     </div>

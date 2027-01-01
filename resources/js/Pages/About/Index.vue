@@ -14,7 +14,7 @@
       <!-- Content -->
       <div
         v-if="content"
-        class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-h1:text-3xl prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-orange-600 hover:prose-a:text-orange-700"
+        class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-h1:text-3xl prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-accent-ink hover:prose-a:text-orange-700"
         v-html="content"
       ></div>
 
@@ -61,7 +61,7 @@
         </p>
         <a
           :href="route('contact')"
-          class="inline-flex items-center justify-center rounded-md bg-orange-600 px-6 py-3 text-sm font-semibold text-white hover:bg-orange-700 transition-colors"
+          class="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 text-sm font-semibold text-ink hover:bg-accent transition-colors"
         >
           {{ t('Contact Support') }}
         </a>

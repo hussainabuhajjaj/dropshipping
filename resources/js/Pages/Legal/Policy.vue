@@ -2,7 +2,7 @@
   <StorefrontLayout>
     <article class="mx-auto max-w-4xl space-y-8 px-4 py-8">
       <header class="space-y-2">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
+        <p class="text-xs font-semibold text-slate-400">
           {{ pageTitle }}
         </p>
         <h1 class="text-3xl font-semibold text-slate-900">

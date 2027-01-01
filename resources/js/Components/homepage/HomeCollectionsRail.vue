@@ -38,11 +38,11 @@ const visibleCollections = computed(() => props.collections.slice(0, 12))
           class="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
           loading="lazy"
         />
-        <div v-else class="absolute inset-0 bg-[#f6efe4]"></div>
+        <div v-else class="absolute inset-0 bg-surface"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/78 via-slate-950/20 to-transparent"></div>
         <div class="absolute inset-x-0 bottom-0 p-3">
-          <p class="text-[0.62rem] font-black uppercase tracking-[0.16em] text-[#fbbf24]">{{ t(collection.kicker || 'Curated') }}</p>
-          <p class="mt-1 line-clamp-2 text-base font-black leading-tight text-white">{{ collection.name || collection.title }}</p>
+          <p class="text-xs font-bold text-accent">{{ t(collection.kicker || 'Curated') }}</p>
+          <p class="mt-1 line-clamp-2 text-base font-bold leading-tight text-white">{{ collection.name || collection.title }}</p>
         </div>
       </Link>
     </div>

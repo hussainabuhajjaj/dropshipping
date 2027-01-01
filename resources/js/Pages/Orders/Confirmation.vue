@@ -1,7 +1,7 @@
 <template>
   <StorefrontLayout>
     <div class="mx-auto max-w-2xl space-y-6 text-center">
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{{ t('Order placed') }}</p>
+      <p class="text-xs font-semibold text-slate-400">{{ t('Order placed') }}</p>
       <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('Thank you') }}</h1>
       <p v-if="page.props.flash?.status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
         {{ page.props.flash.status }}
@@ -75,7 +75,7 @@
               <p class="text-sm font-medium text-slate-900 truncate">{{ product.name }}</p>
               <p class="text-xs font-semibold text-amber-700">{{ product.currency }} {{ Number(product.price).toFixed(2) }}</p>
             </div>
-            <Link :href="`/cart/add/${product.id}`" class="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700">
+            <Link :href="`/cart/add/${product.id}`" class="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-accent">
               {{ t('Add') }}
             </Link>
           </div>

@@ -2,7 +2,7 @@
   <div class="space-y-3">
     <div
       ref="imageContainer"
-      class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 touch-pan-y select-none cursor-grab active:cursor-grabbing"
+      class="group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 touch-pan-y select-none cursor-grab active:cursor-grabbing"
       @pointerdown="onPointerDown"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
@@ -50,14 +50,14 @@
         v-if="images.length > 1"
         class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 md:hidden"
       >
-        <div class="rounded-full bg-white/80 px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-sm">
+        <div class="rounded-full bg-white/80 px-2 py-1 text-xs font-semibold text-slate-600 shadow-sm">
           {{ t('Swipe') }}
         </div>
       </div>
 
       <div
         v-if="images.length > 1"
-        class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/50 px-2.5 py-1 text-[0.55rem] font-semibold text-white backdrop-blur"
+        class="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-black/50 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur"
       >
         {{ selectedIndex + 1 }} / {{ images.length }}
       </div>
@@ -67,7 +67,7 @@
       >
         <button
           type="button"
-          class="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm backdrop-blur transition hover:bg-white"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-slate-700 border border-line backdrop-blur transition hover:bg-white"
           :aria-label="t('Zoom in')"
           @click.stop="openLightbox"
         >
@@ -115,7 +115,7 @@
           <img :src="img" :alt="`${t('Image')} ${thumbStart + idx + 1}`" class="h-full w-full object-cover" />
           <div
             v-if="showMoreBadge && idx === PER_PAGE - 1"
-            class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-[11px] font-bold text-white"
+            class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-bold text-white"
           >
             +{{ images.length - thumbStart - PER_PAGE + 1 }}
           </div>
@@ -142,7 +142,7 @@
       <button
         v-if="images.length > PER_PAGE"
         type="button"
-        class="mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-[0.6rem] font-semibold text-slate-500 transition hover:border-slate-300 hover:text-slate-700 active:scale-[0.98]"
+        class="mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 transition hover:border-slate-300 hover:text-slate-700 active:scale-[0.98]"
         @click="openLightbox"
       >
         {{ t('View all :count photos', { count: images.length }) }}
@@ -150,7 +150,7 @@
     </div>
 
     <div v-if="videos.length" class="space-y-3">
-      <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">{{ t('Videos') }}</h2>
+      <h2 class="text-xs font-bold text-slate-500">{{ t('Videos') }}</h2>
       <div class="grid gap-3">
         <video
           v-for="(video, idx) in videos"
@@ -218,7 +218,7 @@
             </svg>
           </button>
 
-          <div class="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/15 px-4 py-1.5 text-xs text-white/80 backdrop-blur">
+          <div class="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-white/15 px-4 py-1.5 text-xs text-white/80 backdrop-blur">
             {{ lightboxIndex + 1 }} / {{ images.length }}
           </div>
         </div>
@@ -228,7 +228,7 @@
     <Teleport to="body">
       <div
         v-if="isZoomVisible && zoomImage && !isDragging"
-        class="pointer-events-none fixed z-[190] hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:block"
+        class="pointer-events-none fixed z-[190] hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl lg:block"
         :style="{
           width: zoomLensSize + 'px',
           height: zoomLensSize + 'px',

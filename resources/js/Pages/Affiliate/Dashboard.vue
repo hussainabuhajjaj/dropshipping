@@ -1,18 +1,18 @@
 <template>
   <StorefrontLayout>
-    <Head title="Affiliate Dashboard" />
+    <Head :title="t('Affiliate Dashboard')" />
 
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div v-if="page.props.flash?.status === 'affiliate_application_submitted'" class="mb-6 rounded-md border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
-        Your application was received. Your account is pending review; the portal will reflect any status updates.
+        {{ t('Your application was received. Your account is pending review; the portal will reflect any status updates.') }}
       </div>
       <div class="sm:flex sm:items-center sm:justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-gray-900">Affiliate Dashboard</h1>
+          <h1 class="text-2xl font-bold text-gray-900">{{ t('Affiliate Dashboard') }}</h1>
           <p class="mt-1 text-sm text-gray-500">Welcome back, {{ affiliate.name }}</p>
         </div>
         <span
-          class="mt-2 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium sm:mt-0"
+          class="mt-2 inline-flex items-center rounded-lg px-3 py-1 text-xs font-medium sm:mt-0"
           :class="statusClass"
         >
           {{ affiliate.status }}
@@ -20,32 +20,32 @@
       </div>
 
       <div v-if="affiliate.status === 'pending'" class="mt-4 rounded-lg bg-yellow-50 p-4 text-sm text-yellow-800">
-        Your account is pending approval. You'll be able to start earning commissions once approved.
+        {{ t('Your account is pending approval. You\'ll be able to start earning commissions once approved.') }}
       </div>
 
       <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <p class="text-sm font-medium text-gray-500">Available Balance</p>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <p class="text-sm font-medium text-gray-500">{{ t('Available Balance') }}</p>
           <p class="mt-2 text-3xl font-bold text-green-600">${{ formatNumber(affiliate.balance_available) }}</p>
         </div>
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <p class="text-sm font-medium text-gray-500">Pending Balance</p>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <p class="text-sm font-medium text-gray-500">{{ t('Pending Balance') }}</p>
           <p class="mt-2 text-3xl font-bold text-yellow-600">${{ formatNumber(affiliate.balance_pending) }}</p>
         </div>
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <p class="text-sm font-medium text-gray-500">Total Earned</p>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <p class="text-sm font-medium text-gray-500">{{ t('Total Earned') }}</p>
           <p class="mt-2 text-3xl font-bold text-blue-600">${{ formatNumber(affiliate.total_earned) }}</p>
         </div>
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <p class="text-sm font-medium text-gray-500">Commission Rate</p>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <p class="text-sm font-medium text-gray-500">{{ t('Commission Rate') }}</p>
           <p class="mt-2 text-3xl font-bold text-purple-600">{{ (affiliate.commission_rate * 100).toFixed(1) }}%</p>
         </div>
       </div>
 
       <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <h2 class="text-lg font-semibold text-gray-900">Your Referral Link</h2>
-          <p class="mt-1 text-sm text-gray-500">Share this link to earn commissions</p>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <h2 class="text-lg font-semibold text-gray-900">{{ t('Your Referral Link') }}</h2>
+          <p class="mt-1 text-sm text-gray-500">{{ t('Share this link to earn commissions') }}</p>
           <div class="mt-4 flex gap-2">
             <input
               ref="linkInput"
@@ -62,7 +62,7 @@
             </button>
           </div>
 
-          <h2 class="mt-6 text-lg font-semibold text-gray-900">Referral Coupon Code</h2>
+          <h2 class="mt-6 text-lg font-semibold text-gray-900">{{ t('Referral Coupon Code') }}</h2>
           <p class="mt-1 text-sm text-gray-500">Customers get {{ referral_coupon.amount }}{{ referral_coupon.type === 'percent' ? '%' : '$' }} off</p>
           <div class="mt-2 flex gap-2">
             <input
@@ -104,29 +104,29 @@
           </div>
         </div>
 
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <h2 class="text-lg font-semibold text-gray-900">Performance</h2>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <h2 class="text-lg font-semibold text-gray-900">{{ t('Performance') }}</h2>
           <div class="mt-4 grid grid-cols-2 gap-4">
             <div class="rounded-lg bg-gray-50 p-4 text-center">
               <p class="text-2xl font-bold text-gray-900">{{ stats.referral_count }}</p>
-              <p class="text-sm text-gray-500">Total Referrals</p>
+              <p class="text-sm text-gray-500">{{ t('Total Referrals') }}</p>
             </div>
             <div class="rounded-lg bg-gray-50 p-4 text-center">
               <p class="text-2xl font-bold text-gray-900">{{ stats.converted_referrals }}</p>
-              <p class="text-sm text-gray-500">Converted</p>
+              <p class="text-sm text-gray-500">{{ t('Converted') }}</p>
             </div>
             <div class="rounded-lg bg-gray-50 p-4 text-center">
               <p class="text-2xl font-bold text-gray-900">{{ stats.approved_commissions }}</p>
-              <p class="text-sm text-gray-500">Approved</p>
+              <p class="text-sm text-gray-500">{{ t('Approved') }}</p>
             </div>
             <div class="rounded-lg bg-gray-50 p-4 text-center">
               <p class="text-2xl font-bold text-gray-900">${{ formatNumber(stats.total_withdrawn) }}</p>
-              <p class="text-sm text-gray-500">Withdrawn</p>
+              <p class="text-sm text-gray-500">{{ t('Withdrawn') }}</p>
             </div>
           </div>
 
           <div class="mt-6">
-            <h3 class="text-sm font-medium text-gray-900">Monthly Earnings</h3>
+            <h3 class="text-sm font-medium text-gray-900">{{ t('Monthly Earnings') }}</h3>
             <div class="mt-3 space-y-2">
               <div v-for="item in chart_data" :key="item.month" class="flex items-center gap-3">
                 <span class="w-16 text-xs text-gray-500">{{ item.month }}</span>
@@ -145,22 +145,22 @@
       </div>
 
       <div class="mt-8">
-        <div class="rounded-xl bg-white p-6 shadow-sm">
+        <div class="rounded-xl bg-white p-6 border border-line">
           <div class="sm:flex sm:items-center sm:justify-between">
-            <h2 class="text-lg font-semibold text-gray-900">Recent Commissions</h2>
+            <h2 class="text-lg font-semibold text-gray-900">{{ t('Recent Commissions') }}</h2>
           </div>
           <div v-if="recent_commissions.length === 0" class="mt-4 text-center text-sm text-gray-500 py-8">
-            No commissions yet. Start sharing your referral link!
+            {{ t('No commissions yet. Start sharing your referral link!') }}
           </div>
           <div v-else class="mt-4 overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
                 <tr>
-                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Order</th>
-                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Amount</th>
-                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Rate</th>
-                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Status</th>
-                  <th class="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-gray-500">Date</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500">{{ t('Order') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500">{{ t('Amount') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500">{{ t('Rate') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500">{{ t('Status') }}</th>
+                  <th class="px-4 py-3 text-start text-xs font-medium text-gray-500">{{ t('Date') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200">
@@ -185,8 +185,8 @@
       </div>
 
       <div v-if="affiliate.balance_available >= min_withdrawal" class="mt-6">
-        <div class="rounded-xl bg-white p-6 shadow-sm">
-          <h2 class="text-lg font-semibold text-gray-900">Request Withdrawal</h2>
+        <div class="rounded-xl bg-white p-6 border border-line">
+          <h2 class="text-lg font-semibold text-gray-900">{{ t('Request Withdrawal') }}</h2>
           <form @submit.prevent="submitWithdrawal" class="mt-4 flex items-end gap-4">
             <div class="flex-1">
               <InputLabel for="withdrawal_amount" value="Amount ($)" />
@@ -215,6 +215,9 @@
 </template>
 
 <script setup>
+import { useTranslations } from '@/i18n'
+
+const { t } = useTranslations()
 import { ref, computed } from 'vue'
 import { useForm, Head, Link, usePage } from '@inertiajs/vue3'
 import StorefrontLayout from '@/Layouts/StorefrontLayout.vue'

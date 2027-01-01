@@ -2,10 +2,10 @@
   <!-- UAE market: Shein-style card. CI keeps the card below unchanged. -->
   <UaeProductCard v-if="page.props.market?.id === 'uae'" :product="product" />
   <Link v-else :href="product.href || `/products/${product.slug}`" class="group block rounded-lg bg-white p-2 transition hover:-translate-y-0.5 hover:shadow-lg">
-    <div class="relative overflow-hidden rounded-lg bg-[#f8f7f5] ring-1 ring-[#eee6da]">
+    <div class="relative overflow-hidden rounded-lg bg-surface ring-1 ring-line">
       <div
         v-if="discount"
-        class="absolute start-1.5 top-1.5 z-10 rounded bg-[#f59e0b] px-1.5 py-0.5 text-[0.6rem] font-bold text-white"
+        class="absolute start-1.5 top-1.5 z-10 rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-ink"
       >
         -{{ discount }}%
       </div>
@@ -17,17 +17,17 @@
         loading="lazy"
       />
       <div v-else class="aspect-[0.82] bg-gradient-to-br from-slate-100 to-slate-200" />
-      <span class="absolute bottom-2 end-2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 shadow-sm transition group-hover:border-[#f59e0b] group-hover:text-[#d97706]">
+      <span class="absolute bottom-2 end-2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 shadow-sm transition group-hover:border-accent group-hover:text-accent-ink">
         <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25h10.8c.56-1.16 1.08-2.35 1.55-3.58.34-.88-.3-1.82-1.24-1.82H6.07" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21a.75.75 0 100-1.5.75.75 0 000 1.5zm9.75 0a.75.75 0 100-1.5.75.75 0 000 1.5z" />
         </svg>
       </span>
     </div>
-    <p class="mt-2 text-[0.72rem] font-semibold leading-tight text-slate-700 line-clamp-2">{{ product.name }}</p>
+    <p class="mt-2 text-xs font-semibold leading-tight text-slate-700 line-clamp-2">{{ product.name }}</p>
     <div class="mt-1 flex items-center gap-1.5">
-      <span class="text-sm font-black text-[#f59e0b]">{{ priceFormatted }}</span>
-      <span v-if="compareAtFormatted" class="text-[0.6rem] text-slate-400 line-through">{{ compareAtFormatted }}</span>
+      <span class="text-sm font-bold text-accent-ink">{{ priceFormatted }}</span>
+      <span v-if="compareAtFormatted" class="text-xs text-slate-400 line-through">{{ compareAtFormatted }}</span>
     </div>
   </Link>
 </template>
