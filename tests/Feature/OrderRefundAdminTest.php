@@ -80,6 +80,14 @@ class OrderRefundAdminTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_no_event_listener_is_registered_twice(): void
+    {
+        foreach (app('events')->getRawListeners() as $event => $listeners) {
+            $names = array_map(fn ($listener) => str_replace('@handle', '', $listener), array_filter($listeners, 'is_string'));
+            $this->assertSame(array_values(array_unique($names)), array_values($names), "{$event} runs a listener twice.");
+        }
+    }
+
     private function assertEmailed(string $money): void
     {
         Notification::assertSentOnDemandTimes(RefundProcessedNotification::class, 1);

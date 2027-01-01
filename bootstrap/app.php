@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         QueueServiceProvider::class,
         \App\Providers\Filament\AffiliatePanelProvider::class,
     ])
+    // EventServiceProvider lists every listener; finding them automatically as well sent each email twice.
+    ->withEvents(discover: false)
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
