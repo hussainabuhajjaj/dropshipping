@@ -104,7 +104,7 @@ class PaymentController extends ApiController
             ->where('number', $data['order_number'])
             ->first();
 
-        if (!$order || $order->customer_id !== $customer?->id) {
+        if (! $order || ! $this->mayPay($order, $customer, $data['customer']['email'] ?? null)) {
             return $this->notFound('Order not found');
         }
 
@@ -353,6 +353,14 @@ class PaymentController extends ApiController
 
         $customer = $request->user();
 
+        if (! $customer && ! in_array($data['provider'] ?? null, [null, 'stripe'], true)) {
+            return $this->notFound('Payment not found');
+        }
+
+        if (! $customer) {
+            $data['provider'] = 'stripe'; // guests only shop in the UAE
+        }
+
         if (! empty($data['reference'])) {
             $result = $this->verifyByReference($data, $paymentService, $korapayService, $paymentResultService);
         } else {
@@ -364,6 +372,17 @@ class PaymentController extends ApiController
         }
 
         return $this->paymentStatusResponse($result);
+    }
+
+    /** A guest order belongs to whoever knows its number and email, as on the tracking page. */
+    private function mayPay(Order $order, $customer, ?string $email): bool
+    {
+        if ($customer) {
+            return $order->customer_id === $customer->id;
+        }
+
+        return $order->customer_id === null && $order->is_guest
+            && $email !== null && mb_strtolower($email) === mb_strtolower((string) $order->email);
     }
 
     private function findOrderPayment(array $validated, $customer): ?Payment
@@ -403,6 +422,7 @@ class PaymentController extends ApiController
             'reference' => 'nullable|string|max:255',
             'order_number' => 'nullable|string|max:64',
             'provider' => 'nullable|in:korapay,paystack,stripe,paypal',
+            'email' => 'nullable|email',
         ]);
 
         if ($validator->fails()) {
@@ -473,7 +493,7 @@ class PaymentController extends ApiController
             ->where('number', $data['order_number'] ?? '')
             ->first();
 
-        if (! $order || $order->customer_id !== $customer?->id) {
+        if (! $order || ! $this->mayPay($order, $customer, $data['email'] ?? null)) {
             return $this->notFound('Order not found');
         }
 

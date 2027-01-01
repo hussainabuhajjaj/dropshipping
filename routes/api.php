@@ -264,6 +264,17 @@ Route::get('onboarding', [MobileOnboardingController::class, 'index']);
     Route::post('cart/apply-coupon', [MobileCartController::class, 'applyCoupon']);
     Route::post('cart/remove-coupon', [MobileCartController::class, 'removeCoupon']);
 
+    Route::middleware(['mobile.guest.checkout', 'throttle:checkout'])->group(function () {
+        Route::post('checkout/preview', [MobileCheckoutController::class, 'preview']);
+        Route::post('checkout/confirm', [MobileCheckoutController::class, 'confirm'])
+            ->middleware(IdempotencyMiddleware::class);
+    });
+    Route::middleware('mobile.guest.checkout')->group(function () {
+        Route::post('payments/initialize', [MobilePaymentController::class, 'initialize'])
+            ->middleware(IdempotencyMiddleware::class);
+        Route::post('payments/verify', [MobilePaymentController::class, 'verifyPayment']);
+    });
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('auth')->group(function () {
             Route::post('logout', [MobileAuthController::class, 'logout']);
@@ -308,12 +319,6 @@ Route::get('onboarding', [MobileOnboardingController::class, 'index']);
             Route::post('notifications/expo-token', [MobileNotificationController::class, 'registerExpoToken']);
             Route::delete('notifications/expo-token', [MobileNotificationController::class, 'removeExpoToken']);
 
-            Route::middleware('throttle:checkout')->group(function () {
-                Route::post('checkout/preview', [MobileCheckoutController::class, 'preview']);
-                Route::post('checkout/confirm', [MobileCheckoutController::class, 'confirm'])
-                    ->middleware(IdempotencyMiddleware::class);
-            });
-
             Route::post('products/{product:slug}/reviews', [MobileProductReviewController::class, 'store']);
 
             Route::get('preferences', [MobilePreferencesController::class, 'show']);
@@ -332,11 +337,8 @@ Route::get('onboarding', [MobileOnboardingController::class, 'index']);
             Route::get('payments/korapay/verify', [MobilePaymentController::class, 'verify']);
 
             // Unified payment routes (matching storefront exactly)
-            Route::post('payments/initialize', [MobilePaymentController::class, 'initialize'])
-                ->middleware(IdempotencyMiddleware::class);
             Route::post('payments/checkout', [MobilePaymentController::class, 'initialize']); // Alias for storefront compatibility
             Route::get('payments/redirect', [MobilePaymentController::class, 'redirect']);
-            Route::post('payments/verify', [MobilePaymentController::class, 'verifyPayment']);
             Route::get('payments/methods', [MobilePaymentController::class, 'methods']);
 
             // Mobile payment callback routes (matching storefront pattern)

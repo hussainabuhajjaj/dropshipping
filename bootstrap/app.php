@@ -88,6 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'mobile.email.verified' => \App\Http\Middleware\EnsureMobileEmailVerified::class,
+            'mobile.guest.checkout' => \App\Http\Middleware\AllowUaeGuestCheckout::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) use ($safePrevious): void {

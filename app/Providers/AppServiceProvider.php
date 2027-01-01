@@ -128,7 +128,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('checkout', function (Request $request) {
             return $request->user()
                 ? Limit::perMinute(10)->by($request->user()->id)
-                : Limit::perMinute(5)->by($request->ip());
+                : Limit::perMinute($request->is('api/mobile/*') ? 30 : 5)->by($request->ip()); // the app re-quotes as the cart changes
         });
     }
 

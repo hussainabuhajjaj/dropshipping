@@ -12,7 +12,11 @@ class ConfirmRequest extends BaseRequest
     {
         return [
             'email' => ['required', 'email'],
-            'phone' => ['required', 'string', 'max:30'],
+            'phone' => [
+                'required', 'string', 'max:30',
+                // A guest has no account to fall back on, so the courier needs a real number.
+                ...($this->user() ? [] : ['regex:/^\+?(?:[ ().-]*[0-9]){9,15}$/']),
+            ],
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['nullable', 'string', 'max:120'],
             'line1' => ['required', 'string', 'max:255'],

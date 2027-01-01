@@ -25,6 +25,8 @@ class MobileUaeStripeCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const GUEST = 'gst_mobile_guest';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,7 +38,7 @@ class MobileUaeStripeCheckoutTest extends TestCase
         ]);
     }
 
-    private function uaeCart(Customer $customer): void
+    private function uaeCart(?Customer $customer): void
     {
         DB::table('fulfillment_providers')->insertOrIgnore([
             'id' => 1,
@@ -75,7 +77,7 @@ class MobileUaeStripeCheckoutTest extends TestCase
             'weight_grams' => 1000,
             'metadata' => ['cj_vid' => 'VID-MOBILE-1'],
         ]);
-        $cart = Cart::query()->create(['user_id' => $customer->id]);
+        $cart = Cart::query()->create($customer ? ['user_id' => $customer->id] : ['visitor_id' => self::GUEST]);
         CartItem::query()->create([
             'cart_id' => $cart->id,
             'product_id' => $product->id,
@@ -303,5 +305,76 @@ class MobileUaeStripeCheckoutTest extends TestCase
         $other = Customer::factory()->create(['password' => bcrypt('Secret123!')]);
         $this->postJson('/api/mobile/v1/auth/login?country=AE', ['email' => $other->email, 'password' => 'Secret123!'])->assertOk();
         $this->assertModelExists($stranger);
+    }
+
+    private function guestConfirm(array $overrides = [])
+    {
+        return $this->withHeader('X-Guest-Token', self::GUEST)->postJson('/api/mobile/v1/checkout/confirm', [
+            'email' => 'Guest@Example.com', 'phone' => '+971501234567', 'first_name' => 'Noor', 'last_name' => 'Ali',
+            'line1' => '1 Test Street', 'city' => 'Dubai', 'country' => 'AE', 'payment_method' => 'card',
+            ...$overrides,
+        ]);
+    }
+
+    public function test_uae_guest_orders_and_pays_in_the_app_without_an_account(): void
+    {
+        Http::fake(['https://api.stripe.com/v1/checkout/sessions' => Http::response([
+            'id' => 'cs_test_guest', 'url' => 'https://checkout.stripe.test/guest',
+        ])]);
+        $this->uaeCart(null);
+
+        $quoted = $this->withHeader('X-Guest-Token', self::GUEST)
+            ->postJson('/api/mobile/v1/checkout/preview', ['country' => 'AE'])->assertOk()->json('data.total');
+        $this->guestConfirm()->assertCreated();
+
+        $order = Order::query()->sole();
+        $this->assertNull($order->customer_id);
+        $this->assertTrue($order->is_guest);
+        $this->assertSame('Noor Ali', $order->guest_name);
+        $this->assertSame('+971501234567', $order->guest_phone);
+        $this->assertEqualsWithDelta((float) $quoted, (float) $order->grand_total, 0.001);
+
+        // Knowing the number alone is not enough to open or read someone's order.
+        foreach ([[], ['email' => 'other@example.com']] as $customer) {
+            $this->postJson('/api/mobile/v1/payments/initialize', [
+                'order_number' => $order->number, 'method' => 'card', 'customer' => $customer,
+            ])->assertNotFound();
+            $this->postJson('/api/mobile/v1/payments/verify', ['order_number' => $order->number, ...$customer])->assertNotFound();
+        }
+
+        $this->postJson('/api/mobile/v1/payments/initialize', [
+            'order_number' => $order->number, 'method' => 'card', 'customer' => ['email' => 'guest@example.com'],
+        ])->assertOk()->assertJsonPath('data.checkout_url', 'https://checkout.stripe.test/guest');
+        $this->postJson('/api/mobile/v1/payments/verify', ['order_number' => $order->number, 'email' => 'guest@example.com'])
+            ->assertOk()->assertJsonPath('data.is_paid', false);
+    }
+
+    public function test_app_guest_checkout_is_refused_outside_the_uae_without_a_cart_or_with_an_expired_login(): void
+    {
+        $this->uaeCart(null);
+
+        $this->guestConfirm(['country' => 'CI', 'phone' => '+2250102030405'])->assertUnauthorized();
+        $this->guestConfirm(['phone' => 'call me'])->assertStatus(422);
+        $this->withHeader('Authorization', 'Bearer 1|expired');
+        $this->guestConfirm()->assertUnauthorized();
+        $this->flushHeaders();
+        $this->postJson('/api/mobile/v1/checkout/preview', ['country' => 'AE'])->assertUnauthorized();
+
+        config(['markets.checkout_enabled.uae' => false]);
+        $this->guestConfirm()->assertUnauthorized();
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_app_guest_cannot_open_a_customers_order(): void
+    {
+        $customer = Customer::factory()->create(['email_verified_at' => now()]);
+        Sanctum::actingAs($customer);
+        $this->uaeCart($customer);
+        $order = $this->confirmUaeOrder($customer);
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeader('X-Guest-Token', self::GUEST)->postJson('/api/mobile/v1/payments/initialize', [
+            'order_number' => $order->number, 'method' => 'card', 'customer' => ['email' => $customer->email],
+        ])->assertNotFound();
     }
 }

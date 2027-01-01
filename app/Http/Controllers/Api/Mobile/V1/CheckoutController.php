@@ -33,6 +33,7 @@ use App\Services\Currency\CurrencyConversionService;
 use App\Services\Pricing\MarketPriceContext;
 use App\Services\Promotions\PromotionEngine;
 use App\Services\User\UserPreferenceService;
+use App\Services\Cart\CartIdentityService;
 use App\Support\StorefrontMarket;
 use App\Support\ResolvesStorefrontVariantLabels;
 use Illuminate\Http\JsonResponse;
@@ -54,6 +55,7 @@ class CheckoutController extends ApiController
         }
 
         $destination = $this->resolveCheckoutDestination($request->only(['country']));
+        $this->refuseGuestOutsideUae($request, StorefrontMarket::marketForCountry($destination['country']));
         try {
             $quote = app(CheckoutQuoteService::class)->quote($cart, $destination, $request->user(), $cartItems);
         } catch (CheckoutQuoteException $e) {
@@ -85,6 +87,8 @@ class CheckoutController extends ApiController
         } catch (\InvalidArgumentException $e) {
             return $this->error($e->getMessage(), 422);
         }
+
+        $this->refuseGuestOutsideUae($request, $market);
 
         if (! StorefrontMarket::checkoutEnabledForMarket($market)) {
             return $this->error('Checkout is not available for this destination yet.', 422);
@@ -183,9 +187,9 @@ class CheckoutController extends ApiController
         return Order::createWithGeneratedNumber([
             'user_id' => null,
             'customer_id' => $customer?->id,
-            'guest_name' => null,
-            'guest_phone' => null,
-            'is_guest' => false,
+            'guest_name' => $customer ? null : $shippingAddress->name,
+            'guest_phone' => $customer ? null : $validated['phone'],
+            'is_guest' => ! $customer,
             'email' => $validated['email'],
             'locale' => $locale,
             'status' => 'pending',
@@ -354,7 +358,8 @@ class CheckoutController extends ApiController
     {
         $customer = $request->user();
         if (! $customer) {
-            abort(response()->json(['message' => 'You must log in first to continue shopping.'], 401));
+            return (app(CartIdentityService::class)->resolveCart($request) ?? new Cart)
+                ->loadMissing(['items.product.images', 'items.variant', 'shippings']);
         }
 
         $cart = Cart::query()
@@ -369,6 +374,13 @@ class CheckoutController extends ApiController
         }
 
         return $cart->loadMissing(['items.product.images', 'items.variant', 'shippings']);
+    }
+
+    private function refuseGuestOutsideUae(Request $request, ?string $market): void
+    {
+        if (! $request->user() && ! StorefrontMarket::guestCheckoutAllowed($market)) {
+            abort(response()->json(['message' => 'You must log in first to continue shopping.'], 401));
+        }
     }
 
     private function resolveCheckoutItems(Cart $cart, Request $request)
