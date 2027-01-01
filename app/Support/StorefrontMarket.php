@@ -177,6 +177,12 @@ final class StorefrontMarket
         return self::marketForCountry($country) === self::UAE;
     }
 
+    /** Only the UAE store sells without an account. */
+    public static function guestCheckoutAllowed(?string $market): bool
+    {
+        return $market === self::UAE && self::checkoutEnabledForMarket($market);
+    }
+
     public static function checkoutEnabledForMarket(string $market): bool
     {
         return (bool) config(

@@ -147,7 +147,7 @@ class OrderShippedNotification extends Notification
             return $this->trackingUrl;
         }
 
-        return url("/orders/track?number={$this->order->number}&email={$this->order->email}");
+        return $this->order->trackingPageUrl();
     }
 
     private function getNotifiableName(object $notifiable): string

@@ -152,7 +152,10 @@ class AuthenticatedPaymentMarketTest extends TestCase
 
         $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
             ->get($baseUrl.'/checkout')
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('pay.index', ['type' => 'cart']));
+        $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
+            ->get($baseUrl.'/pay/cart')
+            ->assertOk();
 
         $this->withCookie(VisitTrackingService::WEBSITE_COOKIE, $visitorId)
             ->post($baseUrl.'/login', [

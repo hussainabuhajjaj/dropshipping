@@ -32,7 +32,7 @@ class OrderCancellationConfirmedNotification extends Notification implements Sho
             'order_number' => $this->order->number,
             'cancelled_at' => now(),
             'refund_amount' => $this->refundAmount,
-            'order_url' => url("/orders/track?number={$this->order->number}&email={$this->order->email}"),
+            'order_url' => $this->order->trackingPageUrl(),
         ];
     }
 
@@ -58,7 +58,7 @@ class OrderCancellationConfirmedNotification extends Notification implements Sho
                     ->when(! $presented['ok'], fn (MailMessage $m) => $m->line('Note: FX conversion was unavailable; displayed totals may be inaccurate.'))
                     ->line('Depending on your bank, the refund may take 3-5 business days to appear.');
             })
-            ->action('View order', url("/orders/track?number={$this->order->number}&email={$this->order->email}"))
+            ->action('View order', $this->order->trackingPageUrl())
             ->line('If you have any questions, please contact our support team.');
     }
 }

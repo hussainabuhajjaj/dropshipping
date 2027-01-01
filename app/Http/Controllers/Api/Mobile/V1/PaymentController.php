@@ -306,6 +306,8 @@ class PaymentController extends ApiController
                 $returnUrl.'?session_id={CHECKOUT_SESSION_ID}',
                 $returnUrl.'?cancelled=1',
             );
+        } catch (\App\Services\Checkout\CheckoutQuoteException) {
+            return $this->error(__('Coupon already redeemed.'), 422);
         } catch (\Throwable $e) {
             Log::error('Mobile Stripe checkout initialization failed', [
                 'order_number' => $order->number,

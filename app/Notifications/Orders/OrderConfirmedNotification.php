@@ -40,7 +40,7 @@ class OrderConfirmedNotification extends Notification
             'order_total' => $this->order->grand_total,
             'order_currency' => $this->order->currency,
             'total_xof' => $presented['amount'],
-            'currency_xof' => 'XOF',
+            'currency_xof' => $presented['currency'],
             'tracking_url' => $this->trackingLink(),
         ];
     }
@@ -77,11 +77,11 @@ class OrderConfirmedNotification extends Notification
 
     private function trackingLink(): string
     {
-        return $this->trackingUrl ?? url("/orders/track?number={$this->order->number}&email={$this->order->email}");
+        return $this->trackingUrl ?? $this->order->trackingPageUrl();
     }
 
     /**
-     * Customer-facing totals are always XOF.
+     * Customer-facing totals are AED for UAE orders and XOF for all others.
      *
      * @return array{amount: float, currency: string, formatted: string, ok: bool}
      */
@@ -104,7 +104,7 @@ class OrderConfirmedNotification extends Notification
 
         $orderCurrency = (string) ($this->order->currency ?? config('currency.base', 'USD'));
         $orderAmount = (float) ($this->order->grand_total ?? 0);
-        $presented = $presenter->present($orderAmount, $orderCurrency, $this->payment);
+        $presented = $presenter->present($orderAmount, $orderCurrency, $this->payment, $presenter->orderCurrency($this->order));
 
         return [
             'amount' => (float) $presented['amount'],

@@ -163,6 +163,7 @@ const quoteError = ref('')
 const quoteLoading = ref(false)
 const quoteRequired = ref(false)
 let quoteRequest = 0
+let quoteTimer = null
 const items = computed(() => {
     const sourceItems = page.props.items || []
     if (!checkoutQuote.value) return sourceItems
@@ -375,6 +376,8 @@ async function startCheckout(method) {
         window.location.href = authUrl
     } catch (error) {
         toastAlert('error', error?.response?.data?.message || error?.message || 'Payment failed')
+        // The server may have removed a used code, so show the total it will charge next.
+        if (error?.response?.status === 422 && isUaeDestination.value) refreshCheckoutQuote()
     } finally {
         isProcessing.value = false
     }
@@ -389,6 +392,7 @@ function changeAddress(payload) {
     const resolvedAddressId = value.address_id || value.id || null
     const newPhone = value.phone || customer?.phone || address.value?.phone || ''
     const previousCountry = String(address.value?.country || '').toUpperCase()
+    const previousDestination = destinationKey()
 
     address.value = {
         ...address.value,
@@ -399,7 +403,18 @@ function changeAddress(payload) {
 
     const nextCountry = String(address.value?.country || '').toUpperCase()
     if (nextCountry !== previousCountry) quoteRequired.value = true
-    if (isUaeDestination.value || quoteRequired.value) refreshCheckoutQuote()
+    if (!isUaeDestination.value && !quoteRequired.value) return
+    // Typing a name or phone does not change the delivery price, and quotes are rate limited.
+    if (destinationKey() === previousDestination && (checkoutQuote.value || quoteLoading.value)) return
+    quoteRequest++ // Drop any answer still on its way for the previous address.
+    quoteLoading.value = true
+    clearTimeout(quoteTimer)
+    quoteTimer = setTimeout(refreshCheckoutQuote, 600)
+}
+
+function destinationKey() {
+    const {address_id, country, state, city, postal_code} = address.value || {}
+    return JSON.stringify([address_id, country, state, city, postal_code])
 }
 
 async function refreshCheckoutQuote() {

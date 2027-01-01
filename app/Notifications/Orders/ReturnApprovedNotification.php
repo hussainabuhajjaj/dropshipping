@@ -33,7 +33,7 @@ class ReturnApprovedNotification extends Notification implements ShouldQueue
             'order_number' => $this->returnRequest->order->number,
             'status' => $this->returnRequest->status,
             'return_label_url' => $this->returnLabelUrl,
-            'order_url' => url("/orders/track?number={$this->returnRequest->order->number}&email={$this->returnRequest->order->email}"),
+            'order_url' => $this->returnRequest->order->trackingPageUrl(),
         ];
     }
 
@@ -58,7 +58,7 @@ class ReturnApprovedNotification extends Notification implements ShouldQueue
         }
 
         $message->line('If you have any questions about the return process, please don\'t hesitate to contact us.')
-            ->action('View Order', url("/orders/track?number={$orderNumber}&email={$this->returnRequest->order->email}"));
+            ->action('View Order', $this->returnRequest->order->trackingPageUrl());
 
         return $message;
     }

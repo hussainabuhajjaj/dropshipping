@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use App\Services\Currency\CurrencyConversionService;
 use App\Support\StorefrontMarket;
@@ -235,6 +236,11 @@ class Order extends Model
             ->withTimestamps();
     }
 
+    public function trackingPageUrl(): string
+    {
+        return url('/orders/track').'?'.http_build_query(['number' => $this->number, 'email' => $this->email]);
+    }
+
     public function notificationLocale(): string
     {
         return $this->locale
@@ -332,21 +338,25 @@ class Order extends Model
 
         $this->update(['customer_status' => $newStatus]);
 
+        // CI guest orders stay silent here, as before; UAE guests are emailed.
+        $notifiable = $this->customer
+            ?? ($this->email && $this->isUaeOrder() ? Notification::route('mail', $this->email) : null);
+
         // Notify customer of status change
-        if ($this->customer) {
+        if ($notifiable) {
             if (in_array($newStatus, ['in_transit', 'out_for_delivery'], true)) {
                 $appOrder = $this instanceof \App\Models\Order
                     ? $this
                     : \App\Models\Order::query()->find($this->id);
 
                 if ($appOrder) {
-                    $this->customer->notify(new \App\Notifications\Orders\InTransitNotification($appOrder));
+                    $notifiable->notify(new \App\Notifications\Orders\InTransitNotification($appOrder));
                 }
 
                 return;
             }
 
-            $this->customer->notify(new OrderStatusChanged($this, $previousStatus, $newStatus));
+            $notifiable->notify(new OrderStatusChanged($this, (string) $previousStatus, $newStatus));
         }
     }
 

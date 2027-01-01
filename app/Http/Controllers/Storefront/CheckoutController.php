@@ -80,7 +80,8 @@ class CheckoutController extends Controller
 
     public function index(): Response|RedirectResponse
     {
-        if (!auth('customer')->check()) {
+        if (!auth('customer')->check()
+            && ! \App\Support\StorefrontMarket::guestCheckoutAllowed(\App\Support\StorefrontMarket::currentMarket(request()))) {
             redirect()->setIntendedUrl(route('checkout.index'));
 
             return redirect()->route('login')

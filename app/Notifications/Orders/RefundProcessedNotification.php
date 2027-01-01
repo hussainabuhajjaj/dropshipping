@@ -37,7 +37,7 @@ class RefundProcessedNotification extends Notification implements ShouldQueue
             'amount' => $this->amount,
             'currency' => $this->currency,
             'reason' => $this->reason,
-            'order_url' => url("/orders/track?number={$this->order->number}&email={$this->order->email}"),
+            'order_url' => $this->order->trackingPageUrl(),
         ];
     }
 
@@ -55,7 +55,7 @@ class RefundProcessedNotification extends Notification implements ShouldQueue
             ->when(! $presented['ok'], fn (MailMessage $mail) => $mail->line('Note: FX conversion was unavailable; displayed totals may be inaccurate.'))
             ->line($this->reason ? "Reason: {$this->reason}" : null)
             ->line('Depending on your payment provider, it may take a few days to appear.')
-            ->action('View order', url("/orders/track?number={$this->order->number}&email={$this->order->email}"));
+            ->action('View order', $this->order->trackingPageUrl());
     }
 
     public function toWhatsApp(object $notifiable): string

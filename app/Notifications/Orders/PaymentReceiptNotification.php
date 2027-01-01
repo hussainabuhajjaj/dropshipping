@@ -27,11 +27,12 @@ class PaymentReceiptNotification extends Notification
     public function toArray(object $notifiable): array
     {
         $presenter = app(CustomerMoneyPresenter::class);
-        $xof = $presenter->displayCurrency();
+        $xof = $presenter->orderCurrency($this->order);
         $presented = $presenter->present(
             is_numeric($this->payment->amount) ? (float) $this->payment->amount : 0.0,
             (string) ($this->payment->currency ?? $this->order->currency ?? config('currency.base', 'USD')),
-            $this->payment
+            $this->payment,
+            $xof
         );
 
         return [
@@ -43,7 +44,7 @@ class PaymentReceiptNotification extends Notification
             'currency_xof' => $xof,
             'payment_method' => $this->payment->provider,
             'paid_at' => $this->payment->paid_at,
-            'order_url' => url("/orders/track?number={$this->order->number}&email={$this->order->email}"),
+            'order_url' => $this->order->trackingPageUrl(),
         ];
     }
 
@@ -53,7 +54,7 @@ class PaymentReceiptNotification extends Notification
         $items = $this->order->orderItems()->with('productVariant.product')->get();
         $presenter = app(CustomerMoneyPresenter::class);
         $fromCurrency = (string) ($this->order->currency ?? config('currency.base', 'USD'));
-        $xof = $presenter->displayCurrency();
+        $xof = $presenter->orderCurrency($this->order);
 
         // Log for debugging
         \Log::info('PaymentReceiptNotification items count', [
@@ -98,14 +99,14 @@ class PaymentReceiptNotification extends Notification
             $itemCurrency = $fromCurrency;
 
             // If total is very small (< 1000) and currency is XOF, it's likely USD that wasn't converted
-            if ($fromCurrency === $xof && $itemTotal > 0 && $itemTotal < 1000) {
+            if ($fromCurrency === 'XOF' && $itemTotal > 0 && $itemTotal < 1000) {
                 $itemCurrency = 'USD'; // Treat as USD
             }
 
             if ($itemCurrency === $xof) {
                 $lineTotalFormatted = $presenter->format($itemTotal, $xof);
             } else {
-                $lineTotal = $presenter->present($itemTotal, $itemCurrency, $this->payment);
+                $lineTotal = $presenter->present($itemTotal, $itemCurrency, $this->payment, $xof);
                 $lineTotalFormatted = $lineTotal['formatted'];
             }
 
@@ -143,7 +144,7 @@ class PaymentReceiptNotification extends Notification
             'ok' => true
         ];
 
-        $totals = $presenter->presentOrderTotals($this->order, $this->payment);
+        $totals = $presenter->presentOrderTotals($this->order, $this->payment, $xof);
 
         return (new MailMessage)
             ->subject("Payment Receipt — Order #{$this->order->number}")
@@ -157,14 +158,14 @@ class PaymentReceiptNotification extends Notification
             ->line("**Shipping:** {$xof} {$shippingFmt}")
             ->when($this->order->discount_total > 0, function ($mail) {
                 $presenter = app(CustomerMoneyPresenter::class);
-                $xof = $presenter->displayCurrency();
-                $lineTotals = $presenter->presentOrderTotals($this->order, $this->payment);
+                $xof = $presenter->orderCurrency($this->order);
+                $lineTotals = $presenter->presentOrderTotals($this->order, $this->payment, $xof);
                 return $mail->line("**Discount:** -{$xof} " . $presenter->format($lineTotals['discount'], $xof));
             })
             ->when($this->order->tax_total > 0, function ($mail) {
                 $presenter = app(CustomerMoneyPresenter::class);
-                $xof = $presenter->displayCurrency();
-                $lineTotals = $presenter->presentOrderTotals($this->order, $this->payment);
+                $xof = $presenter->orderCurrency($this->order);
+                $lineTotals = $presenter->presentOrderTotals($this->order, $this->payment, $xof);
                 return $mail->line("**Tax:** {$xof} " . $presenter->format($lineTotals['tax'], $xof));
             })
             ->line("**Total Paid:** {$xof} {$paidPresented['formatted']}")
@@ -173,7 +174,7 @@ class PaymentReceiptNotification extends Notification
             ->line("**Payment Method:** " . $this->getFormattedPaymentMethod())
             ->line("**Payment ID:** {$this->payment->provider_reference}")
             ->line("**Date:** " . $this->payment->paid_at?->format('M d, Y h:i A'))
-            ->action('View Order', url("/orders/track?number={$this->order->number}&email={$this->order->email}"))
+            ->action('View Order', $this->order->trackingPageUrl())
             ->line('Keep this email for your records.');
     }
 

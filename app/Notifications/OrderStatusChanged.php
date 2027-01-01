@@ -33,7 +33,7 @@ class OrderStatusChanged extends Notification implements ShouldQueue
         $message = new MailMessage();
         $message
             ->subject("Order {$this->order->number}: $statusLabel")
-            ->greeting("Hello {$notifiable->first_name},")
+            ->greeting('Hello '.($notifiable->first_name ?? $this->order->guest_name ?? 'Customer').',')
             ->line("Your order **#{$this->order->number}** has been updated.")
             ->line('')
             ->line("**Status:** $statusLabel")
@@ -89,6 +89,6 @@ class OrderStatusChanged extends Notification implements ShouldQueue
 
     private function trackingLink(): string
     {
-        return url("/orders/track?number={$this->order->number}&email={$this->order->email}");
+        return $this->order->trackingPageUrl();
     }
 }

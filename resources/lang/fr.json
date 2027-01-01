@@ -862,5 +862,7 @@
     "This order has been refunded.": "Cette commande a été remboursée.",
     "This order was cancelled.": "Cette commande a été annulée.",
     "Your order is being processed.": "Votre commande est en cours de traitement.",
-    "Placed": "Passée le"
+    "Placed": "Passée le",
+    "No account needed. Already have one?": "Pas besoin de compte. Vous en avez déjà un ?",
+    "This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.": "Ce code a déjà été utilisé avec cet e-mail ou ce numéro de téléphone, nous l'avons donc retiré. Vérifiez le nouveau total et payez à nouveau."
 }

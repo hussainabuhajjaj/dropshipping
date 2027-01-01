@@ -199,8 +199,13 @@ class Customer extends Authenticatable implements MustVerifyEmail, HasLocalePref
             }
         });
 
-        static::created(function (self $customer): void {
-            // Auto-link past guest orders that match the registration email
+        static::saved(function (self $customer): void {
+            // Guest orders hold an address and phone, so the email must be proven before they are linked.
+            if (! $customer->email_verified_at
+                || ! ($customer->wasRecentlyCreated || $customer->wasChanged('email_verified_at'))) {
+                return;
+            }
+
             try {
                 app(\App\Domain\Orders\Services\LinkGuestOrdersService::class)
                     ->linkByEmail((string) $customer->email, (int) $customer->id, null);

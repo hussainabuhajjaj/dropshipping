@@ -7,7 +7,10 @@ namespace App\Services\Coupons;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\Customer;
+use App\Models\Order;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CouponValidator
 {
@@ -72,6 +75,48 @@ class CouponValidator
         }
 
         return null;
+    }
+
+    /**
+     * Orders that used this code with the same account, email or phone number.
+     *
+     * @param  array<int, ?string>  $phones
+     */
+    public function ordersUsing(Coupon $coupon, string $email, array $phones, ?Customer $customer): Builder
+    {
+        $emails = array_filter([strtolower(trim($email)), strtolower((string) $customer?->email)]);
+        // The last nine digits are the same for 050..., 97150... and +971 50....
+        $phones = collect([...$phones, $customer?->phone])
+            ->map(fn (?string $phone): string => substr(preg_replace('/\D+/', '', (string) $phone), -9))
+            ->filter(fn (string $phone): bool => strlen($phone) === 9)
+            ->unique()->values()->all();
+        $lastNine = function (string $column): \Illuminate\Contracts\Database\Query\Expression {
+            foreach ([' ', '-', '(', ')', '.'] as $character) {
+                $column = "REPLACE({$column}, '{$character}', '')";
+            }
+
+            return DB::raw("SUBSTR({$column}, -9)");
+        };
+
+        return Order::query()
+            ->where('coupon_code', $coupon->code)
+            ->where('discount_source', 'coupon')
+            ->where(fn (Builder $query) => $query
+                ->whereIn(DB::raw('LOWER(email)'), $emails)
+                ->when($customer, fn (Builder $query) => $query->orWhere('customer_id', $customer->id))
+                ->orWhereIn($lastNine('guest_phone'), $phones)
+                ->orWhereHas('shippingAddress', fn (Builder $query) => $query->whereIn($lastNine('phone'), $phones)));
+    }
+
+    /**
+     * @param  array<int, ?string>  $phones
+     */
+    public function usedBefore(Coupon $coupon, string $email, array $phones, ?Customer $customer): bool
+    {
+        return $coupon->is_one_time_per_customer
+            && $this->ordersUsing($coupon, $email, $phones, $customer)
+                ->whereIn('payment_status', ['paid', 'refunded'])
+                ->exists();
     }
 
     public function calculateDiscount(Coupon $coupon, float $subtotal): float

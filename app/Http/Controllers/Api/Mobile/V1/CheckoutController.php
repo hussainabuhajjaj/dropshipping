@@ -105,6 +105,11 @@ class CheckoutController extends ApiController
 
         $couponModel = $quote->couponCode ? Coupon::query()->where('code', $quote->couponCode)->first() : null;
 
+        if ($market === StorefrontMarket::UAE && $couponModel && $quote->discountSource === 'coupon'
+            && app(CouponValidator::class)->usedBefore($couponModel, $validated['email'], [$validated['phone']], $customer)) {
+            return $this->error(__('Coupon already redeemed.'), 422);
+        }
+
         $settings = app(\App\Services\Markets\MarketSettingsService::class)->checkoutSettings(app(\App\Services\Pricing\MarketPriceContext::class)->market());
         $taxIncluded = (bool) ($settings?->tax_included ?? false);
 

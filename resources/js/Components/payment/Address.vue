@@ -89,9 +89,13 @@
             <div>
                 <p class="text-xs font-bold text-slate-400">{{ t('Delivery') }}</p>
                 <h2 class="mt-1 text-base font-semibold text-slate-900">{{ t('Shipping address') }}</h2>
-                <p class="mt-1 text-sm text-slate-500">{{ t('Keep checkout fast by selecting a saved address or adding one inline.') }}</p>
+                <p v-if="isGuest" class="mt-1 text-sm text-slate-500">
+                    {{ t('No account needed. Already have one?') }}
+                    <Link href="/login" class="font-semibold text-accent-ink underline">{{ t('Sign in') }}</Link>
+                </p>
+                <p v-else class="mt-1 text-sm text-slate-500">{{ t('Keep checkout fast by selecting a saved address or adding one inline.') }}</p>
             </div>
-            <span class="rounded-lg bg-surface px-3 py-2 text-xs font-bold text-accent-ink">{{ userAddresses.length ? t('Saved addresses') : t('New address') }}</span>
+            <span v-if="!isGuest" class="rounded-lg bg-surface px-3 py-2 text-xs font-bold text-accent-ink">{{ userAddresses.length ? t('Saved addresses') : t('New address') }}</span>
         </div>
 
         <!-- Address Selector -->
@@ -131,7 +135,7 @@
         </div>
 
         <!-- Add New Address Button (when no addresses) -->
-        <div v-else class="mt-4">
+        <div v-else-if="!isGuest" class="mt-4">
             <button
                 type="button"
                 @click="openNewAddressForm"
@@ -158,6 +162,7 @@
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-sm font-medium text-slate-700">{{ t('New shipping address') }}</h3>
                     <button
+                        v-if="!isGuest"
                         type="button"
                         @click="cancelNewAddress"
                         class="text-slate-400 hover:text-slate-600 transition"
@@ -278,7 +283,7 @@
                 </div>
 
                 <!-- Form Actions -->
-                <div class="flex gap-3 mt-4">
+                <div v-if="!isGuest" class="flex gap-3 mt-4">
                     <button
                         type="button"
                         @click="saveNewAddress"
@@ -359,6 +364,7 @@
 
 <script setup>
 import {onMounted, ref, watch, computed} from "vue";
+import {Link} from '@inertiajs/vue3';
 import {useTranslations} from "@/i18n.js";
 import { useMarketDelivery } from '@/composables/useMarketDelivery.js'
 
@@ -377,11 +383,13 @@ const props = defineProps({
 
 
 const selectedAddressId = ref(props.defaultAddress?.id || '')
-const showNewAddressForm = ref(false)
+// Guests type straight into the form; there is no address book to save to.
+const isGuest = !props.user
+const showNewAddressForm = ref(isGuest)
 const selectedAddress = ref(props.defaultAddress ?? null)
 const countryOptions = computed(() => {
     const options = props.marketOptions
-        .filter((option) => ['CI', 'AE'].includes(String(option.country || '').toUpperCase()))
+        .filter((option) => (isGuest ? ['AE'] : ['CI', 'AE']).includes(String(option.country || '').toUpperCase()))
         .map((option) => ({
             code: String(option.country).toUpperCase(),
             label: option.label || String(option.country),

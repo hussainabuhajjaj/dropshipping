@@ -68,6 +68,6 @@ class InTransitNotification extends Notification implements ShouldQueue
 
     private function trackingLink(): string
     {
-        return url("/orders/track?number={$this->order->number}&email={$this->order->email}");
+        return $this->order->trackingPageUrl();
     }
 }

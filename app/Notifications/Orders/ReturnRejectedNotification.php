@@ -33,7 +33,7 @@ class ReturnRejectedNotification extends Notification implements ShouldQueue
             'order_number' => $this->returnRequest->order->number,
             'status' => $this->returnRequest->status,
             'rejection_reason' => $this->rejectionReason,
-            'order_url' => url("/orders/track?number={$this->returnRequest->order->number}&email={$this->returnRequest->order->email}"),
+            'order_url' => $this->returnRequest->order->trackingPageUrl(),
         ];
     }
 

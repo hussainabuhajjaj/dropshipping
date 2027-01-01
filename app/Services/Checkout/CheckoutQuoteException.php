@@ -6,4 +6,7 @@ namespace App\Services\Checkout;
 
 use RuntimeException;
 
-final class CheckoutQuoteException extends RuntimeException {}
+final class CheckoutQuoteException extends RuntimeException
+{
+    public const COUPON_USED = 1;
+}

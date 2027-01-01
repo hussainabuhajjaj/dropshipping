@@ -6,6 +6,7 @@ namespace App\Listeners\Orders;
 
 use App\Events\Orders\OrderPaid;
 use App\Models\Cart;
+use App\Models\CartItem;
 
 class ClearCustomerCartOnOrderPaid
 {
@@ -15,6 +16,9 @@ class ClearCustomerCartOnOrderPaid
 
         $customerId = $order->customer_id;
         if (! $customerId) {
+            // Stripe may confirm without the guest's browser, so find their cart lines through the order.
+            CartItem::query()->whereKey($order->orderItems()->get()->pluck('meta.cart_item_id')->filter())->delete();
+
             return;
         }
 

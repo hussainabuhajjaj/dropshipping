@@ -26,6 +26,12 @@ class CustomerMoneyPresenter
         return strtoupper(trim($currency ?: self::DISPLAY_CURRENCY));
     }
 
+    /** Currency to show the customer for this order. */
+    public function orderCurrency(Order $order): string
+    {
+        return strtoupper((string) $order->currency) === 'AED' ? 'AED' : self::DISPLAY_CURRENCY;
+    }
+
     public function decimals(string $currency): int
     {
         $currency = strtoupper(trim($currency));

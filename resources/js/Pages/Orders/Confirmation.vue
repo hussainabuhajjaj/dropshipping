@@ -84,7 +84,7 @@
 
       <div class="flex flex-col justify-center gap-3 sm:flex-row">
         <Link
-          :href="`/orders/track?number=${order.number}&email=${order.email}`"
+          :href="`/orders/track?number=${order.number}&email=${encodeURIComponent(order.email)}`"
           class="btn-primary w-full sm:w-auto"
         >
           {{ t('Track order') }}

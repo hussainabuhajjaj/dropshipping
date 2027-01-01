@@ -16,6 +16,7 @@ use App\Models\OrderItem;
 use App\Models\OrderShipping;
 use App\Models\Payment;
 use App\Services\AbandonedCartService;
+use App\Services\Cart\CartIdentityService;
 use App\Services\Checkout\CheckoutDestinationResolver;
 use App\Services\Checkout\CheckoutQuote;
 use App\Services\Checkout\CheckoutQuoteException;
@@ -83,6 +84,13 @@ class PaystackController extends Controller
                     'status' => false,
                     'message' => 'Checkout is not available for this destination yet.',
                 ], 422);
+            }
+
+            if (! $customer && ! StorefrontMarket::guestCheckoutAllowed($market)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => __('Please log in to proceed to checkout.'),
+                ], 401);
             }
 
             $cart = $this->resolveCart($customer?->id);
@@ -273,6 +281,11 @@ class PaystackController extends Controller
                 ],
             ]);
         } catch (CheckoutQuoteException|\InvalidArgumentException $e) {
+            if ($e->getCode() === CheckoutQuoteException::COUPON_USED) {
+                session()->forget('cart_coupon');
+                $cart->update(['applied_coupon_code' => null, 'applied_coupon_data' => null]);
+            }
+
             return response()->json([
                 'status' => false,
                 'message' => $e->getMessage(),
@@ -292,12 +305,12 @@ class PaystackController extends Controller
 
     private function resolveCart(?int $customerId): ?Cart
     {
+        if ($customerId === null) {
+            return app(CartIdentityService::class)->resolveCart(request());
+        }
+
         return Cart::query()
-            ->when(
-                $customerId !== null,
-                fn ($query) => $query->where('user_id', $customerId),
-                fn ($query) => $query->where('session_id', session()->id())
-            )
+            ->where('user_id', $customerId)
             ->latest('id')
             ->first();
     }
@@ -359,7 +372,7 @@ class PaystackController extends Controller
 
     private function addressValidationRules(?int $customerId): array
     {
-        if (filled(request('address_id'))) {
+        if ($customerId !== null && filled(request('address_id'))) {
             return [
                 'address_id' => [
                     'required',
@@ -371,6 +384,11 @@ class PaystackController extends Controller
         }
 
         return [
+            // Guest addresses belong to nobody, so a guest must never be able to name one.
+            ...($customerId === null ? [
+                'address_id' => ['prohibited'],
+                'phone' => ['required', 'string', 'max:30', 'regex:/^\+?(?:[ ().-]*[0-9]){9,15}$/'],
+            ] : []),
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['nullable', 'string', 'max:120'],
             'line1' => ['required', 'string', 'max:255'],

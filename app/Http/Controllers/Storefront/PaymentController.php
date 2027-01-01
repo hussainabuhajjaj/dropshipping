@@ -19,6 +19,7 @@ use App\Models\OrderShipping;
 use App\Models\Payment;
 use App\Models\SiteSetting;
 use App\Services\AbandonedCartService;
+use App\Services\Cart\CartIdentityService;
 use App\Services\Checkout\CheckoutDestinationResolver;
 use App\Services\Checkout\CheckoutQuoteException;
 use App\Services\Checkout\CheckoutQuoteService;
@@ -46,7 +47,12 @@ class PaymentController extends Controller
         $customer = auth('customer')->user();
 
         if (! $customer && $type === 'cart') {
-            return redirect()->route('login')->with('status', __('Please log in to proceed to checkout.'));
+            // Signing in from checkout, by choice or because it is required, comes back here.
+            redirect()->setIntendedUrl(route('checkout.index'));
+
+            if (! StorefrontMarket::guestCheckoutAllowed(StorefrontMarket::currentMarket(request()))) {
+                return redirect()->route('login')->with('status', __('Please log in to proceed to checkout.'));
+            }
         }
 
         $item = $this->getItem($type, $id);
@@ -169,7 +175,9 @@ class PaymentController extends Controller
     {
         $customer = auth('customer')->user();
 
-        if (! $customer) {
+        if (! $customer && ! StorefrontMarket::guestCheckoutAllowed(
+            StorefrontMarket::marketForCountry((string) $request->input('country'))
+        )) {
             return response()->json([
                 'status' => false,
                 'message' => 'Please log in to continue to checkout.',
@@ -193,11 +201,12 @@ class PaymentController extends Controller
         }
 
         $request->validate([
-            'address_id' => [
+            // Guest addresses belong to nobody, so a guest must never be able to name one.
+            'address_id' => $customer ? [
                 'nullable',
                 'integer',
                 Rule::exists('addresses', 'id')->where(fn ($query) => $query->where('customer_id', $customer->id)),
-            ],
+            ] : ['prohibited'],
             'country' => ['required_without:address_id', 'nullable', 'string', 'size:2'],
             'state' => ['nullable', 'string', 'max:120'],
             'city' => ['nullable', 'string', 'max:120'],
@@ -217,7 +226,7 @@ class PaymentController extends Controller
 
             $quote = app(CheckoutQuoteService::class)->quote($cart, $destination, $customer);
             $quoteData = $quote->toArray();
-            $giftCardDeduction = $market === StorefrontMarket::UAE
+            $giftCardDeduction = $customer && $market === StorefrontMarket::UAE
                 ? $this->giftCardDeductionForQuote($customer, $quote->currency, $quote->grandTotal)
                 : 0.0;
             $quoteData['gift_card_deduction'] = $giftCardDeduction;
@@ -667,7 +676,9 @@ class PaymentController extends Controller
         if ($type === 'cart') {
             $customer = auth('customer')->user();
             if (! $customer) {
-                return null;
+                $cart = app(CartIdentityService::class)->resolveCart(request());
+
+                return $cart?->items->isNotEmpty() ? $cart : null;
             }
 
             return Cart::query()

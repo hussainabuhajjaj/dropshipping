@@ -126,7 +126,7 @@ class DeliveryConfirmedNotification extends Notification implements ShouldQueue
 
     private function trackingLink(): string
     {
-        return $this->trackingUrl ?? url("/orders/track?number={$this->order->number}&email={$this->order->email}");
+        return $this->trackingUrl ?? $this->order->trackingPageUrl();
     }
 
     private function getNotifiableName(object $notifiable): string

@@ -6,6 +6,9 @@ namespace App\Infrastructure\Payments\Stripe;
 
 use App\Domain\Orders\Models\Order;
 use App\Domain\Payments\Models\Payment;
+use App\Models\Coupon;
+use App\Services\Checkout\CheckoutQuoteException;
+use App\Services\Coupons\CouponValidator;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -20,6 +23,7 @@ final class StripeCheckoutService
     ): array {
         $this->assertUaePayment($order, $payment);
         $secret = $this->secretKey();
+        $this->claimOnceOnlyCoupon($order);
 
         $response = Http::withToken($secret)
             ->asForm()
@@ -48,6 +52,66 @@ final class StripeCheckoutService
             'id' => (string) $data['id'],
             'url' => (string) $data['url'],
         ];
+    }
+
+    /**
+     * Every UAE payment page, website or app, is opened here, so a once-only code is checked here.
+     * shortcut: two checkouts started in the same second can both pass; lock per coupon if that gets abused.
+     */
+    private function claimOnceOnlyCoupon(Order $order): void
+    {
+        $coupon = $order->coupon_code && $order->discount_source === 'coupon'
+            ? Coupon::query()->withoutGlobalScope('market')->where('code', $order->coupon_code)->first()
+            : null;
+        if (! $coupon?->is_one_time_per_customer) {
+            return;
+        }
+
+        $contact = [$coupon, (string) $order->email, [$order->guest_phone, $order->shippingAddress?->phone], $order->customer];
+        $coupons = app(CouponValidator::class);
+        $used = $coupons->usedBefore(...$contact);
+
+        if (! $used) {
+            // Close payment pages still open for the same code, so only one of them can be paid.
+            $openPages = Payment::query()
+                ->where('provider', 'stripe')
+                ->where('status', 'pending')
+                ->whereNotNull('provider_reference')
+                ->where('created_at', '>=', now()->subDays(2)) // Stripe closes them itself after 24 hours.
+                ->whereIn('order_id', $coupons->ordersUsing(...$contact)->whereKeyNot($order->id)->select('id'))
+                ->pluck('provider_reference');
+
+            foreach ($openPages as $sessionId) {
+                $used = $used || ! $this->closeCheckoutSession((string) $sessionId);
+            }
+        }
+
+        if ($used) {
+            throw new CheckoutQuoteException(
+                __('This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.'),
+                CheckoutQuoteException::COUPON_USED,
+            );
+        }
+    }
+
+    /** False when the customer has already completed payment on that page. */
+    private function closeCheckoutSession(string $sessionId): bool
+    {
+        $response = Http::withToken($this->secretKey())
+            ->asForm()
+            ->acceptJson()
+            ->timeout(20)
+            ->post('https://api.stripe.com/v1/checkout/sessions/'.rawurlencode($sessionId).'/expire');
+
+        if ($response->successful()) {
+            return true;
+        }
+
+        return match ($this->retrieveCheckoutSession($sessionId)['status'] ?? null) {
+            'expired' => true,
+            'complete' => false,
+            default => throw new RuntimeException('An earlier Stripe checkout could not be closed.'),
+        };
     }
 
     public function retrieveCheckoutSession(string $sessionId): array

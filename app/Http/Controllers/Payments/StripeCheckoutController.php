@@ -39,6 +39,7 @@ final class StripeCheckoutController
             $stripe->assertPaidSession($payment, $session);
             $payments->markAsPaid($payment);
             $this->clearCustomerCart($payment);
+            session()->forget('cart_coupon');
 
             return redirect()->route('orders.confirmation', ['number' => $payment->order->number])
                 ->with('status', 'Payment confirmed successfully.');
