@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domain\Common\Models\Address;
 use App\Domain\Fulfillment\Services\CJFreightService;
 use App\Http\Middleware\TrackStorefrontVisit;
+use App\Infrastructure\Payments\Paystack\PaystackService;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Customer;
@@ -67,6 +68,10 @@ class GuestCheckoutUaeTest extends TestCase
         $freight = Mockery::mock(CJFreightService::class);
         $freight->shouldReceive('quote')->andReturn([['logisticName' => 'CJE', 'price' => 12.34]]);
         $this->app->instance(CJFreightService::class, $freight);
+
+        $paystack = Mockery::mock(PaystackService::class);
+        $paystack->shouldNotReceive('initializeTransaction');
+        $this->app->instance(PaystackService::class, $paystack);
     }
 
     public function test_guest_pays_gets_the_email_and_tracks_the_order(): void
@@ -165,7 +170,7 @@ class GuestCheckoutUaeTest extends TestCase
             ['email' => 'other@example.com', 'phone' => '+971 50 123 4567'],
         ] as $contact) {
             $this->withSession(['cart_coupon' => ['id' => $coupon->id, 'code' => $coupon->code]]);
-            $this->pay($contact)->assertStatus(422)->assertJsonPath('message', fn ($message) => str_contains($message, 'already used'));
+            $this->assertCodeRefused($this->pay($contact));
             $this->assertNull(session('cart_coupon'));
         }
         $this->assertDatabaseCount('orders', 1);
@@ -189,7 +194,7 @@ class GuestCheckoutUaeTest extends TestCase
         $this->actingAs($customer, 'customer');
 
         $this->withSession(['cart_coupon' => ['id' => $coupon->id, 'code' => $coupon->code]]);
-        $this->pay(['email' => $customer->email, 'phone' => '+971507654321'])->assertStatus(422);
+        $this->assertCodeRefused($this->pay(['email' => $customer->email, 'phone' => '+971507654321']));
         $this->assertDatabaseCount('orders', 1);
     }
 
@@ -210,7 +215,7 @@ class GuestCheckoutUaeTest extends TestCase
 
         // Stripe cannot close a page that was already paid.
         $this->expireStatus = 400;
-        $payWithCode()->assertStatus(422);
+        $this->assertCodeRefused($payWithCode());
         $this->assertDatabaseCount('orders', 2);
     }
 
@@ -268,6 +273,14 @@ class GuestCheckoutUaeTest extends TestCase
             'country' => 'AE',
             ...$overrides,
         ]);
+    }
+
+    private function assertCodeRefused($response): void
+    {
+        $message = 'This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.';
+
+        // The UAE store answers in Arabic unless the shopper picks English.
+        $this->assertContains($response->assertStatus(422)->json('message'), [$message, __($message, [], 'ar')]);
     }
 
     private function stripeConfirms(Payment $payment): void
