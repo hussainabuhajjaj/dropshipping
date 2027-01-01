@@ -51,16 +51,6 @@ class OrderStatusChanged extends Notification implements ShouldQueue
             }
         }
 
-        // Show refund info if refunded
-        if ($this->newStatus === 'refunded') {
-            $message->line('');
-            $message->line("**Refund Amount:** \$" . number_format($this->order->refund_amount / 100, 2));
-            if ($this->order->refund_reason) {
-                $message->line("**Reason:** {$this->order->refund_reason->label()}");
-            }
-            $message->line('Your refund will appear in your account within 3-5 business days.');
-        }
-
         // Issue detection alert
         if ($this->newStatus === 'issue_detected') {
             $message->line('');

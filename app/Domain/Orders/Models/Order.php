@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Orders\Models;
 use App\Domain\Common\Models\Address;
 use App\Domain\Payments\Models\Payment;
-use App\Enums\RefundReasonEnum;
 use App\Models\OrderShipping;
 use App\Models\PromotionUsage;
 use App\Notifications\OrderStatusChanged;
-use App\Notifications\RefundApproved;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -69,16 +67,12 @@ class Order extends Model
         'discount_snapshot',
         'discount_source',
         'grand_total',
-        'refund_reason',
-        'refund_amount',
-        'refund_notes',
         'shipping_address_id',
         'billing_address_id',
         'shipping_method',
         'delivery_notes',
         'coupon_code',
         'placed_at',
-        'refunded_at',
         'policies_version',
         'policies_hash',
         'policies_accepted_at',
@@ -101,7 +95,6 @@ class Order extends Model
     protected $casts = [
         'placed_at' => 'datetime',
         'fx_captured_at' => 'datetime',
-        'refunded_at' => 'datetime',
         'shipping_reconciled_at' => 'datetime',
         'policies_accepted_at' => 'datetime',
         'is_guest' => 'boolean',
@@ -119,8 +112,6 @@ class Order extends Model
         'gross_margin_percent' => 'decimal:2',
         'cost_breakdown' => 'array',
         'cost_calculated_at' => 'datetime',
-        'refund_amount' => 'decimal:2',
-        'refund_reason' => RefundReasonEnum::class,
         'discount_snapshot' => 'array',
         // CJ Payment tracking
         'cj_order_created_at' => 'datetime',
@@ -294,35 +285,6 @@ class Order extends Model
     public function canBeRefunded(): bool
     {
         return !in_array($this->status, ['delivered', 'refunded'], true);
-    }
-
-    /**
-     * Mark order as refunded with reason.
-     */
-    public function markRefunded(RefundReasonEnum $reason, int $amount = 0, ?string $notes = null): void
-    {
-        $previousStatus = $this->customer_status;
-
-        $this->update([
-            'status' => 'refunded',
-            'customer_status' => 'refunded',
-            'refund_reason' => $reason,
-            'refund_amount' => $amount ?? $this->grand_total,
-            'refund_notes' => $notes,
-            'refunded_at' => now(),
-        ]);
-
-        // Notify customer of refund
-        if ($this->customer) {
-            $this->customer->notify(new RefundApproved($this));
-        }
-
-        // Fire status changed event
-        if ($previousStatus !== 'refunded') {
-            if ($this->customer) {
-                $this->customer->notify(new OrderStatusChanged($this, $previousStatus, 'refunded'));
-            }
-        }
     }
 
     /**
