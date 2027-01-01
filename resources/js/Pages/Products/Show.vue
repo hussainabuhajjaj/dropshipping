@@ -194,8 +194,8 @@
               :display-promotion-value="displayPromotionValue"
             />
 
-            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-surface px-4 py-3">
-              <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="flex items-center gap-2 text-sm font-semibold text-amber-800 hover:text-accent-ink transition-colors">
+            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-line bg-surface px-4 py-3">
+              <a :href="'/campaigns/' + qualifiesForGiveaway.slug" class="flex items-center gap-2 text-sm font-semibold text-ink hover:text-accent-ink transition-colors">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M20 12v8H4v-8M2 8h20v4H2V8zM12 8v12M12 8H7.5a2.5 2.5 0 110-5C10.5 3 12 8 12 8zM12 8h4.5a2.5 2.5 0 100-5C13.5 3 12 8 12 8z" />
                 </svg>

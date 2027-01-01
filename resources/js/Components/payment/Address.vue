@@ -64,7 +64,7 @@
     <!--&lt;!&ndash;                <button&ndash;&gt;-->
     <!--&lt;!&ndash;                    type="button"&ndash;&gt;-->
     <!--&lt;!&ndash;                    @click="selectedAddressId = 'new'"&ndash;&gt;-->
-    <!--&lt;!&ndash;                    class="text-sm text-accent-ink hover:text-orange-700"&ndash;&gt;-->
+    <!--&lt;!&ndash;                    class="text-sm text-accent-ink hover:text-ink"&ndash;&gt;-->
     <!--&lt;!&ndash;                >&ndash;&gt;-->
     <!--&lt;!&ndash;                    {{ t('Change') }}&ndash;&gt;-->
     <!--&lt;!&ndash;                </button>&ndash;&gt;-->

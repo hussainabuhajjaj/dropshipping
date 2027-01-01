@@ -34,7 +34,7 @@
         </div>
         <div class="rounded-xl bg-white p-6 border border-line">
           <p class="text-sm font-medium text-gray-500">{{ t('Total Earned') }}</p>
-          <p class="mt-2 text-3xl font-bold text-blue-600">${{ formatNumber(affiliate.total_earned) }}</p>
+          <p class="mt-2 text-3xl font-bold text-accent-ink">${{ formatNumber(affiliate.total_earned) }}</p>
         </div>
         <div class="rounded-xl bg-white p-6 border border-line">
           <p class="text-sm font-medium text-gray-500">{{ t('Commission Rate') }}</p>
@@ -55,7 +55,7 @@
               @click="selectAll"
             />
             <button
-              class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              class="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink/90"
               @click="copyLink"
             >
               {{ copied ? 'Copied!' : 'Copy' }}
@@ -90,14 +90,14 @@
             <a
               :href="`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referral_link)}`"
               target="_blank"
-              class="inline-flex items-center gap-1 rounded-lg bg-blue-500 px-3 py-2 text-sm font-medium text-white hover:bg-blue-600"
+              class="inline-flex items-center gap-1 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink/90"
             >
               Share on Facebook
             </a>
             <a
               :href="`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`"
               target="_blank"
-              class="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-3 py-2 text-sm font-medium text-white hover:bg-sky-600"
+              class="inline-flex items-center gap-1 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-white hover:bg-ink/90"
             >
               Share on X
             </a>
@@ -132,7 +132,7 @@
                 <span class="w-16 text-xs text-gray-500">{{ item.month }}</span>
                 <div class="flex-1 rounded-full bg-gray-100">
                   <div
-                    class="rounded-full bg-blue-500 py-1 text-center text-xs text-white transition-all"
+                    class="rounded-full bg-ink py-1 text-center text-xs text-white transition-all"
                     :style="{ width: barWidth(item.earnings) + '%' }"
                   >
                     ${{ formatNumber(item.earnings) }}

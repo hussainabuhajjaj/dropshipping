@@ -73,7 +73,7 @@
             <div v-if="!gift_card" class="mt-3">
               <div class="flex gap-2">
                 <input v-model="giftCardCode" type="text" placeholder="Gift card code" class="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-                <button type="button" @click="applyGiftCard" :disabled="giftCardApplying || !giftCardCode.trim()" class="min-h-11 shrink-0 rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:opacity-50">
+                <button type="button" @click="applyGiftCard" :disabled="giftCardApplying || !giftCardCode.trim()" class="min-h-11 shrink-0 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
                   {{ giftCardApplying ? '...' : t('Apply') }}
                 </button>
               </div>
@@ -123,15 +123,15 @@
               </span>
               <span>- {{ displayAmount(discount) }}</span>
             </div>
-            <div v-if="displayPromotions.length" class="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-slate-700">
-              <div class="mb-1 font-semibold text-amber-700">{{ t('Promotions applied:') }}</div>
+            <div v-if="displayPromotions.length" class="rounded-lg border border-amber-100 bg-surface px-3 py-2 text-xs text-slate-700">
+              <div class="mb-1 font-semibold text-ink">{{ t('Promotions applied:') }}</div>
               <ul class="space-y-1">
                 <li v-for="promo in displayPromotions" :key="promo.id">
                   <span class="font-semibold">{{ promo.name }}</span>
                   <span class="ms-1">({{ promo.type === 'flash_sale' ? t('Flash Sale') : t('Auto Discount') }})</span>
                   <span class="ms-2" v-if="promo.value_type === 'percentage'">-{{ promo.value }}%</span>
                   <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{ displayAmount(Number(promo.value ?? 0)) }}</span>
-                  <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-amber-700">
+                  <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-ink">
                     {{ t('Ends in') }} {{ promoCountdown(promo) }}
                   </span>
                 </li>
@@ -166,8 +166,8 @@
               <span>{{ t('Total') }}</span>
               <span>{{ displayAmount(total) }}</span>
             </div>
-            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-surface px-4 py-3 text-sm">
-              <div class="flex items-center gap-2 font-semibold text-amber-800">
+            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+              <div class="flex items-center gap-2 font-semibold text-ink">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 3z" />
                 </svg>

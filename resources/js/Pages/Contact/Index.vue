@@ -14,7 +14,7 @@
       <!-- Contact Info Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
         <!-- Email -->
-        <div class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <div class="flex items-start">
             <div class="flex-shrink-0">
               <svg class="h-6 w-6 text-accent-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,7 +26,7 @@
               <a
                 v-if="supportEmail"
                 :href="`mailto:${supportEmail}`"
-                class="text-accent-ink hover:text-orange-700"
+                class="text-accent-ink hover:text-ink"
               >
                 {{ supportEmail }}
               </a>
@@ -36,7 +36,7 @@
         </div>
 
         <!-- WhatsApp -->
-        <div class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <div class="flex items-start">
             <div class="flex-shrink-0">
               <svg class="h-6 w-6 text-accent-ink" fill="currentColor" viewBox="0 0 24 24">
@@ -50,7 +50,7 @@
                 :href="`https://wa.me/${supportWhatsapp.replace(/[^0-9]/g, '')}`"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-accent-ink hover:text-orange-700"
+                class="text-accent-ink hover:text-ink"
               >
                 {{ supportWhatsapp }}
               </a>
@@ -60,7 +60,7 @@
         </div>
 
         <!-- Phone -->
-        <div class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <div class="flex items-start">
             <div class="flex-shrink-0">
               <svg class="h-6 w-6 text-accent-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,7 +72,7 @@
               <a
                 v-if="supportPhone"
                 :href="`tel:${supportPhone}`"
-                class="text-accent-ink hover:text-orange-700"
+                class="text-accent-ink hover:text-ink"
               >
                 {{ supportPhone }}
               </a>
@@ -82,7 +82,7 @@
         </div>
 
         <!-- Support Hours -->
-        <div class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <div class="flex items-start">
             <div class="flex-shrink-0">
               <svg class="h-6 w-6 text-accent-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -98,16 +98,16 @@
         </div>
 
         <!-- Licensed business (market-specific) -->
-        <div v-if="page.props.marketContact?.licence" class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div v-if="page.props.marketContact?.licence" class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ page.props.marketContact.business_name }}</h3>
           <p class="text-slate-600">{{ t('Trade licence no. :number', { number: page.props.marketContact.licence }) }}</p>
         </div>
 
         <!-- Address (market-specific) -->
-        <div v-if="businessAddress" class="rounded-lg border border-slate-200 p-6 hover:border-orange-300 transition-colors">
+        <div v-if="businessAddress" class="rounded-lg border border-slate-200 p-6 hover:border-line transition-colors">
           <h3 class="text-lg font-semibold text-slate-900 mb-1">{{ t('Address') }}</h3>
           <p class="text-slate-600">{{ businessAddress }}</p>
-          <a v-if="mapsUrl" :href="mapsUrl" target="_blank" rel="noopener noreferrer" class="text-accent-ink hover:text-orange-700">{{ t('Open in Google Maps') }}</a>
+          <a v-if="mapsUrl" :href="mapsUrl" target="_blank" rel="noopener noreferrer" class="text-accent-ink hover:text-ink">{{ t('Open in Google Maps') }}</a>
         </div>
       </div>
 

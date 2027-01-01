@@ -19,7 +19,7 @@
           :href="trackingUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-blue-600 hover:text-blue-800 text-sm font-medium inline-flex items-center mt-1"
+          class="text-accent-ink hover:text-blue-800 text-sm font-medium inline-flex items-center mt-1"
         >
           Track Package →
         </a>
@@ -28,11 +28,11 @@
 
     <div v-if="showRefundInfo" class="pt-4 border-t border-gray-200">
       <p class="text-xs font-semibold text-gray-500 mb-2">Refund Status</p>
-      <div class="bg-amber-50 rounded px-3 py-2 border border-amber-200">
-        <p class="text-sm text-amber-900 font-medium">
+      <div class="bg-surface rounded px-3 py-2 border border-line">
+        <p class="text-sm text-ink font-medium">
           {{ refundAmount ? `Refund: ${displayRefundAmount}` : 'Refund pending' }}
         </p>
-        <p v-if="refundNotes" class="text-sm text-amber-800 mt-1">{{ refundNotes }}</p>
+        <p v-if="refundNotes" class="text-sm text-ink mt-1">{{ refundNotes }}</p>
       </div>
     </div>
 

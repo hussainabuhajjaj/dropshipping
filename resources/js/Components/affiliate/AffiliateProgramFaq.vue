@@ -2,7 +2,7 @@
     <section class="bg-white px-4 py-16 sm:px-6 lg:py-20">
         <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]">
             <div>
-                <p class="text-sm font-bold uppercase text-blue-700">{{ t('Good to know') }}</p>
+                <p class="text-sm font-bold uppercase text-accent-ink">{{ t('Good to know') }}</p>
                 <h2 class="mt-3 text-3xl font-bold text-slate-900">{{ t('Affiliate program FAQ') }}</h2>
                 <p class="mt-4 leading-7 text-slate-600">{{ t('Program access, commission eligibility, and withdrawal requests follow the terms configured for your account.') }}</p>
             </div>
@@ -10,7 +10,7 @@
                 <details v-for="item in questions" :key="item.question" class="group py-5">
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-start text-base font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
                         {{ t(item.question) }}
-                        <span class="text-xl text-blue-700 transition group-open:rotate-45" aria-hidden="true">+</span>
+                        <span class="text-xl text-accent-ink transition group-open:rotate-45" aria-hidden="true">+</span>
                     </summary>
                     <p class="mt-3 max-w-3xl pe-8 text-sm leading-6 text-slate-600">{{ t(item.answer) }}</p>
                 </details>

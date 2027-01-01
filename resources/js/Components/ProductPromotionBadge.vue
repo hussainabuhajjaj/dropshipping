@@ -2,7 +2,7 @@
   <span class="flex items-center gap-1.5">
     <span
       v-if="promotion"
-      class="inline-flex items-center gap-1 rounded bg-red-500 px-2 py-0.5 text-xs font-bold text-white"
+      class="inline-flex items-center gap-1 rounded bg-accent px-2 py-0.5 text-xs font-bold text-ink"
     >
       {{ promotion.badge_text || promotion.name }}
       <span v-if="promotion.value_type === 'percentage'">-{{ promotion.value }}%</span>

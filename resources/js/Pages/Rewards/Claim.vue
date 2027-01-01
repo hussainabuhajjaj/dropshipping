@@ -74,7 +74,7 @@
                 class="flex h-20 w-20 items-center justify-center rounded-full"
                 :class="{
                   'bg-green-50': campaign.reward_type === 'product',
-                  'bg-amber-50': campaign.reward_type === 'money',
+                  'bg-surface': campaign.reward_type === 'money',
                   'bg-blue-50': campaign.reward_type === 'points',
                 }"
               >

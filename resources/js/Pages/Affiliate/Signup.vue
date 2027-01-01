@@ -89,9 +89,9 @@
               <Checkbox id="agree_terms" v-model:checked="form.agree_terms" />
               <label for="agree_terms" class="text-sm text-gray-600">
                 I agree to the
-                <Link href="/legal/terms-of-service" class="text-blue-600 hover:underline">{{ t('Terms of Service') }}</Link>
+                <Link href="/legal/terms-of-service" class="text-accent-ink hover:underline">{{ t('Terms of Service') }}</Link>
                 and
-                <Link href="/legal/privacy-policy" class="text-blue-600 hover:underline">{{ t('Privacy Policy') }}</Link>
+                <Link href="/legal/privacy-policy" class="text-accent-ink hover:underline">{{ t('Privacy Policy') }}</Link>
               </label>
             </div>
             <InputError :message="form.errors.agree_terms" class="mt-2" />
@@ -103,7 +103,7 @@
 
           <p class="mt-6 text-center text-sm text-gray-500">
             Already have an account?
-            <a :href="affiliateLoginUrl" class="font-medium text-blue-600 hover:underline">{{ t('Sign in') }}</a>
+            <a :href="affiliateLoginUrl" class="font-medium text-accent-ink hover:underline">{{ t('Sign in') }}</a>
           </p>
         </div>
       </div>

@@ -3,7 +3,7 @@
          :key="card.id"
          @click="selectStoredCard(card)"
          class="flex items-center p-4 border rounded-xl cursor-pointer transition hover:border-accent"
-         :class="{'border-accent bg-amber-50/50': is_selected}"
+         :class="{'border-accent bg-surface/50': is_selected}"
     >
         <input
             type="radio"

@@ -22,7 +22,7 @@
 
         <button
             @click="$emit('contact-support')"
-            class="w-full mt-4 bg-rose-600 text-white py-2 px-4 rounded-lg text-sm font-semibold hover:bg-rose-700 transition"
+            class="w-full mt-4 bg-accent text-ink py-2 px-4 rounded-lg text-sm font-semibold hover:bg-accent/90 transition"
         >
             {{ t('Contact Support') }}
         </button>

@@ -4,8 +4,8 @@
 
         <!-- Minimum Cart Requirement Alert -->
         <div v-if="summary.requirements && !summary.requirements.passes"
-             class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-            <p class="text-xs text-amber-800">
+             class="mb-4 p-3 bg-surface border border-line rounded-lg">
+            <p class="text-xs text-ink">
                 {{
                     summary.requirements.message || t('Add :amount more to meet minimum requirement', {
                         amount: summary.requirements.formatted_remaining

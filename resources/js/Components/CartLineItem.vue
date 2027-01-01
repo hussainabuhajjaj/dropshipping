@@ -30,7 +30,7 @@
                         {{ t('Save :amount', { amount: displayPrice(lineSavings) }) }}
                     </span>
                 </div>
-                <p v-if="linePromotion" class="text-xs font-semibold text-amber-700">
+                <p v-if="linePromotion" class="text-xs font-semibold text-ink">
                     {{ linePromotion.name }}
                     <span v-if="linePromotion.value_type === 'percentage'">-{{ linePromotion.value }}%</span>
                     <span v-else-if="linePromotion.value_type === 'fixed'">-{{ displayPrice(linePromotion.value) }}</span>

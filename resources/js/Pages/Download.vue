@@ -57,7 +57,7 @@
           </a>
         </div>
 
-        <div v-if="!canDownloadDirectly" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs text-amber-800">
+        <div v-if="!canDownloadDirectly" class="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-center text-xs text-ink">
           {{ t('The APK is being prepared. Check back soon or join the newsletter for updates.') }}
         </div>
 

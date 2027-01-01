@@ -3,12 +3,12 @@
     <!-- OAuth Status -->
     <div v-if="!isLinked" class="rounded-lg border border-blue-200 bg-blue-50 p-4">
       <h3 class="text-sm font-semibold text-blue-900">{{ t('Connect Google Calendar') }}</h3>
-      <p class="mt-1 text-sm text-blue-700">
+      <p class="mt-1 text-sm text-accent-ink">
         {{ t('Link your Google Calendar to view events and integrations.') }}
       </p>
       <a
         :href="route('auth.google.redirect')"
-        class="mt-3 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+        class="mt-3 inline-flex items-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/90"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="me-2 h-5 w-5">
           <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -65,7 +65,7 @@
               v-if="event.htmlLink"
               :href="event.htmlLink"
               target="_blank"
-              class="ms-4 inline-flex items-center rounded text-blue-600 hover:text-blue-700"
+              class="ms-4 inline-flex items-center rounded text-accent-ink hover:text-accent-ink"
               :title="t('Open in Google Calendar')"
             >
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-4 w-4">

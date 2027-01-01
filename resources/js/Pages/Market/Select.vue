@@ -11,12 +11,12 @@
             </a>
 
             <div class="max-w-2xl">
-                <p class="text-sm font-bold text-amber-700">Welcome to Simbazu</p>
+                <p class="text-sm font-bold text-ink">Welcome to Simbazu</p>
                 <h1 class="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Where are you shopping from?</h1>
                 <p class="mt-3 max-w-xl text-base leading-7 text-slate-600">
                     Choose your shopping country to see local prices and currency. Your delivery address will determine the final checkout market.
                 </p>
-                <p v-if="disabledMarketMessage" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950" role="status">
+                <p v-if="disabledMarketMessage" class="mt-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm font-medium text-amber-950" role="status">
                     {{ disabledMarketMessage }}
                 </p>
             </div>

@@ -9,7 +9,7 @@
                 :key="method.id"
                 @click="selectedMethod = method.id"
                 class="border rounded-xl cursor-pointer transition hover:border-accent"
-                :class="{'border-accent bg-amber-50/50': selectedMethod === method.id}"
+                :class="{'border-accent bg-surface/50': selectedMethod === method.id}"
             >
                 <div class="flex items-center p-4">
                     <input
@@ -31,7 +31,7 @@
 
                 <div
                     v-if="method.id === 'mobile_money' && selectedMethod === 'mobile_money'"
-                    class="border-t border-amber-200 px-4 pb-4 pt-3"
+                    class="border-t border-line px-4 pb-4 pt-3"
                     @click.stop
                 >
                     <slot name="mobile-money-details" />

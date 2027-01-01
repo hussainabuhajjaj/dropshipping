@@ -2,7 +2,7 @@
     <section class="px-4 py-16 sm:px-6 lg:py-20">
         <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_0.9fr] lg:items-center">
             <div>
-                <p class="text-sm font-bold uppercase text-blue-700">{{ t('Your network. Your recommendations.') }}</p>
+                <p class="text-sm font-bold uppercase text-accent-ink">{{ t('Your network. Your recommendations.') }}</p>
                 <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{{ t('A practical way to grow alongside SIMBAZU') }}</h2>
                 <p class="mt-5 max-w-xl leading-7 text-slate-600">{{ t("Eligible orders attributed to your referral can generate commissions according to your assigned account terms. Commissions move through the program's review process before becoming available.") }}</p>
                 <ul class="mt-7 space-y-4 text-sm text-slate-700">
@@ -11,16 +11,16 @@
                         <span>{{ t(item) }}</span>
                     </li>
                 </ul>
-                <Link :href="joinUrl" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-md bg-ink px-6 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{{ t(joinLabel) }}</Link>
+                <Link :href="joinUrl" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-md bg-ink px-6 text-sm font-bold text-white transition hover:bg-ink/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{{ t(joinLabel) }}</Link>
             </div>
 
             <div class="border border-slate-200 bg-white p-5 sm:p-7">
                 <div class="flex items-center justify-between border-b border-slate-200 pb-4">
                     <div>
-                        <p class="text-xs font-semibold uppercase text-blue-700">{{ t('Affiliate portal') }}</p>
+                        <p class="text-xs font-semibold uppercase text-accent-ink">{{ t('Affiliate portal') }}</p>
                         <h3 class="mt-1 text-lg font-bold text-slate-900">{{ t('Your referrals, in one place') }}</h3>
                     </div>
-                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-amber-100 text-amber-800" aria-hidden="true">
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-md bg-amber-100 text-ink" aria-hidden="true">
                         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h10M7 12h10M7 17h6"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1z"/></svg>
                     </span>
                 </div>

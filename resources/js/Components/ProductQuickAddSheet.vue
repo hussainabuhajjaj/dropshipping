@@ -125,7 +125,7 @@
                     <span class="block truncate sm:whitespace-nowrap">{{ variant.title }}</span>
                   </button>
                 </div>
-                <p v-if="requiresVariantSelection && !selectedVariantId" class="text-xs text-amber-700">
+                <p v-if="requiresVariantSelection && !selectedVariantId" class="text-xs text-ink">
                   {{ t('Select a variant before adding this item to your cart.') }}
                 </p>
               </div>

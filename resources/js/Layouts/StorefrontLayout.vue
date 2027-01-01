@@ -88,7 +88,7 @@
                             :key="option.id"
                             type="button"
                             class="flex w-full items-center justify-between rounded px-3 py-2 text-start text-sm"
-                            :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'"
+                            :class="option.country === marketState.country ? 'bg-surface font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-50'"
                             :aria-pressed="option.country === marketState.country"
                             @click="setStorefrontMarket(option.country)"
                         >
@@ -194,7 +194,7 @@
                             >
                                 <span
                                     v-if="unreadNotifications"
-                                    class="absolute -end-0.5 -top-0.5 z-10 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-rose-600 px-1 py-0.5 text-xs font-bold text-white shadow"
+                                    class="absolute -end-0.5 -top-0.5 z-10 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-accent px-1 py-0.5 text-xs font-bold text-ink shadow"
                                 >
                                     {{ unreadNotifications > 99 ? '99+' : unreadNotifications }}
                                 </span>
@@ -226,7 +226,7 @@
                                         <Link v-if="authUser" href="/account/notifications" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
                                             <span class="flex w-full items-center justify-between">
                                                 <span>{{ t('Notifications') }}</span>
-                                                <span v-if="unreadNotifications" class="ms-2 rounded-full bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white">{{ unreadNotifications }}</span>
+                                                <span v-if="unreadNotifications" class="ms-2 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-ink">{{ unreadNotifications }}</span>
                                             </span>
                                         </Link>
                                         <Link v-if="authUser" href="/orders" class="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">{{ t('My orders') }}</Link>
@@ -599,7 +599,7 @@
                             :key="`${option.id}-mobile`"
                             type="button"
                             class="flex min-h-10 w-full items-center justify-between rounded-lg px-2 text-start"
-                            :class="option.country === marketState.country ? 'bg-amber-50 font-semibold text-slate-900' : 'hover:bg-slate-50'"
+                            :class="option.country === marketState.country ? 'bg-surface font-semibold text-slate-900' : 'hover:bg-slate-50'"
                             :aria-pressed="option.country === marketState.country"
                             @click="setStorefrontMarket(option.country)"
                         >
@@ -950,7 +950,7 @@ const mobileAccountLinks = computed(() => [
         label: t('Notifications'),
         href: '/account/notifications',
         badge: unreadNotifications.value ? (unreadNotifications.value > 99 ? '99+' : unreadNotifications.value) : null,
-        badgeClass: 'rounded-full bg-rose-600 px-2 py-0.5 text-[0.6rem] font-semibold text-white',
+        badgeClass: 'rounded-full bg-accent px-2 py-0.5 text-[0.6rem] font-semibold text-ink',
     },
     { label: t('Orders'), href: '/orders' },
     { label: t('Wishlist'), href: '/account/wishlist', badge: wishlistCount.value ? (wishlistCount.value > 99 ? '99+' : wishlistCount.value) : null },

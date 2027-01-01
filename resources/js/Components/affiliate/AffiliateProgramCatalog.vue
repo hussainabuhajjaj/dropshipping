@@ -3,11 +3,11 @@
         <div class="mx-auto max-w-7xl">
             <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                 <div class="max-w-2xl">
-                    <p class="text-sm font-bold uppercase text-blue-700">{{ t('The SIMBAZU catalog') }}</p>
+                    <p class="text-sm font-bold uppercase text-accent-ink">{{ t('The SIMBAZU catalog') }}</p>
                     <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{{ t('A range of products to share') }}</h2>
                     <p class="mt-4 text-slate-600">{{ t('Explore active catalog categories and choose products that fit your audience.') }}</p>
                 </div>
-                <Link href="/products" class="text-sm font-bold text-blue-700 underline decoration-blue-300 underline-offset-4 hover:text-blue-900">{{ t('Browse the catalog') }}</Link>
+                <Link href="/products" class="text-sm font-bold text-accent-ink underline decoration-blue-300 underline-offset-4 hover:text-blue-900">{{ t('Browse the catalog') }}</Link>
             </div>
 
             <div v-if="categories.length" class="mt-9 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">

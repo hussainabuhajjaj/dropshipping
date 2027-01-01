@@ -71,7 +71,7 @@
                             <button
                                 v-if="item.fulfillment_status === 'fulfilled'"
                                 @click="openReturnModal(item)"
-                                class="text-xs text-blue-600 hover:underline"
+                                class="text-xs text-accent-ink hover:underline"
                             >
                                 {{ t('Return') }}
                             </button>

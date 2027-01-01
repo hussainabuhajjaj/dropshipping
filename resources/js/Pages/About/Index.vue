@@ -14,7 +14,7 @@
       <!-- Content -->
       <div
         v-if="content"
-        class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-h1:text-3xl prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-accent-ink hover:prose-a:text-orange-700"
+        class="prose prose-slate max-w-none prose-headings:text-slate-900 prose-h1:text-3xl prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-p:text-slate-600 prose-li:text-slate-600 prose-a:text-accent-ink hover:prose-a:text-ink"
         v-html="content"
       ></div>
 

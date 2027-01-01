@@ -105,7 +105,7 @@
                                     <span class="ms-2" v-else-if="promo.value_type === 'fixed'">-{{
                                             displayPrice(promo.value)
                                         }}</span>
-                                    <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-amber-700">
+                                    <span v-if="promoCountdown(promo)" class="ms-2 text-xs font-semibold text-ink">
                                         {{ t('Ends in') }} {{ promoCountdown(promo) }}
                                     </span>
                                 </li>
@@ -118,8 +118,8 @@
                         <span class="ms-1 text-emerald-700">{{ t('with discounts and item deals.') }}</span>
                     </div>
 
-                    <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-surface px-4 py-3 text-sm">
-                        <div class="flex items-center gap-2 font-semibold text-amber-800">
+                    <div v-if="qualifiesForGiveaway" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+                        <div class="flex items-center gap-2 font-semibold text-ink">
                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 3z" />
                             </svg>
@@ -130,8 +130,8 @@
                         </a>
                     </div>
 
-                    <div v-if="luckyDrawProgress" class="rounded-xl border border-amber-200 bg-surface px-4 py-3 text-sm">
-                        <div class="flex items-center justify-between font-semibold text-amber-800">
+                    <div v-if="luckyDrawProgress" class="rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+                        <div class="flex items-center justify-between font-semibold text-ink">
                             <span class="inline-flex items-center gap-2">
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4a8 8 0 108 8M12 8a4 4 0 104 4M16 8l4-4M20 4v5h-5" />

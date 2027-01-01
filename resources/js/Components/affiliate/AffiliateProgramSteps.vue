@@ -2,13 +2,13 @@
     <section id="how-it-works" class="scroll-mt-24 px-1 py-16 sm:py-20">
         <div class="mx-auto max-w-7xl">
             <div class="max-w-2xl">
-                <p class="text-sm font-bold uppercase text-blue-700">{{ t('A clear starting point') }}</p>
+                <p class="text-sm font-bold uppercase text-accent-ink">{{ t('A clear starting point') }}</p>
                 <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">{{ t('From recommendation to referral') }}</h2>
                 <p class="mt-4 text-slate-600">{{ t('Use the existing affiliate account and referral tools to share SIMBAZU with the people who trust your recommendations.') }}</p>
             </div>
             <ol class="mt-10 grid gap-4 md:grid-cols-3">
                 <li v-for="step in steps" :key="step.number" class="border-t-2 border-accent bg-white px-5 py-6 border border-line">
-                    <span class="text-sm font-bold text-blue-700">{{ step.number }}</span>
+                    <span class="text-sm font-bold text-accent-ink">{{ step.number }}</span>
                     <h3 class="mt-4 text-xl font-semibold text-slate-900">{{ t(step.title) }}</h3>
                     <p class="mt-3 text-sm leading-6 text-slate-600">{{ t(step.body) }}</p>
                 </li>
@@ -26,7 +26,7 @@
                 </ul>
             </div>
             <div class="mt-8">
-                <Link :href="joinUrl" class="text-sm font-bold text-blue-700 underline decoration-blue-300 underline-offset-4 hover:text-blue-900">{{ t(joinLabel) }}</Link>
+                <Link :href="joinUrl" class="text-sm font-bold text-accent-ink underline decoration-blue-300 underline-offset-4 hover:text-blue-900">{{ t(joinLabel) }}</Link>
             </div>
         </div>
     </section>

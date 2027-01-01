@@ -67,7 +67,7 @@
               <span class="text-xs font-semibold text-slate-400">
                 {{ promo.type }}
               </span>
-              <span v-if="promo.end_at" class="text-xs text-amber-700 font-semibold">
+              <span v-if="promo.end_at" class="text-xs text-ink font-semibold">
                 {{ t('Ends') }} {{ formatDate(promo.end_at) }}
               </span>
             </div>

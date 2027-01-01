@@ -15,7 +15,7 @@
         <div v-for="promo in promotions" :key="promo.id" class="card p-5">
           <div class="flex items-center justify-between">
             <span class="badge-accent">{{ promo.badge_text || promo.name }}</span>
-            <span v-if="promoCountdown(promo)" class="text-xs text-amber-700 font-semibold">
+            <span v-if="promoCountdown(promo)" class="text-xs text-ink font-semibold">
               {{ t('Ends in :time', { time: promoCountdown(promo) }) }}
             </span>
           </div>

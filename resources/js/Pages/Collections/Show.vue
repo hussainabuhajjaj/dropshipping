@@ -20,7 +20,7 @@
           <span class="rounded-lg bg-slate-100 px-3 py-1">{{ typeLabel }}</span>
           <span
             class="rounded-lg px-3 py-1 font-semibold"
-            :class="collection.is_live ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'"
+            :class="collection.is_live ? 'bg-emerald-50 text-emerald-700' : 'bg-surface text-ink'"
           >
             {{ collection.is_live ? t('Live now') : t('Upcoming') }}
           </span>
@@ -35,7 +35,7 @@
 
       <div
         v-if="!collection.is_live"
-        class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        class="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink"
       >
         {{ t('This collection is scheduled and visible early. Products and details can still change before the live date.') }}
       </div>
