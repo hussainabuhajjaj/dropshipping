@@ -170,6 +170,7 @@ class GuestCheckoutUaeTest extends TestCase
             ['email' => 'other@example.com', 'phone' => '+971 50 123 4567'],
         ] as $contact) {
             $this->withSession(['cart_coupon' => ['id' => $coupon->id, 'code' => $coupon->code]]);
+            $this->shopFrom('AE')->get('/pay/cart')->assertOk();
             $this->assertCodeRefused($this->pay($contact));
             $this->assertNull(session('cart_coupon'));
         }
@@ -194,6 +195,7 @@ class GuestCheckoutUaeTest extends TestCase
         $this->actingAs($customer, 'customer');
 
         $this->withSession(['cart_coupon' => ['id' => $coupon->id, 'code' => $coupon->code]]);
+        $this->shopFrom('AE')->get('/pay/cart')->assertOk();
         $this->assertCodeRefused($this->pay(['email' => $customer->email, 'phone' => '+971507654321']));
         $this->assertDatabaseCount('orders', 1);
     }

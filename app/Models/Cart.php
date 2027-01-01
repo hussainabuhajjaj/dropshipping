@@ -613,7 +613,10 @@ class Cart extends Model
         $productIds = $cart_items->pluck('product_id')->filter()->unique()->values()->all();
         $categoryIds = $cart_items->map(fn($line) => $line->product?->category_id)->filter()->unique()->values()->all();
         $cartPromotions = app(PromotionHomepageService::class)->getPromotionsForPlacement('checkout', $productIds, $categoryIds);
-        $minimumRequirement = app(CartMinimumService::class)->evaluate($subtotal, $discount, $shippingTotal, $promotionModels, $coupon);
+        $minimumRequirement = app(CartMinimumService::class)->evaluate(
+            $subtotal, $discount, $shippingTotal, $promotionModels,
+            app(\App\Services\Coupons\CouponValidator::class)->resolveFromSession($coupon),
+        );
 
         return [
             'subtotal' => $subtotal,
