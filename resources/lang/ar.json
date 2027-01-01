@@ -2198,5 +2198,7 @@
     "Your order is being processed.": "نعمل على تجهيز طلبك.",
     "Placed": "تاريخ الطلب",
     "No account needed. Already have one?": "لا تحتاج إلى حساب. لديك حساب بالفعل؟",
-    "This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.": "استُخدم هذا الرمز من قبل بهذا البريد الإلكتروني أو رقم الهاتف، لذلك أزلناه. راجع المجموع الجديد ثم ادفع مرة أخرى."
+    "This code was already used with this email or phone number, so we removed it. Please check the new total and pay again.": "استُخدم هذا الرمز من قبل بهذا البريد الإلكتروني أو رقم الهاتف، لذلك أزلناه. راجع المجموع الجديد ثم ادفع مرة أخرى.",
+    "Promo code or gift card": "رمز القسيمة أو بطاقة هدايا",
+    "Your payment is encrypted and processed securely.": "دفعتك مشفرة وتتم معالجتها بأمان."
 }
