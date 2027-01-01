@@ -25,7 +25,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="card-muted p-4">
             <p class="text-xs font-semibold text-slate-400">{{ t('Order status') }}</p>
-            <p class="mt-2 text-lg font-semibold text-slate-900">{{ tracking.status }}</p>
+            <p class="mt-2 text-lg font-semibold text-slate-900">{{ t(tracking.status) }}</p>
             <p class="text-xs text-slate-500">{{ t('Payment: :status', { status: tracking.payment_status }) }}</p>
           </div>
           <div class="card-muted p-4">

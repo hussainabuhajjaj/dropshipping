@@ -216,6 +216,12 @@ class CJDropshippingClient
         return $this->auth()->logout();
     }
 
+    /** @param array<string, array{type: string, callbackUrls: list<string>}> $topics */
+    public function setWebhook(array $topics): ApiResponse
+    {
+        return $this->authClient()->post('/v1/webhook/set', $topics);
+    }
+
     public function getSettings(): ApiResponse
     {
         return $this->settings()->getSettings();

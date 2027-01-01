@@ -72,7 +72,7 @@ class TrackingPageController extends Controller
 
         return [
             'order_number' => $order->number,
-            'status' => $order->status,
+            'status' => $order->getCustomerStatusLabel(),
             'payment_status' => $order->payment_status,
             'shipments' => $shipments,
         ];

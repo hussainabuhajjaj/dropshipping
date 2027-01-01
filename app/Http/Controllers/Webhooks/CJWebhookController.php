@@ -7,15 +7,19 @@ namespace App\Http\Controllers\Webhooks;
 use App\Domain\Fulfillment\Models\FulfillmentJob;
 use App\Domain\Fulfillment\Strategies\CJDropshippingFulfillmentStrategy;
 use App\Domain\Orders\Models\Order;
-use App\Domain\Orders\Models\OrderItem;
 use App\Domain\Orders\Models\Shipment;
 use App\Domain\Products\Services\CjProductImportService;
 use App\Http\Controllers\Controller;
 use App\Models\CJWebhookLog;
+use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\AdminOrderEventNotification;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class CJWebhookController extends Controller
@@ -99,6 +103,7 @@ class CJWebhookController extends Controller
         ]);
         $orderNumber = $this->extractValue($payload, [
             'params.orderNumber',
+            'params.storeOrderNumbers.0',
             'orderNumber',
             'data.orderNumber',
         ]);
@@ -108,138 +113,109 @@ class CJWebhookController extends Controller
         }
 
         $job = $this->resolveFulfillmentJob($externalId, $orderNumber);
-        if (! $job || $job->provider?->driver_class !== CJDropshippingFulfillmentStrategy::class) {
+        $order = $job ? Order::find($job->order_id) : null;
+        if (! $order || $job->provider?->driver_class !== CJDropshippingFulfillmentStrategy::class) {
             return;
         }
 
-        $status = $this->normalizeFulfillmentStatus(
-            $this->extractValue($payload, [
-                'params.orderStatus',
-                'status',
-                'data.status',
-            ])
-        );
+        $orderStatus = Str::upper((string) $this->extractValue($payload, ['params.orderStatus', 'status', 'data.status']));
+        $trackingStatus = (int) $this->extractValue($payload, ['params.trackingStatus']);
+
+        // A tracking number alone does not mean the parcel has left: only these do.
+        $customerStatus = match (true) {
+            $trackingStatus === 12, $orderStatus === 'DELIVERED' => 'delivered',
+            $trackingStatus === 10 => 'out_for_delivery',
+            in_array($trackingStatus, [5, 6, 7, 8, 9, 11], true) => 'in_transit',
+            in_array($trackingStatus, [1, 2, 4], true), $orderStatus === 'SHIPPED' => 'dispatched',
+            default => null,
+        };
+        $problem = match (true) {
+            $orderStatus === 'CANCELLED' => 'CJ cancelled this order',
+            $trackingStatus === 3 => 'The parcel is being returned to the warehouse',
+            $trackingStatus === 13 => 'Delivery failed',
+            $trackingStatus === 14 => 'The parcel is being returned',
+            default => null,
+        };
+
+        if ($orderStatus === 'CANCELLED') {
+            $job->update(['status' => 'failed', 'last_error' => $problem]);
+        }
+
         $trackingNumber = $this->extractValue($payload, [
             'params.trackNumber',
             'params.trackingNumber',
             'trackingNumber',
             'data.trackingNumber',
         ]);
-        $trackingUrl = $this->extractValue($payload, [
-            'params.trackingUrl',
-            'trackingUrl',
-            'data.trackingUrl',
-        ]);
-        $carrier = $this->extractValue($payload, [
-            'params.carrier',
-            'params.logisticName',
-            'carrier',
-        ]);
-        $logisticName = $this->extractValue($payload, [
-            'params.logisticName',
-            'logisticName',
-        ]);
-        $shipmentOrderId = $this->extractValue($payload, [
-            'params.shipmentOrderId',
-            'shipmentOrderId',
-        ]);
-        $currency = $this->extractValue($payload, [
-            'params.currency',
-            'params.currencyCode',
-            'currency',
-            'currencyCode',
-        ]);
-        $postageAmount = $this->extractNumericValue($payload, [
-            'params.postageAmount',
-            'postageAmount',
-        ]);
-        $rawEvents = Arr::get($payload, 'params.logisticsTrackEvents')
-            ?? Arr::get($payload, 'events');
-
-        $job->status = $status ?? $job->status;
-        $job->fulfilled_at = $job->status === 'succeeded' ? now() : $job->fulfilled_at;
-        $job->last_error = $this->extractValue($payload, [
-            'params.errorMsg',
-            'errorMsg',
-            'message',
-        ]) ?? $job->last_error;
-        $job->save();
-
-        // Update Order customer_status based on fulfillment job status
-        $order = Order::find($job->order_id);
-        if ($order) {
-            // If fulfillment failed, auto-refund if enabled
-            if ($job->status === 'failed' && config('app.orders.auto_approve_refunds', true)) {
-                // Auto-refund disabled for now - requires proper enum definition
-                /** @noinspection PhpUndefinedClassInspection */
-                \Log::warning('CJ fulfillment failed for order ' . $order->id . ': ' . $job->last_error);
-            } elseif ($job->status === 'succeeded' && ! $trackingNumber) {
-                // CJ confirmed the order; with a tracking number it goes straight to in_transit below
-                $order->updateCustomerStatus('dispatched');
-            }
+        if ($trackingNumber) {
+            $this->recordShipment($payload, $job, $order, $externalId, $trackingNumber, $customerStatus);
         }
 
-        if ($trackingNumber) {
-            $orderItemIds = $job->orderItemIds();
-            $orderItems = OrderItem::query()->whereIn('id', $orderItemIds)->get()->keyBy('id');
+        if ($problem) {
+            $this->alertStaff($order, $problem, $trackingNumber);
+        }
 
-            if ($job->order_item_id || count($orderItemIds) <= 1) {
-                $orderItemId = $job->order_item_id ?: $orderItemIds[0] ?? null;
+        if (! $customerStatus || in_array($order->status, ['cancelled', 'refunded'], true)) {
+            return;
+        }
 
-                if ($orderItemId) {
-                    Shipment::updateOrCreate(
-                        ['order_item_id' => $orderItemId, 'tracking_number' => $trackingNumber],
-                        [
-                            'carrier' => $carrier,
-                            'tracking_url' => $trackingUrl,
-                            'logistic_name' => $logisticName,
-                            'cj_order_id' => $externalId ?: $order?->cj_order_id,
-                            'shipment_order_id' => $shipmentOrderId,
-                            'postage_amount' => $postageAmount,
-                            'currency' => $currency ?: $orderItems->get($orderItemId)?->order?->currency ?: $order?->currency,
-                            'shipped_at' => $this->extractValue($payload, ['params.shippedAt', 'shippedAt']) ?? now(),
-                            'raw_events' => $rawEvents,
-                        ]
-                    );
-                }
-            } elseif ($order) {
-                $shipment = Shipment::updateOrCreate(
-                    ['order_id' => $order->id, 'tracking_number' => $trackingNumber],
-                    [
-                        'carrier' => $carrier,
-                        'tracking_url' => $trackingUrl,
-                        'logistic_name' => $logisticName,
-                        'cj_order_id' => $externalId ?: $order->cj_order_id,
-                        'shipment_order_id' => $shipmentOrderId,
-                        'postage_amount' => $postageAmount,
-                        'currency' => $currency ?: $order->currency,
-                        'shipped_at' => $this->extractValue($payload, ['params.shippedAt', 'shippedAt']) ?? now(),
-                        'raw_events' => $rawEvents,
-                    ]
-                );
-
-                $shipment->items()->delete();
-                foreach ($orderItemIds as $orderItemId) {
-                    if ($orderItems->has($orderItemId)) {
-                        $shipment->items()->create(['order_item_id' => $orderItemId]);
-                    }
-                }
+        if ($customerStatus === 'delivered') {
+            // CJ can split an order into several parcels: wait for the last one.
+            $parcelsLeft = Shipment::query()->where('order_id', $order->id)
+                ->whereNotNull('tracking_number')->whereNull('delivered_at')->exists();
+            if ($parcelsLeft) {
+                return;
             }
+            $order->update(['status' => 'fulfilled']);
+        }
 
-            if ($order) {
-                $actual = (float) ($order->shipments()->sum('postage_amount') ?? 0);
-                $estimated = (float) ($order->shipping_total_estimated ?? $order->shipping_total ?? 0);
-                $order->update([
-                    'shipping_total_actual' => $actual,
-                    'shipping_variance' => round($actual - $estimated, 2),
-                    'shipping_reconciled_at' => now(),
-                ]);
+        $order->updateCustomerStatus($customerStatus);
+    }
 
-                app(\App\Domain\Orders\Services\OrderCostBreakdownService::class)->recalculate($order);
+    private function recordShipment(array $payload, FulfillmentJob $job, Order $order, ?string $externalId, string $trackingNumber, ?string $customerStatus): void
+    {
+        $orderItemIds = $job->orderItemIds();
+        $cjOrderId = $externalId ?: $order->cj_order_id;
+        $shipments = fn () => Shipment::query()->where('order_id', $order->id);
 
-                // If we have tracking, mark as in_transit
-                $order->updateCustomerStatus('in_transit');
-            }
+        // The row made when the order was placed has no tracking number yet: fill that one in.
+        $shipment = $shipments()->where('tracking_number', $trackingNumber)->first()
+            ?? $shipments()->whereNull('tracking_number')->where('cj_order_id', $cjOrderId)->first()
+            ?? new Shipment(['order_id' => $order->id]);
+
+        $events = Arr::get($payload, 'params.logisticsTrackEvents') ?? Arr::get($payload, 'events');
+
+        $shipment->fill(array_filter([
+            // The tracking page finds parcels through an order item.
+            'order_item_id' => $shipment->order_item_id ?? $orderItemIds[0] ?? null,
+            'cj_order_id' => $cjOrderId,
+            'tracking_number' => $trackingNumber,
+            'tracking_url' => $this->extractValue($payload, ['params.trackingUrl', 'trackingUrl', 'data.trackingUrl']),
+            'carrier' => $this->extractValue($payload, ['params.trackingProvider', 'params.carrier', 'params.logisticName', 'carrier']),
+            'logistic_name' => $this->extractValue($payload, ['params.logisticName', 'logisticName']),
+            'raw_events' => is_string($events) ? json_decode($events, true) : $events,
+        ]));
+        if ($customerStatus) {
+            $shipment->shipped_at ??= now();
+        }
+        if ($customerStatus === 'delivered') {
+            $shipment->delivered_at ??= now();
+        }
+        $shipment->save();
+
+        foreach ($orderItemIds as $orderItemId) {
+            $shipment->items()->firstOrCreate(['order_item_id' => $orderItemId]);
+        }
+    }
+
+    private function alertStaff(Order $order, string $problem, ?string $trackingNumber): void
+    {
+        // CJ repeats its messages: one alert per order and problem.
+        if (Cache::add('cj-delivery-problem:'.$order->id.':'.$problem, true, now()->addMonth())) {
+            Notification::send(
+                User::query()->whereIn('role', ['admin', 'staff'])->get(),
+                new AdminOrderEventNotification($order, $problem, $trackingNumber ? "Tracking #: {$trackingNumber}" : null)
+            );
         }
     }
 
@@ -303,18 +279,6 @@ class CJWebhookController extends Controller
         return null;
     }
 
-    private function extractNumericValue(array $payload, array $keys): ?float
-    {
-        foreach ($keys as $key) {
-            $value = Arr::get($payload, $key);
-            if (is_numeric($value)) {
-                return (float) $value;
-            }
-        }
-
-        return null;
-    }
-
     private function resolveFulfillmentJob(?string $externalId, ?string $orderNumber): ?FulfillmentJob
     {
         if ($externalId) {
@@ -345,20 +309,6 @@ class CJWebhookController extends Controller
         return $query->first();
     }
 
-    private function normalizeFulfillmentStatus(?string $status): ?string
-    {
-        if (! $status) {
-            return null;
-        }
-
-        return match (Str::lower($status)) {
-            'completed', 'success', 'fulfilled', 'shipped', 'delivered' => 'succeeded',
-            'failed', 'cancelled', 'canceled' => 'failed',
-            'created', 'confirmed', 'processing', 'in_progress', 'paid', 'wait_print', 'printed', 'ready', 'sent' => 'in_progress',
-            default => null,
-        };
-    }
-
     private function readPayload(Request $request): array
     {
         $payload = $request->json()->all();
@@ -370,30 +320,27 @@ class CJWebhookController extends Controller
         return is_array($payload) ? $payload : [];
     }
 
+    /** The address CJ is given: its private key is a second check, because CJ signs with nothing but our account number. */
+    public static function callbackUrl(): string
+    {
+        return route('webhooks.cj', ['key' => self::urlKey()]);
+    }
+
+    private static function urlKey(): string
+    {
+        return hash_hmac('sha256', 'cj-webhook', (string) config('app.key'));
+    }
+
+    /** CJ signs the exact body it sends: base64 of HMAC-SHA256 with our CJ openId as the secret. */
     private function verifySignature(Request $request): void
     {
-        $secret = config('services.cj.webhook_secret');
-        if (! $secret) {
-            return;
-        }
+        $openId = (string) (new Setting())->valueOf('cj_open_id', '');
+        $expected = base64_encode(hash_hmac('sha256', $request->getContent(), $openId, true));
 
-        $provided = $request->header('CJ-SIGN') ?? $request->header('cj-sign');
-        if (! $provided) {
-            abort(401, 'Missing CJ signature');
-        }
-
-        // Prevent replay attacks if CJ includes a timestamp header
-        $timestampHeader = $request->header('CJ-TIMESTAMP') ?? $request->header('cj-timestamp');
-        if ($timestampHeader) {
-            $age = abs((int) $timestampHeader - (int) (microtime(true) * 1000));
-            $maxAgeMs = config('services.cj.webhook_max_age_ms', 5 * 60 * 1000); // 5 minutes default
-            if ($age > $maxAgeMs) {
-                abort(401, 'CJ webhook timestamp outside acceptable window');
-            }
-        }
-
-        $computed = Str::lower(hash_hmac('sha256', $request->getContent(), $secret));
-        if (! hash_equals($computed, Str::lower($provided))) {
+        if ($openId === ''
+            || ! hash_equals(self::urlKey(), (string) $request->query('key'))
+            || ! hash_equals($expected, (string) $request->header('sign'))) {
+            Log::warning('CJ webhook refused: wrong key or signature');
             abort(401, 'Invalid CJ signature');
         }
     }
