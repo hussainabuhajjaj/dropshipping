@@ -61,6 +61,7 @@ class EventServiceProvider extends ServiceProvider
         OrderPlaced::class => [
             MaterializeLinehaulShipment::class,
             SendOrderConfirmedNotification::class,
+            ProcessAffiliateOrderReferral::class,
         ],
         OrderPaid::class => [
             MaterializeLinehaulShipment::class,
