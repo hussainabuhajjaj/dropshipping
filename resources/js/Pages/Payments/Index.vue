@@ -270,11 +270,10 @@ const address = ref(buildInitialAddress())
 const isProcessing = ref(false)
 
 const displayAmount = (amount) => {
-    return new Intl.NumberFormat('fr-FR', {
+    // Each currency brings its own decimals: two for AED, none for XOF.
+    return new Intl.NumberFormat(displayCurrency.value === 'XOF' ? 'fr-FR' : 'en-US', {
         style: 'currency',
         currency: displayCurrency.value,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
     }).format(Number(amount || 0))
 }
 
