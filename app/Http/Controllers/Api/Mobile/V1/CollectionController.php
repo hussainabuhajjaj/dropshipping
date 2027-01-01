@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Mobile\V1;
 use App\Http\Resources\Mobile\V1\ProductResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\StorefrontCollection;
 use App\Services\Storefront\MobileCollectionService;
 use Illuminate\Http\JsonResponse;
@@ -127,25 +128,23 @@ class CollectionController extends ApiController
 
     private function flashSaleResponse(Request $request, string $locale, array $requestFilters): JsonResponse
     {
-        $perPage = min((int) ($request->query('per_page', 18)), 50);
+        $perPage = max(min((int) ($request->query('per_page', 18)), 50), 1);
         $page = max((int) ($request->query('page', 1)), 1);
 
         $query = Product::query()
             ->where('is_active', true)
-            ->where('status', 'published')
             ->whereHas('variants', function ($q) {
                 $q->whereColumn('compare_at_price', '>', 'price');
             })
             ->with(['variants' => function ($q) {
                 $q->whereColumn('compare_at_price', '>', 'price')
-                  ->orderByDesc(\DB::raw('CAST(compare_at_price AS SIGNED) - CAST(price AS SIGNED)'));
+                  ->orderByDesc(DB::raw('compare_at_price - price'));
             }]);
 
         $query->orderByDesc(
-            Product::query()->selectRaw('COALESCE(MAX(CAST(variants.compare_at_price AS SIGNED) - CAST(variants.price AS SIGNED)), 0)')
-                ->from('variants')
-                ->whereColumn('variants.product_id', 'products.id')
-                ->limit(1)
+            ProductVariant::query()
+                ->selectRaw('MAX(product_variants.compare_at_price - product_variants.price)')
+                ->whereColumn('product_variants.product_id', 'products.id')
         );
 
         $total = $query->count();

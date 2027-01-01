@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Mobile\V1;
 use App\Domain\Products\Models\ProductImage;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\StorefrontCollection;
 use App\Services\Storefront\HomeBuilderService;
 use App\Services\Storefront\ProductMetaExtractor;
@@ -60,6 +61,24 @@ class CollectionTest extends TestCase
             ->assertJsonPath('meta.total', 2)
             ->assertJsonPath('data.products.0.id', $cheap->id)
             ->assertJsonPath('data.products.1.id', $mid->id);
+    }
+
+    public function test_flash_sale_endpoint_lists_discounted_products_biggest_discount_first(): void
+    {
+        $small = Product::factory()->create(['is_active' => true]);
+        $big = Product::factory()->create(['is_active' => true]);
+        $medium = Product::factory()->create(['is_active' => true]);
+        $fullPrice = Product::factory()->create(['is_active' => true]);
+
+        ProductVariant::factory()->for($small)->create(['price' => 90, 'compare_at_price' => 100]);
+        ProductVariant::factory()->for($big)->create(['price' => 20, 'compare_at_price' => 80]);
+        ProductVariant::factory()->for($medium)->create(['price' => 50, 'compare_at_price' => 80]);
+        ProductVariant::factory()->for($fullPrice)->create(['price' => 50]);
+
+        $response = $this->getJson('/api/mobile/v1/collections/flash-sale');
+
+        $response->assertOk()->assertJsonPath('meta.total', 3);
+        $this->assertSame([$big->id, $medium->id, $small->id], $response->json('data.products.*.id'));
     }
 
     public function test_legacy_collection_endpoint_supports_attribute_filters(): void
