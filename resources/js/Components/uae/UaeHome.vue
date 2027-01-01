@@ -85,7 +85,7 @@
             :href="tile.href"
             class="uae-tile group relative block min-h-[150px] overflow-hidden  bg-slate-200 lg:min-h-0"
           >
-            <img v-if="usable(tile.image)" :src="tile.image" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="480" height="300" loading="lazy" @error="markFailed(tile.image)">
+            <img v-if="usable(tile.image)" :src="$img(tile.image, 800)" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="480" height="300" loading="lazy" @error="markFailed(tile.image)">
             <span class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" aria-hidden="true" />
             <span class="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 p-4 text-white">
               <span class="text-sm font-medium text-white">{{ tile.eyebrow }}</span>
@@ -122,7 +122,7 @@
             class="group flex w-[96px] shrink-0 flex-col gap-2 text-start sm:w-[136px]"
           >
             <span class="relative grid aspect-square w-full place-items-center overflow-hidden bg-surface">
-              <img v-if="usable(category.image)" :src="category.image" alt="" class="uae-zoom h-full w-full object-cover" width="88" height="88" loading="lazy" @error="markFailed(category.image)">
+              <img v-if="usable(category.image)" :src="$img(category.image, 240)" alt="" class="uae-zoom h-full w-full object-cover" width="88" height="88" loading="lazy" @error="markFailed(category.image)">
               <span v-else class="text-xl font-bold text-ink/70" aria-hidden="true">{{ category.name.charAt(0) }}</span>
             </span>
             <span class="line-clamp-2 text-sm font-medium leading-tight text-ink group-hover:underline">{{ category.name }}</span>
@@ -161,7 +161,7 @@
           class="uae-tile group relative block overflow-hidden  bg-slate-200"
           :class="index === 0 ? 'col-span-2 row-span-2 min-h-[260px] md:min-h-[360px]' : 'min-h-[170px]'"
         >
-          <img v-if="usable(tile.image)" :src="tile.image" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="600" height="600" loading="lazy" @error="markFailed(tile.image)">
+          <img v-if="usable(tile.image)" :src="$img(tile.image, 800)" alt="" class="uae-zoom absolute inset-0 h-full w-full object-cover" width="600" height="600" loading="lazy" @error="markFailed(tile.image)">
           <span class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent" aria-hidden="true" />
           <span class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
             <span class="font-bold leading-tight" :class="index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg'">{{ tile.title }}</span>

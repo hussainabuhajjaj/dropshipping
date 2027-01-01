@@ -4,6 +4,7 @@ import './bootstrap';
 import {createInertiaApp, router} from '@inertiajs/vue3';
 import {resolvePageComponent} from 'laravel-vite-plugin/inertia-helpers';
 import {createApp, h} from 'vue';
+import {smallImage} from '@/utils/smallImage.js';
 import { createPinia } from 'pinia';
 import {ZiggyVue} from '../../vendor/tightenco/ziggy';
 
@@ -56,7 +57,10 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({el, App, props, plugin}) {
-        return createApp({render: () => h(App, props)})
+        const app = createApp({render: () => h(App, props)})
+        app.config.globalProperties.$img = smallImage
+
+        return app
             .use(plugin)
             .use(pinia)
             .use(ZiggyVue)

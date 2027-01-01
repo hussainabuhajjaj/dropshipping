@@ -70,7 +70,7 @@
         <p class="mt-1 text-xs text-ink">{{ t('Add these items to your order at no extra shipping cost') }}</p>
         <div class="mt-4 space-y-3">
           <div v-for="product in upsellProducts" :key="product.id" class="flex items-center gap-3 rounded-lg border border-line bg-white p-3">
-            <img v-if="product.image" :src="product.image" :alt="product.name" class="h-14 w-14 rounded-lg object-cover" />
+            <img v-if="product.image" :src="$img(product.image, 160)" :alt="product.name" class="h-14 w-14 rounded-lg object-cover" />
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium text-slate-900 truncate">{{ product.name }}</p>
               <p class="text-xs font-semibold text-ink">{{ product.currency }} {{ Number(product.price).toFixed(2) }}</p>

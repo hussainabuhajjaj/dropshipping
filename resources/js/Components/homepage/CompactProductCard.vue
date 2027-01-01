@@ -26,7 +26,7 @@
         </div>
         <img
           v-if="product.media?.[0] || product.image"
-          :src="product.media?.[0] || product.image"
+          :src="$img(product.media?.[0] || product.image, 500)"
           :alt="product.name"
           class="w-full object-cover transition duration-500 group-hover:scale-105"
           :class="featured ? 'aspect-[1/1] sm:aspect-[4/3]' : 'aspect-[0.75]'"

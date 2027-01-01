@@ -287,7 +287,7 @@
                                             <div v-for="line in cartLines" :key="line.id" class="flex items-center gap-3">
                                                 <div
                                                     class="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                                                    <img v-if="line.media?.[0]" :src="line.media[0]" :alt="line.name"
+                                                    <img v-if="line.media?.[0]" :src="$img(line.media[0], 200)" :alt="line.name"
                                                          class="h-full w-full object-cover"/>
                                                 </div>
                                                 <div class="min-w-0 flex-1">

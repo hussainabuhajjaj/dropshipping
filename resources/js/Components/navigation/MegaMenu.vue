@@ -71,7 +71,7 @@
                                 <div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 sm:h-20 sm:w-20">
                                     <img
                                         v-if="child.image"
-                                        :src="child.image"
+                                        :src="$img(child.image, 240)"
                                         :alt="child.name"
                                         class="h-full w-full object-cover"
                                         loading="lazy"
@@ -116,7 +116,7 @@
                                     <div class="aspect-[4/5] bg-slate-100">
                                         <img
                                             v-if="product.image"
-                                            :src="product.image"
+                                            :src="$img(product.image, 300)"
                                             :alt="product.name"
                                             class="h-full w-full object-cover"
                                             loading="lazy"
@@ -158,7 +158,7 @@
                         <span class="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
                             <img
                                 v-if="category.image"
-                                :src="category.image"
+                                :src="$img(category.image, 300)"
                                 :alt="category.name"
                                 class="h-full w-full object-cover"
                                 loading="lazy"
@@ -205,7 +205,7 @@
                                 <div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-200">
                                     <img
                                         v-if="child.image"
-                                        :src="child.image"
+                                        :src="$img(child.image, 240)"
                                         :alt="child.name"
                                         class="h-full w-full object-cover"
                                         loading="lazy"

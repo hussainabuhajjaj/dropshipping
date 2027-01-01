@@ -35,7 +35,7 @@
             class="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
           >
             <span v-if="sub.image" class="h-5 w-5 overflow-hidden rounded-full">
-              <img :src="sub.image" :alt="sub.name" class="h-full w-full object-cover" />
+              <img :src="$img(sub.image, 300)" :alt="sub.name" class="h-full w-full object-cover" />
             </span>
             {{ sub.name }}
             <span v-if="sub.product_count" class="text-xs text-slate-400">({{ sub.product_count }})</span>

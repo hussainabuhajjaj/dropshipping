@@ -16,7 +16,7 @@
         @click="openLightbox"
       >
         <img
-          :src="selectedImage"
+          :src="$img(selectedImage, 1000)"
           :alt="imageAlt"
           class="h-full w-full object-cover"
           draggable="false"
@@ -112,7 +112,7 @@
           :class="img === selectedImage ? 'border-slate-900' : 'border-slate-200 hover:border-slate-400'"
           @click="selectThumbnail(img)"
         >
-          <img :src="img" :alt="`${t('Image')} ${thumbStart + idx + 1}`" class="h-full w-full object-cover" />
+          <img :src="$img(img, 200)" :alt="`${t('Image')} ${thumbStart + idx + 1}`" class="h-full w-full object-cover" />
           <div
             v-if="showMoreBadge && idx === PER_PAGE - 1"
             class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-bold text-white"

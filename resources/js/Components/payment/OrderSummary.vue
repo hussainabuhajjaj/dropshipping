@@ -11,7 +11,7 @@
                     <div class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:h-16 sm:w-16">
                         <img
                             v-if="item.image"
-                            :src="item.image"
+                            :src="$img(item.image, 200)"
                             :alt="item.name"
                             class="h-full w-full object-cover"
                             @error="handleImageError"

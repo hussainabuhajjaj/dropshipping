@@ -50,7 +50,7 @@
         <!-- Image / icon -->
         <img
           v-if="item.image"
-          :src="item.image"
+          :src="$img(item.image, 160)"
           :alt="item.label"
           class="h-9 w-9 shrink-0 rounded-lg border border-line object-cover"
         />

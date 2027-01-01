@@ -20,7 +20,7 @@
         <div class="overflow-hidden rounded-xl bg-surface sm:rounded-xl">
           <img
             v-if="category.image"
-            :src="category.image"
+            :src="$img(category.image, 300)"
             :alt="category.name"
             class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
             loading="lazy"

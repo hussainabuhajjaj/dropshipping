@@ -48,7 +48,7 @@
           <div class="aspect-square bg-slate-50">
             <img
               v-if="choice.image"
-              :src="choice.image"
+              :src="$img(choice.image, 200)"
               :alt="choice.label"
               class="h-full w-full object-cover"
             />

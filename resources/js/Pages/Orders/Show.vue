@@ -40,7 +40,7 @@
                         <div class="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden">
                             <img
                                 v-if="item.media?.[0]"
-                                :src="item.media[0]"
+                                :src="$img(item.media[0], 200)"
                                 class="w-full h-full object-cover group-hover:scale-105 transition"
                             />
                         </div>

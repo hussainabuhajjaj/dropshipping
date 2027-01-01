@@ -4,7 +4,7 @@
             <div class="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-24 sm:w-24 sm:rounded-xl">
                 <img
                     v-if="line.media?.[0]"
-                    :src="line.media[0]"
+                    :src="$img(line.media[0], 240)"
                     :alt="line.name"
                     class="h-full w-full object-cover"
                 />

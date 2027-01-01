@@ -5,7 +5,7 @@
       <div class="relative aspect-[3/4]">
         <img
           v-if="primaryImage"
-          :src="primaryImage"
+          :src="$img(primaryImage, 600)"
           :alt="''"
           class="uae-img absolute inset-0 h-full w-full object-cover"
           :class="{ 'group-hover:opacity-0': secondImage }"
@@ -17,7 +17,7 @@
         >
         <img
           v-if="secondImage"
-          :src="secondImage"
+          :src="$img(secondImage, 600)"
           alt=""
           class="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
           width="300"

@@ -67,7 +67,7 @@
               <div class="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100 sm:aspect-[4/5]">
                 <img
                   v-if="selectedImage"
-                  :src="selectedImage"
+                  :src="$img(selectedImage, 700)"
                   :alt="product.name"
                   class="h-full w-full object-contain p-2 sm:object-cover sm:p-0"
                 />
@@ -88,7 +88,7 @@
                   :class="image === selectedImage ? 'border-slate-900' : 'border-slate-200 hover:border-slate-300'"
                   @click="selectedImage = image"
                 >
-                  <img :src="image" :alt="product.name" class="h-full w-full object-cover" />
+                  <img :src="$img(image, 160)" :alt="product.name" class="h-full w-full object-cover" />
                 </button>
               </div>
             </div>

@@ -13,7 +13,7 @@
           class="flex flex-col gap-1.5"
         >
           <img
-            :src="row.image"
+            :src="$img(row.image, 400)"
             :alt="row.item.name"
             class="aspect-[3/4] w-full rounded-xl bg-slate-100 object-cover"
             :class="{ 'ring-2 ring-slate-900': row.isCurrent }"
