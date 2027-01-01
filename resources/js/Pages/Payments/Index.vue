@@ -62,9 +62,9 @@
                         <h3 class="text-sm font-semibold text-slate-900">{{ t('Voucher / Gift card') }}</h3>
                         <div v-if="!giftCard && !couponApplied" class="mt-3">
                             <div class="flex gap-2">
-                                <input v-model="voucherCode" type="text" placeholder="Code promo ou carte cadeau" class="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                                <input v-model="voucherCode" type="text" :placeholder="t('Promo code or gift card')" class="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm" />
                                 <button type="button" @click="applyVoucher" :disabled="voucherApplying || !voucherCode.trim()" class="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink transition hover:bg-accent disabled:opacity-50">
-                                    {{ voucherApplying ? t('Vérification...') : t('Appliquer') }}
+                                    {{ voucherApplying ? t('Vérification...') : t('Apply') }}
                                 </button>
                             </div>
                             <p v-if="voucherError" class="mt-1 text-xs text-rose-600">{{ voucherError }}</p>
@@ -187,6 +187,7 @@ const displayedSummary = computed(() => {
         subtotal: checkoutQuote.value.subtotal,
         shipping: checkoutQuote.value.shipping_total,
         discount: checkoutQuote.value.discount_total,
+        coupon: Number(checkoutQuote.value.discount_total) > 0 ? checkoutQuote.value.coupon_code : null,
         tax_total: checkoutQuote.value.tax_total,
         total: checkoutQuote.value.grand_total,
         currency: checkoutQuote.value.currency,
