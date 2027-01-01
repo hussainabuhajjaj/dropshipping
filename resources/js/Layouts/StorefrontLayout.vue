@@ -402,7 +402,7 @@
         <a
             v-if="luckyDrawCampaign"
             :href="'/campaigns/' + luckyDrawCampaign.slug"
-            class="block bg-gradient-to-r from-accent via-accent to-accent text-black hover:from-accent hover:via-amber-300 hover:to-accent transition-all"
+            class="block bg-accent text-ink transition-all"
         >
             <div class="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-xs font-bold sm:text-sm">
                 <svg class="h-4 w-4 animate-pulse" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -469,7 +469,7 @@
                 <div v-for="column in footerColumns" :key="column.title" class="space-y-2 text-sm text-slate-400">
                     <p class="text-xs font-semibold text-white">{{ column.title }}</p>
                     <Link v-for="link in column.links || []" :key="link.href + link.label" :href="link.href"
-                          class="block hover:text-accent">
+                          class="block py-1.5 hover:text-accent">
                         {{ link.label }}
                     </Link>
                 </div>
@@ -916,7 +916,9 @@ const logoUrl = computed(() => {
     return path ? `/storage/${path}` : null
 })
 
-const footerBlurb = computed(() => storefront.value.footer_blurb ?? page.props.site?.site_description ?? t('Global sourcing with local clarity.'))
+const footerBlurb = computed(() => marketDelivery.usesMarketCopy.value
+    ? t('Fashion, home and gifts delivered across :region. Prices in dirhams, delivery fee shown before you pay.', { region: marketDelivery.region.value })
+    : storefront.value.footer_blurb ?? page.props.site?.site_description ?? t('Global sourcing with local clarity.'))
 const deliveryNotice = computed(() => {
     if (marketDelivery.usesMarketCopy.value) {
         return marketDelivery.deliveryWindow.value
@@ -928,7 +930,8 @@ const deliveryNotice = computed(() => {
 })
 const copyrightText = computed(() => storefront.value.copyright_text ?? brandName.value)
 const headerLinks = computed(() => storefront.value.header_links ?? fallbackHeaderLinks)
-const footerColumns = computed(() => storefront.value.footer_columns ?? fallbackFooterColumns)
+// The saved footer is written for Cote d'Ivoire (its WhatsApp number included).
+const footerColumns = computed(() => marketDelivery.usesMarketCopy.value ? fallbackFooterColumns : storefront.value.footer_columns ?? fallbackFooterColumns)
 const socialLinks = computed(() => storefront.value.social_links ?? [])
 const mobilePrimaryLinks = computed(() => [
     { label: t('Shop'), href: '/products' },

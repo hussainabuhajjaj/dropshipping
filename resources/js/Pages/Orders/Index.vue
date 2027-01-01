@@ -78,7 +78,6 @@
 
       <EmptyState
         v-else
-        :eyebrow="t('Orders')"
         :title="t('No orders yet')"
         :message="t('Your first Simbazu order will appear here with status updates and tracking.')"
       >

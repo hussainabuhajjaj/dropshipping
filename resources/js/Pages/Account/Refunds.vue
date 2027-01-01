@@ -20,7 +20,6 @@
         <EmptyState
           v-else
           variant="compact"
-          :eyebrow="t('Refunds')"
           :title="t('No refunds yet')"
           :message="t('If a refund is issued, it will appear here with its reference.')"
         />

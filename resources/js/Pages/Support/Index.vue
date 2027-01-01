@@ -1,16 +1,15 @@
 <template>
   <StorefrontLayout>
     <div class="mx-auto max-w-5xl space-y-6">
-      <div class="space-y-2">
-        <p class="text-xs font-semibold text-slate-400">{{ t('Support') }}</p>
+      <div class="space-y-2 border-b-2 border-ink pb-5">
         <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ t('We are here to help') }}</h1>
         <p class="text-sm text-slate-600">
           {{ t('For order issues, customs questions, or delivery updates, reach out and we will respond quickly.') }}
         </p>
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div class="card p-6">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div class="card min-w-0 p-4 sm:p-6">
           <div class="mb-4 flex flex-wrap items-center gap-3">
             <span class="rounded-lg border px-3 py-1 text-xs font-semibold text-slate-600">
               {{ t('Live chat') }}
@@ -55,7 +54,7 @@
                   :class="message.senderType === 'customer'
                     ? 'bg-slate-900 text-white'
                     : message.senderType === 'system'
-                      ? 'border border-amber-200 bg-amber-50 text-amber-900'
+                      ? 'border border-line bg-white text-ink'
                       : 'border border-slate-200 bg-white text-slate-800'"
                 >
                   <template v-if="message.messageType === 'image' && message.metadata?.attachment_url">
@@ -79,7 +78,7 @@
                     </a>
                   </template>
 
-                  {{ message.body }}
+                  {{ message.senderType === 'customer' ? message.body : t(message.body) }}
                 </div>
               </div>
             </div>
@@ -89,18 +88,19 @@
                 v-for="issue in quickIssues"
                 :key="issue"
                 type="button"
-                class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-slate-300"
-                @click="sendChatMessage(issue)"
+                class="min-h-11 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink hover:border-ink"
+                @click="sendChatMessage(t(issue))"
               >
-                {{ issue }}
+                {{ t(issue) }}
               </button>
             </div>
 
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <input
                 v-model="inputMessage"
                 type="text"
-                class="input h-11 flex-1"
+                class="input-base basis-full sm:basis-auto sm:flex-1"
+                :aria-label="t('Type your message')"
                 :placeholder="t('Type your message')"
                 @keydown.enter.prevent="sendChatMessage()"
               >
@@ -150,7 +150,7 @@
               </div>
               <div>
                 <p class="text-xs font-semibold text-slate-500">{{ t('Hours') }}</p>
-                <p class="text-sm text-slate-600">{{ supportHours }}</p>
+                <p class="text-sm text-slate-600">{{ t(supportHours) }}</p>
               </div>
             </div>
           </div>

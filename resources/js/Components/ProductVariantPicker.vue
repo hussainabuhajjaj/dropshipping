@@ -82,7 +82,8 @@
       <select
         v-else
         :value="selectedOptions[group.key] ?? ''"
-        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-slate-500 focus:outline-none"
+        :aria-label="t(group.label)"
+        class="input-base"
         @change="select(group.key, $event.target.value)"
       >
         <option
@@ -107,7 +108,7 @@
         :key="variant.id"
         type="button"
         class="min-h-11 rounded-lg border px-4 py-1.5 text-sm font-semibold transition"
-        :class="variant.id === selectedVariantId ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 text-slate-800 hover:border-slate-300'"
+        :class="variant.id === selectedVariantId ? 'border-ink bg-ink text-white' : 'border-slate-200 text-slate-800 hover:border-slate-300'"
         @click="$emit('select-variant', variant.id)"
       >
         {{ variant.title }}
@@ -175,7 +176,7 @@ function choiceImageClasses(choice) {
 
 function choicePillClasses(choice) {
   return {
-    'border-slate-900 bg-slate-900 text-white': choice.selected,
+    'border-ink bg-ink text-white': choice.selected,
     'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300': choice.disabled,
     'border-slate-200 bg-slate-50 text-slate-500': !choice.selected && !choice.disabled && choice.outOfStock,
     'border-slate-200 text-slate-800 hover:border-slate-400': !choice.selected && !choice.disabled && !choice.outOfStock,

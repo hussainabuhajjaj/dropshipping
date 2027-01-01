@@ -3,8 +3,8 @@
     <div class="space-y-5 pb-10 sm:space-y-8">
       <PageHeader :title="t('Wallet')" :text="t('Your gift cards and coupons.')" back-href="/account" :back-label="t('Account')" />
 
-      <section class="grid gap-6 lg:grid-cols-2">
-        <div class="rounded-xl border border-line bg-white p-5 sm:p-6">
+      <section class="grid gap-10 lg:grid-cols-2 lg:gap-12">
+        <div class="space-y-5">
           <div>
             <h2 class="text-lg font-semibold text-slate-900">{{ t('Gift cards') }}</h2>
             <p class="text-sm text-slate-500">{{ t('Redeem and track your balances.') }}</p>
@@ -29,12 +29,11 @@
           <EmptyState
             v-else
             variant="compact"
-            :eyebrow="t('Gift cards')"
             :title="t('No gift cards yet')"
             :message="t('Redeem a gift card to see your balance here.')"
           />
 
-          <form class="space-y-3 rounded-xl border border-dashed border-line bg-surface p-4" @submit.prevent="redeemGiftCard">
+          <form class="space-y-3" @submit.prevent="redeemGiftCard">
             <input v-model.trim="giftCardForm.code" type="text" :placeholder="t('Gift card code')" class="input-base" />
             <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-ink px-5 text-sm font-bold text-white transition hover:bg-ink" :disabled="giftCardForm.processing">
               {{ giftCardForm.processing ? t('Redeeming...') : t('Redeem gift card') }}
@@ -42,7 +41,7 @@
           </form>
         </div>
 
-        <div class="rounded-xl border border-line bg-surface p-5 sm:p-6">
+        <div class="space-y-5">
           <div>
             <h2 class="text-lg font-semibold text-slate-900">{{ t('Coupons') }}</h2>
             <p class="text-sm text-slate-500">{{ t('Save coupons to use at checkout.') }}</p>
@@ -66,7 +65,6 @@
           <EmptyState
             v-else
             variant="compact"
-            :eyebrow="t('Coupons')"
             :title="t('No saved coupons yet')"
             :message="t('Save a coupon to apply it quickly at checkout.')"
           />
@@ -85,7 +83,7 @@
             </div>
           </div>
 
-          <form class="space-y-3 rounded-xl border border-dashed border-line bg-white p-4" @submit.prevent="saveCoupon">
+          <form class="space-y-3" @submit.prevent="saveCoupon">
             <input v-model.trim="couponForm.code" type="text" :placeholder="t('Coupon code')" class="input-base" />
             <button type="submit" class="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-accent px-5 text-sm font-bold text-ink transition hover:bg-accent" :disabled="couponForm.processing">
               {{ couponForm.processing ? t('Saving...') : t('Save coupon') }}

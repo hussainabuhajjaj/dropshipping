@@ -2,7 +2,8 @@ import { computed, ref } from 'vue'
 
 const visualOptionPattern = /(color|colour|finish|shade|pattern|style)/i
 const dropdownOptionPattern = /(bundle|pack|quantity|set)/i
-const sizeOptionPattern = /^(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|xxxxl|one size|free size|small|medium|large|us\s*\d+.*|eu\s*\d+.*|uk\s*\d+.*|\d{2,3}([-/]\d{2,3})?)$/i
+const colorWordPattern = /\b(black|white|gr[ae]y|red|blue|green|pink|purple|yellow|orange|brown|beige|khaki|gold|silver|navy|apricot|cream|rose|wine|coffee|multicolou?r)\b/i
+const sizeOptionPattern = /^([1-9]xl|xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|xxxxl|one size|free size|small|medium|large|us\s*\d+.*|eu\s*\d+.*|uk\s*\d+.*|\d{2,3}([-/]\d{2,3})?)$/i
 
 function normalizeOptionKey(value) {
   return String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_')
@@ -49,6 +50,20 @@ function inferCompoundOptionConfig(variants) {
   return null
 }
 
+// Supplier imports name unnamed options "Option1", "Option2"; read the values to show a real name.
+export function inferPlaceholderLabels(variants) {
+  const valuesByKey = {}
+  variants.forEach((variant) => Object.entries(variant?.options ?? {}).forEach(([key, value]) => {
+    const normalizedKey = normalizeOptionKey(key)
+    if (/^option_?\d*$/.test(normalizedKey) && value) (valuesByKey[normalizedKey] ??= []).push(String(value).trim())
+  }))
+
+  return Object.fromEntries(Object.entries(valuesByKey).map(([key, values]) => [
+    key,
+    values.every((v) => sizeOptionPattern.test(v)) ? 'Size' : values.some((v) => colorWordPattern.test(v)) ? 'Color' : 'Option',
+  ]))
+}
+
 function variantMatchesSelection(variant, selection) {
   return Object.entries(selection).every(([key, value]) => {
     if (!value) return true
@@ -86,6 +101,7 @@ export function useProductVariantSelection(product, selectedVariantId) {
   const normalizedVariants = computed(() => {
     const variants = Array.isArray(product.value?.variants) ? product.value.variants : []
     const compoundConfig = inferCompoundOptionConfig(variants)
+    const placeholderLabels = inferPlaceholderLabels(variants)
 
     return variants.map((variant) => {
       const rawOptions = variant?.options && typeof variant.options === 'object' ? variant.options : {}
@@ -100,7 +116,7 @@ export function useProductVariantSelection(product, selectedVariantId) {
         if (!normalizedKey || !normalizedValue) return
 
         normalizedOptions[normalizedKey] = normalizedValue
-        optionLabels[normalizedKey] = label || normalizedKey
+        optionLabels[normalizedKey] = placeholderLabels[normalizedKey] ?? (label || normalizedKey)
       })
 
       if (compoundConfig && Object.keys(normalizedOptions).length === 1 && normalizedOptions.option) {

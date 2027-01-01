@@ -178,13 +178,13 @@ onMounted(() => {
   gap: 0;
   background: #fff;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: 4px;
   min-height: 360px;
 }
 
 .newsletter-media {
   position: relative;
-  background: linear-gradient(135deg, #0f172a, #111827);
+  background: #0A0A0A;
 }
 
 .newsletter-img {
@@ -195,7 +195,7 @@ onMounted(() => {
 }
 
 .newsletter-fallback {
-  color: #f8fafc;
+  color: #F7F7F8;
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -204,14 +204,11 @@ onMounted(() => {
 
 .fallback-chip {
   align-self: flex-start;
-  font-size: 10px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
+  font-size: 12px;
   padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(251, 191, 36, 0.2);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  border-radius: 4px;
+  background: #FF4F00;
+  color: #0A0A0A;
 }
 
 .newsletter-fallback h4 {
@@ -239,35 +236,33 @@ onMounted(() => {
 }
 
 .newsletter-kicker {
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: #94a3b8;
+  font-size: 12px;
+  color: #5F6368;
   font-weight: 700;
 }
 
 .newsletter-close {
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: #5F6368;
   font-weight: 600;
 }
 
 .newsletter-title {
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: #0A0A0A;
 }
 
 .newsletter-copy {
   font-size: 13px;
-  color: #64748b;
+  color: #5F6368;
   line-height: 1.6;
 }
 
 .newsletter-incentive {
   font-size: 12px;
   font-weight: 700;
-  color: #059669;
+  color: #C93A00;
 }
 
 .newsletter-form {
@@ -277,52 +272,54 @@ onMounted(() => {
 }
 
 .newsletter-input {
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  border: 1px solid #E2E2E5;
+  min-height: 48px;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .newsletter-submit {
-  border-radius: 12px;
-  background: linear-gradient(135deg, #29ab87, #0ea5e9);
-  color: #fff;
+  min-height: 48px;
+  border-radius: 4px;
+  background: #FF4F00;
+  color: #0A0A0A;
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .newsletter-note {
-  font-size: 11px;
-  color: #64748b;
+  font-size: 12px;
+  color: #5F6368;
 }
 
 .newsletter-proof {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: #3F4246;
 }
 
 .newsletter-proof span {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
+  background: #F7F7F8;
+  border: 1px solid #E2E2E5;
+  border-radius: 4px;
   padding: 4px 10px;
 }
 
 .newsletter-social {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #E2E2E5;
 }
 
 .newsletter-social-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: #5F6368;
   margin-bottom: 0.5rem;
   text-align: center;
 }
@@ -337,18 +334,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  width: 44px;
+  height: 44px;
+  background: #F7F7F8;
+  border: 1px solid #E2E2E5;
   border-radius: 50%;
-  color: #64748b;
+  color: #5F6368;
   transition: all 0.2s ease;
 }
 
 .newsletter-social-link:hover {
-  background: #f1f5f9;
-  color: #334155;
+  background: #F7F7F8;
+  color: #0A0A0A;
   transform: translateY(-1px);
 }
 

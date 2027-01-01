@@ -1,133 +1,36 @@
+@php
+    // Errors can happen before the store's language is known, so follow the browser.
+    $lang = request()->getPreferredLanguage(['en', 'ar', 'fr']) ?? 'en';
+    $text = fn (string $section, string $default) => __(trim($__env->yieldContent($section, $default)), [], $lang);
+@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $lang }}" dir="{{ $lang === 'ar' ? 'rtl' : 'ltr' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>@yield('title', 'Simbazu')</title>
+        <title>{{ $text('heading', 'Something went wrong') }} - Simbazu</title>
         <style>
-            :root {
-                color-scheme: light;
-                --bg: #f8fafc;
-                --ink: #0f172a;
-                --muted: #64748b;
-                --accent: #1f2937;
-                --brand: #0f172a;
-                --glow-1: rgba(254, 215, 170, 0.6);
-                --glow-2: rgba(186, 230, 253, 0.5);
-            }
             * { box-sizing: border-box; }
-            body {
-                margin: 0;
-                font-family: "DM Serif Display", "Iowan Old Style", "Palatino Linotype", serif;
-                background: var(--bg);
-                color: var(--ink);
-            }
-            .shell {
-                min-height: 100vh;
-                display: grid;
-                place-items: center;
-                padding: 48px 20px;
-            }
-            .card {
-                position: relative;
-                width: min(860px, 100%);
-                overflow: hidden;
-                border-radius: 28px;
-                border: 1px solid rgba(148, 163, 184, 0.3);
-                background: white;
-                padding: clamp(28px, 4vw, 40px);
-                box-shadow: 0 30px 80px rgba(15, 23, 42, 0.08);
-            }
-            .glow {
-                position: absolute;
-                width: 320px;
-                height: 320px;
-                border-radius: 50%;
-                filter: blur(60px);
-                pointer-events: none;
-            }
-            .glow.one { top: -140px; right: -120px; background: var(--glow-1); }
-            .glow.two { bottom: -180px; left: -120px; background: var(--glow-2); }
-            .grid {
-                position: relative;
-                display: grid;
-                gap: 24px;
-                grid-template-columns: minmax(0, 1fr);
-            }
-            .eyebrow {
-                font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
-                font-size: 0.7rem;
-                letter-spacing: 0.4em;
-                text-transform: uppercase;
-                color: var(--muted);
-            }
-            .code {
-                font-size: clamp(2.5rem, 4vw, 4rem);
-                font-weight: 600;
-                letter-spacing: -0.02em;
-                margin: 8px 0 0;
-            }
-            .heading {
-                font-size: clamp(1.5rem, 3vw, 2.2rem);
-                margin: 10px 0 0;
-            }
-            .copy {
-                font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
-                color: var(--muted);
-                line-height: 1.6;
-                font-size: 0.95rem;
-                max-width: 520px;
-            }
-            .actions {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 12px;
-                margin-top: 18px;
-            }
-            .btn {
-                font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
-                text-decoration: none;
-                padding: 10px 18px;
-                border-radius: 999px;
-                border: 1px solid rgba(148, 163, 184, 0.4);
-                color: var(--ink);
-                font-weight: 600;
-                font-size: 0.85rem;
-            }
-            .btn.primary {
-                background: var(--brand);
-                color: white;
-                border-color: var(--brand);
-            }
-            .footer {
-                margin-top: 24px;
-                font-size: 0.75rem;
-                font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
-                color: var(--muted);
-            }
+            body { margin: 0; background: #fff; color: #0a0a0a; font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+            main { min-height: 100vh; max-width: 720px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; justify-content: center; }
+            .code { margin: 0; font-size: clamp(5rem, 24vw, 10rem); font-weight: 700; line-height: 1; }
+            h1 { margin: 24px 0 0; padding-top: 24px; border-top: 2px solid #0a0a0a; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.3; }
+            p { margin: 12px 0 0; color: #5f6368; font-size: 1rem; line-height: 1.7; }
+            nav { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+            a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border: 1px solid #0a0a0a; border-radius: 4px; color: #0a0a0a; font-weight: 700; text-decoration: none; }
+            a.primary { background: #ff4f00; border-color: #ff4f00; }
+            a:focus-visible { outline: 3px solid #0a0a0a; outline-offset: 3px; }
         </style>
     </head>
     <body>
-        <div class="shell">
-            <div class="card">
-                <div class="glow one"></div>
-                <div class="glow two"></div>
-                <div class="grid">
-                    <div>
-                        <div class="eyebrow">@yield('eyebrow', 'Simbazu')</div>
-                        <div class="code">@yield('code', 'Error')</div>
-                        <div class="heading">@yield('heading', 'Something went off-course')</div>
-                        <p class="copy">@yield('message', 'We could not complete that request.')</p>
-                        <div class="actions">
-                            <a class="btn primary" href="/">Back to home</a>
-                            <a class="btn" href="/support">Contact support</a>
-                        </div>
-                        <div class="footer">
-                            Simbazu keeps your catalog ready and your orders traceable.
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <main>
+            <div class="code">@yield('code', '500')</div>
+            <h1>{{ $text('heading', 'Something went wrong') }}</h1>
+            <p>{{ $text('message', 'We could not complete that request.') }}</p>
+            <nav>
+                <a class="primary" href="/">{{ __('Back to home', [], $lang) }}</a>
+                <a href="/support">{{ __('Contact support', [], $lang) }}</a>
+            </nav>
+        </main>
     </body>
 </html>

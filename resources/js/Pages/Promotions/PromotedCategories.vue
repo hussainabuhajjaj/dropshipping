@@ -6,7 +6,7 @@
           <h1 class="text-2xl font-bold">{{ t('Promoted categories') }}</h1>
           <p class="text-slate-500 text-sm">{{ t('Categories currently highlighted in active promotions.') }}</p>
         </div>
-        <Link href="/promotions/products" class="text-sm text-[#29ab87] font-semibold">
+        <Link href="/promotions/products" class="text-sm text-accent-ink font-semibold">
           {{ t('View promoted products') }}
         </Link>
       </div>

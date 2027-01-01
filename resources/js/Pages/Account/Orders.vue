@@ -29,7 +29,6 @@
         <EmptyState
           v-else
           variant="compact"
-          :eyebrow="t('Orders')"
           :title="t('Nothing in this status')"
           :message="t('When orders move to this stage, they will show up here.')"
         >

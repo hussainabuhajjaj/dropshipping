@@ -216,10 +216,10 @@ onBeforeUnmount(() => {
 }
 
 .skeleton-card {
-    border-radius: 16px;
+    border-radius: 4px;
     padding: 12px;
     background: #fff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #E2E2E5;
     display: grid;
     gap: 8px;
 }
@@ -227,20 +227,20 @@ onBeforeUnmount(() => {
 .skeleton-media {
     width: 100%;
     aspect-ratio: 4 / 3;
-    border-radius: 12px;
-    background: #f1f5f9;
+    border-radius: 4px;
+    background: #F7F7F8;
 }
 
 .skeleton-line {
     height: 12px;
-    border-radius: 999px;
-    background: #f1f5f9;
+    border-radius: 4px;
+    background: #F7F7F8;
 }
 
 .skeleton-pill {
     height: 10px;
-    border-radius: 999px;
-    background: #f1f5f9;
+    border-radius: 4px;
+    background: #F7F7F8;
 }
 
 .shimmer {
@@ -269,12 +269,12 @@ onBeforeUnmount(() => {
     justify-content: center;
     min-height: 100%;
     padding: 12px;
-    border-radius: 16px;
-    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    border: 1px solid #E2E2E5;
     background: #fff;
     font-size: 0.95rem;
     font-weight: 600;
-    color: #334155;
+    color: #0A0A0A;
 }
 
 .spinner {
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
 }
 
 .rail-error {
-    color: #b91c1c;
+    color: #C93A00;
     font-size: 0.9rem;
 }
 
@@ -334,19 +334,19 @@ onBeforeUnmount(() => {
 
 .load-more-button {
     padding: 12px 24px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    border: 1px solid #E2E2E5;
     background: #fff;
     font-size: 0.95rem;
     font-weight: 600;
-    color: #334155;
+    color: #0A0A0A;
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
 .load-more-button:hover:not(:disabled) {
-    background: #f8fafc;
-    border-color: #cbd5e1;
+    background: #F7F7F8;
+    border-color: #0A0A0A;
 }
 
 .load-more-button:disabled {

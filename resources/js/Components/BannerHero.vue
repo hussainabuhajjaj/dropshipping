@@ -3,7 +3,7 @@
     <div
       class="hero-banner-card"
       :style="{
-        backgroundColor: banner.backgroundColor || '#1e3a8a',
+        backgroundColor: banner.backgroundColor || '#0A0A0A',
         color: banner.textColor || '#ffffff'
       }"
     >
@@ -11,7 +11,7 @@
         <div class="hero-banner-text">
           <span v-if="banner.badgeText" 
             class="hero-badge"
-            :style="{ backgroundColor: banner.badgeColor || '#ef4444' }"
+            :style="{ backgroundColor: banner.badgeColor || '#FF4F00' }"
           >
             {{ banner.badgeText }}
           </span>
@@ -52,7 +52,7 @@ defineProps({
 }
 
 .hero-banner-card {
-  border-radius: 24px;
+  border-radius: 4px;
   padding: 3rem 2rem;
   overflow: hidden;
   position: relative;
@@ -74,11 +74,9 @@ defineProps({
 .hero-badge {
   display: inline-block;
   padding: 0.5rem 1rem;
-  border-radius: 9999px;
+  border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin-bottom: 1rem;
 }
 
@@ -100,9 +98,9 @@ defineProps({
   display: inline-block;
   padding: 1rem 2rem;
   background: white;
-  color: #111827;
+  color: #0A0A0A;
   font-weight: 600;
-  border-radius: 9999px;
+  border-radius: 4px;
   text-decoration: none;
   transition: transform 0.2s;
 }
@@ -123,8 +121,7 @@ defineProps({
   height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 16px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
 }
 
 @media (min-width: 768px) {
@@ -152,7 +149,7 @@ defineProps({
 
   .hero-banner-image img {
     aspect-ratio: 4 / 3;
-    border-radius: 14px;
+    border-radius: 4px;
   }
 }
 </style>

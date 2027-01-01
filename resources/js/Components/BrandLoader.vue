@@ -76,10 +76,9 @@ const letters = 'SIMBAZU'.split('');
   direction: ltr;
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.38em;
   /* letter-spacing trails the last letter; pull it back so the word stays centred */
   margin-inline-end: -0.38em;
-  color: #0f172a;
+  color: #0A0A0A;
 }
 .brand-loader__word span {
   display: inline-block;

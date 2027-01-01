@@ -179,7 +179,7 @@
         </div>
       </div>
 
-      <EmptyState v-else :eyebrow="t('Catalog')" :title="t('No products match these filters')" :message="t('Clear a few filters or jump back to all categories.')">
+      <EmptyState v-else :title="t('No products match these filters')" :message="t('Clear a few filters or jump back to all categories.')">
         <template #actions>
           <button type="button" class="btn-primary" @click="resetFilters">{{ t('Clear filters') }}</button>
           <Link href="/products" class="btn-ghost">{{ t('View all products') }}</Link>

@@ -22,7 +22,6 @@
       <EmptyState
         v-else
         variant="compact"
-        :eyebrow="t('Wishlist')"
         :title="t('Nothing saved yet')"
         :message="t('Tap the heart icon on a product to save it for later.')"
       >

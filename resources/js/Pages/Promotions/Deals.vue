@@ -6,7 +6,7 @@
           <h1 class="text-2xl font-bold">{{ t('Deals') }}</h1>
           <p class="text-slate-500 text-sm">{{ t('Automatic discounts applied on qualifying orders.') }}</p>
         </div>
-        <Link href="/promotions/flash-sales" class="text-sm text-[#29ab87] font-semibold">
+        <Link href="/promotions/flash-sales" class="text-sm text-accent-ink font-semibold">
           {{ t('View flash sales') }}
         </Link>
       </div>
@@ -28,7 +28,7 @@
             <span v-else>{{ t('Special') }}</span>
           </div>
           <p v-if="promo.apply_hint" class="text-xs text-slate-500 mt-2">{{ promo.apply_hint }}</p>
-          <Link href="/promotions/products" class="inline-flex text-xs font-semibold text-[#29ab87] mt-3">
+          <Link href="/promotions/products" class="inline-flex text-xs font-semibold text-accent-ink mt-3">
             {{ t('Shop promoted products') }}
           </Link>
         </div>

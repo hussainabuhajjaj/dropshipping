@@ -123,7 +123,7 @@
         </div>
       </div>
 
-      <EmptyState v-else :eyebrow="t('Category')" :title="t('No products here yet')" :message="t('This collection is currently being selected. Browse other categories or check back soon.')">
+      <EmptyState v-else :title="t('No products here yet')" :message="t('This collection is currently being selected. Browse other categories or check back soon.')">
         <template #actions>
           <Link href="/products" class="btn-primary">{{ t('Browse catalog') }}</Link>
         </template>

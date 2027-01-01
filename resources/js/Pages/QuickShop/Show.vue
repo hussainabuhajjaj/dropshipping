@@ -197,7 +197,6 @@ const goToPage = (targetPage) => {
 
         <EmptyState
           v-else
-          :eyebrow="t(lane.eyebrow)"
           :title="t('No products in this lane yet')"
           :message="t('Try another quick shop lane or browse the full catalog.')"
         >

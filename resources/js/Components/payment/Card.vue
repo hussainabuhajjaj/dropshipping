@@ -115,7 +115,7 @@ const removeStoredCard = async () => {
         showCancelButton: true,
         confirmButtonText: 'Yes',
         cancelButtonText: 'No',
-        confirmButtonColor: '#56ace0',
+        confirmButtonColor: '#0A0A0A',
         allowOutsideClick: false
     }).then(function (result) {
         if (result.value) {

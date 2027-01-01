@@ -3,7 +3,7 @@
     <div
       class="strip-banner"
       :style="{
-        backgroundColor: banner.backgroundColor || '#10b981',
+        backgroundColor: banner.backgroundColor || '#0A0A0A',
         color: banner.textColor || '#ffffff'
       }"
     >
@@ -42,7 +42,7 @@ defineProps({
 }
 
 .strip-banner {
-  border-radius: 16px;
+  border-radius: 4px;
   padding: 1.5rem 2rem;
 }
 
@@ -64,10 +64,9 @@ defineProps({
 .strip-badge {
   background: rgba(255, 255, 255, 0.2);
   padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+  border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .strip-title {
@@ -82,9 +81,9 @@ defineProps({
 
 .strip-cta {
   background: white;
-  color: #111827;
+  color: #0A0A0A;
   padding: 0.625rem 1.5rem;
-  border-radius: 9999px;
+  border-radius: 4px;
   font-weight: 600;
   font-size: 0.875rem;
   text-decoration: none;

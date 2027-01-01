@@ -8,7 +8,7 @@
                     class="carousel-slide"
                     :class="[{ active: index === currentIndex, 'is-cover': isCoverMode(banner), 'is-image-only': isImageOnly(banner), 'is-contain': isContainMode(banner) }]"
                     :style="{
-            backgroundColor: banner.backgroundColor || '#ec4899',
+            backgroundColor: banner.backgroundColor || '#0A0A0A',
             color: banner.textColor || '#ffffff',
           }"
                 >
@@ -19,7 +19,7 @@
                         <div v-if="!isImageOnly(banner)" class="carousel-text">
               <span v-if="banner.badgeText"
                     class="carousel-badge"
-                    :style="{ backgroundColor: banner.badgeColor || '#ef4444' }"
+                    :style="{ backgroundColor: banner.badgeColor || '#FF4F00' }"
               >
                 {{ banner.badgeText }}
               </span>
@@ -263,23 +263,21 @@ onBeforeUnmount(() => {
     padding: 2rem;
     background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(10px);
-    border-radius: 16px;
+    border-radius: 4px;
 }
 
 .carousel-slide.is-cover .carousel-text {
     background: rgba(255, 255, 255, 0.95);
-    color: #111827;
+    color: #0A0A0A;
     padding: 3rem;
 }
 
 .carousel-badge {
     display: inline-block;
     padding: 0.5rem 1rem;
-    border-radius: 9999px;
+    border-radius: 4px;
     font-size: 0.75rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     margin-bottom: 1rem;
 }
 
@@ -301,9 +299,9 @@ onBeforeUnmount(() => {
     display: inline-block;
     padding: 0.875rem 1.75rem;
     background: white;
-    color: #111827;
+    color: #0A0A0A;
     font-weight: 600;
-    border-radius: 9999px;
+    border-radius: 4px;
     text-decoration: none;
     transition: transform 0.2s;
 }
@@ -325,7 +323,7 @@ onBeforeUnmount(() => {
     height: 100%;
     max-height: none;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 4px;
 }
 
 .carousel-slide.is-contain .carousel-image img {
@@ -347,14 +345,13 @@ onBeforeUnmount(() => {
 .carousel-arrow {
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 9999px;
+    border-radius: 4px;
     background: rgba(255, 255, 255, 0.92);
-    color: #111827;
+    color: #0A0A0A;
     display: flex;
     align-items: center;
     justify-content: center;
     border: 1px solid rgba(15, 23, 42, 0.08);
-    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.16);
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -372,7 +369,7 @@ onBeforeUnmount(() => {
 .carousel-indicator {
     width: 0.4rem;
     height: 0.4rem;
-    border-radius: 9999px;
+    border-radius: 4px;
     background: rgba(255, 255, 255, 0.5);
     border: none;
     cursor: pointer;
@@ -444,7 +441,7 @@ onBeforeUnmount(() => {
     }
 
     .carousel-image img {
-        border-radius: 14px;
+        border-radius: 4px;
     }
 
     .carousel-controls {

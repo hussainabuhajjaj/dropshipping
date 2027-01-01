@@ -124,7 +124,6 @@
         </div>
         <EmptyState
           v-else
-          :eyebrow="t('Collection')"
           :title="t('No products match these filters')"
           :message="t('Try clearing filters or search for another term inside this collection.')"
         >

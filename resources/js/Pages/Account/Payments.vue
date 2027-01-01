@@ -38,7 +38,6 @@
                     <EmptyState
                         v-else
                         variant="compact"
-                        :eyebrow="t('Payments')"
                         :title="t('No payment methods yet')"
                         :message="t('Save your preferred method for faster checkout.')"
                     />

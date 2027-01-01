@@ -53,7 +53,6 @@
           <EmptyState
             v-else
             variant="compact"
-            :eyebrow="t('Addresses')"
             :title="t('No saved addresses')"
             :message="t('Add a default shipping address to speed up checkout.')"
           />

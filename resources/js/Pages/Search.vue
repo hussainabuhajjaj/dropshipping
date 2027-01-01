@@ -100,7 +100,6 @@
         <!-- Empty state -->
         <EmptyState
           v-else
-          :eyebrow="t('Search')"
           :title="t('Nothing matched that search')"
           :message="t('Try a different keyword or browse curated collections instead.')"
           class="rounded-lg border border-line bg-white p-8 shadow-sm"

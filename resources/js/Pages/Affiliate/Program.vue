@@ -28,7 +28,7 @@
                     <p class="mt-3 text-slate-300">{{ t('Start with an affiliate account and share products your community will appreciate.') }}</p>
                 </div>
                 <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                    <Link :href="joinUrl" class="inline-flex min-h-12 items-center justify-center rounded-md bg-accent px-6 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    <Link :href="joinUrl" class="inline-flex min-h-12 items-center justify-center rounded-md bg-accent px-6 text-sm font-bold text-slate-950 transition hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         {{ t(joinLabel) }}
                     </Link>
                     <Link v-if="!isAffiliate && !hasAffiliateAccount" :href="affiliateLoginUrl" class="inline-flex min-h-12 items-center justify-center rounded-md border border-slate-500 px-6 text-sm font-semibold text-white transition hover:border-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">

@@ -30,7 +30,7 @@
           <Link
             v-if="activeBanner?.ctaUrl"
             :href="activeBanner.ctaUrl"
-            class="inline-flex rounded-lg bg-[#29ab87] px-4 py-2 text-xs font-semibold text-white"
+            class="inline-flex rounded-lg min-h-11 items-center bg-accent px-4 text-sm font-bold text-ink"
           >
             {{ activeBanner.ctaText || t('Shop now') }}
           </Link>

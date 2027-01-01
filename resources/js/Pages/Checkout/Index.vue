@@ -166,7 +166,7 @@
               <span>{{ t('Total') }}</span>
               <span>{{ displayAmount(total) }}</span>
             </div>
-            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 px-4 py-3 text-sm">
+            <div v-if="qualifiesForGiveaway" class="rounded-xl border border-amber-200 bg-surface px-4 py-3 text-sm">
               <div class="flex items-center gap-2 font-semibold text-amber-800">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2-3.8-3.7 5.2-.8L12 3z" />
